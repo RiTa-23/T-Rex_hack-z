@@ -2,6 +2,7 @@ import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store";
 import { createCharacter } from "./character";
+import { fitToScreen } from "./fit";
 import { createLane } from "./lane";
 
 // 合奏の 1 パート。レーン 1 本と、その下に立つキャラ 1 体の組。左上を原点に、パート 1 つぶんの幅で描く。
@@ -26,18 +27,8 @@ export async function createParts(renderer: Renderer, state: ReadonlyPlayState) 
     }
   };
 
-  // 実際の画面に縦がぴったり収まるように拡大縮小し、横は中央に置く。
-  const fit = () => {
-    const { width, height } = renderer.screen;
-    const scale = height / SCREEN.height;
-    view.scale.set(scale);
-    view.x = (width - SCREEN.width * scale) / 2;
-  };
-
   lineUp();
-  fit();
-  renderer.on("resize", fit);
-  view.on("destroyed", () => renderer.off("resize", fit));
+  fitToScreen(view, renderer);
 
   return view;
 }
