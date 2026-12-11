@@ -9,38 +9,35 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
   const view = new Container();
   const shape = createNoteShape(part.color);
   view.on("destroyed", () => shape.destroy());
-  const takeNotes = createPool(() => view.addChild(new Note(shape)));
+  const takeNotes = createPool(() => view.addChild(createNote(shape)));
 
   view.onRender = () => {
     const entries = notesOnLane(state, part);
     const notes = takeNotes(entries.length);
     for (const [index, entry] of entries.entries()) {
-      notes[index].apply(entry.time - state.now);
+      applyNote(notes[index], entry.time - state.now);
     }
   };
 
   return view;
 }
 
+function createNote(shape: GraphicsContext) {
+  const note = new Graphics(shape);
+  note.x = PART.width / 2;
+  return note;
+}
+
 // 落ちる速さ (px/ms)。レーンの上端からレセプターまでを、ちょうど APPROACH_MS で進む。
 const SPEED = (LANE.receptor.y - LANE.top) / APPROACH_MS;
 
-// ノーツ 1 つぶん。
-// 型パズルになりそうだったので、おとなしく class 拡張。
-class Note extends Graphics {
-  constructor(shape: GraphicsContext) {
-    super(shape);
-    this.x = PART.width / 2;
-  }
+// ノーツを、叩く時刻まで remainingMs のときの姿にする。過ぎていたら負。0 のときレセプターの位置にいる。
+function applyNote(note: Graphics, remainingMs: number) {
+  note.y = LANE.receptor.y - remainingMs * SPEED;
 
-  /** 叩く時刻まで remainingMs のときの姿にする。過ぎていたら負。0 のときレセプターの位置にいる。 */
-  apply(remainingMs: number) {
-    this.y = LANE.receptor.y - remainingMs * SPEED;
-
-    const fadeIn = (APPROACH_MS - remainingMs) / NOTE.fadeInMs;
-    const fadeOut = 1 + remainingMs / NOTE.fadeOutMs;
-    this.alpha = Math.min(1, fadeIn, fadeOut);
-  }
+  const fadeIn = (APPROACH_MS - remainingMs) / NOTE.fadeInMs;
+  const fadeOut = 1 + remainingMs / NOTE.fadeOutMs;
+  note.alpha = Math.min(1, fadeIn, fadeOut);
 }
 
 function createNoteShape(color: number) {
