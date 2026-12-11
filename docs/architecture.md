@@ -38,7 +38,7 @@ flowchart LR
 
 ## 時間
 時刻と長さの単位は**秒**で統一する。Timeline の `time` も、譜面も、Clock も秒。
-譜面が秒で書かれていて、音まわり (Web Audio / Tone.js) も秒なので、換算する場所がいちばん少ない。
+音まわり (Web Audio / Tone.js) が秒なので、音を鳴らすときに換算が要らない。
 ミリ秒で届くもの (`performance.now()`、入力イベントの `timeStamp`) は、受け取った場所で秒に直す。
 
 ### Clock
