@@ -71,9 +71,13 @@ describe("Timeline", () => {
 
   describe("between", () => {
     const build = () => {
-      const timeline = new Timeline<string>();
-      timeline.add([entry(0, "a"), entry(1, "b"), entry(1.5, "c"), entry(2, "d"), entry(3, "e")]);
-      return timeline;
+      return timelineFrom([
+        entry(0, "a"),
+        entry(1, "b"),
+        entry(1.5, "c"),
+        entry(2, "d"),
+        entry(3, "e"),
+      ]);
     };
 
     it("start は含み、end は含まない", () => {

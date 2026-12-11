@@ -3,11 +3,10 @@ import { describe, expect, it } from "vite-plus/test";
 import { GOOD_WINDOW_MS, type PartId } from "#/config";
 import { judge } from "#/controller/judge";
 import type { Judgment } from "#/play-store";
-import { Timeline, type ITimelineEntry } from "#/timeline/timeline";
+import { Timeline, timelineFrom, type ITimelineEntry } from "#/timeline/timeline";
 
 const setup = (...entries: ITimelineEntry<PartId>[]) => {
-  const notes = new Timeline<PartId>();
-  notes.add(entries);
+  const notes = timelineFrom(entries);
   const judgments = new Timeline<Judgment>();
   return {
     state: { notes, judgments },
