@@ -8,20 +8,19 @@ const fakeClock = () => {
   return { elapsed: () => current, set: (time: number) => (current = time) };
 };
 
-const keyDown = (code: string, repeat = false) =>
-  Object.assign(new Event("keydown"), { code, repeat });
-
 const setup = () => {
   const clock = fakeClock();
   const target = new EventTarget();
   const input = createInput(clock, target);
-  return { clock, target, input };
+  const press = (code: string, repeat = false) =>
+    target.dispatchEvent(Object.assign(new Event("keydown"), { code, repeat }));
+  return { clock, input, press };
 };
 
 describe("createInput", () => {
   it("A S D F が左から順のパートになる", () => {
-    const { target, input } = setup();
-    for (const code of ["KeyA", "KeyS", "KeyD", "KeyF"]) target.dispatchEvent(keyDown(code));
+    const { input, press } = setup();
+    for (const code of ["KeyA", "KeyS", "KeyD", "KeyF"]) press(code);
     expect(input.timeline.entries.map((entry) => entry.value)).toEqual([
       "taiko",
       "handbell",
@@ -30,53 +29,44 @@ describe("createInput", () => {
     ]);
   });
 
-  it("叩いた時刻つきで Timeline に記録する", () => {
-    const { clock, target, input } = setup();
+  it("叩いた時刻つきで Timeline に記録し、同じ内容を知らせる", () => {
+    const { clock, input, press } = setup();
+    const hits: [string, number][] = [];
+    input.subscribe((part, time) => hits.push([part, time]));
     clock.set(120);
-    target.dispatchEvent(keyDown("KeyA"));
+    press("KeyA");
     clock.set(480.5);
-    input.hit("triangle");
+    press("KeyF");
     expect(input.timeline.entries).toEqual([
       { time: 120, value: "taiko" },
       { time: 480.5, value: "triangle" },
     ]);
-  });
-
-  it("subscribe すると、叩かれた瞬間に記録と同じ内容を知らされる", () => {
-    const { clock, target, input } = setup();
-    const hits: [string, number][] = [];
-    input.subscribe((part, time) => hits.push([part, time]));
-    clock.set(120);
-    target.dispatchEvent(keyDown("KeyS"));
-    clock.set(300);
-    input.hit("taiko");
     expect(hits).toEqual([
-      ["handbell", 120],
-      ["taiko", 300],
+      ["taiko", 120],
+      ["triangle", 480.5],
     ]);
   });
 
   it("subscribe の戻り値を呼ぶと、知らされなくなる (記録は続く)", () => {
-    const { input } = setup();
+    const { input, press } = setup();
     const hits: string[] = [];
-    const unsubscribe = input.subscribe((part) => hits.push(part));
-    unsubscribe();
-    input.hit("taiko");
+    input.subscribe((part) => hits.push(part))();
+    press("KeyA");
     expect(hits).toEqual([]);
     expect(input.timeline.entries).toHaveLength(1);
   });
 
   it("関係ないキーと、押しっぱなしの連続入力は無視する", () => {
-    const { target, input } = setup();
-    target.dispatchEvent(keyDown("KeyJ"));
-    target.dispatchEvent(keyDown("KeyA", true));
+    const { input, press } = setup();
+    press("KeyJ");
+    press("KeyA", true);
     expect(input.timeline.entries).toEqual([]);
   });
 
-  it("destroy したあとはキーに反応しない", () => {
-    const { target, input } = setup();
+  it("destroy したあとは反応しない", () => {
+    const { input, press } = setup();
     input.destroy();
-    target.dispatchEvent(keyDown("KeyA"));
+    press("KeyA");
     expect(input.timeline.entries).toEqual([]);
   });
 });
