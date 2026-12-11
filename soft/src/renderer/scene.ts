@@ -1,43 +1,17 @@
 import { Container } from "pixi.js";
-import { PART, PARTS, SCREEN } from "#/config";
 import { createBackground } from "./background";
-import { createPart } from "./part";
+import type { Layer } from "./layer";
+import { createParts } from "./parts";
 
-export type Scene = {
-  /** 画面に載せる描画物。 */
-  view: Container;
-  /** 画面の大きさに合わせて配置し直す。 */
-  resize: (width: number, height: number) => void;
-};
+export type Scene = Layer;
 
-// プレイ画面の描画全体。Application は持たず、渡された大きさに合わせるだけ。
+// プレイ画面の描画全体。層を奥から順に重ねるだけで、Application は持たない。
 export async function createScene(): Promise<Scene> {
-  const [background, parts] = await Promise.all([
-    createBackground(),
-    Promise.all(PARTS.map(createPart)),
-  ]);
-
-  // パートは左から等間隔に並べ、全体を設計上の画面の中央に寄せる。
-  const pitch = PART.width + PART.gap;
-  const left = (SCREEN.width - (pitch * parts.length - PART.gap)) / 2;
-  parts.forEach((part, index) => {
-    part.x = left + pitch * index;
-  });
-
-  // 設計上の画面 (FullHD) の座標で組んだ世界。背景はその奥に、画面いっぱいで置く。
-  const world = new Container({ children: parts });
-  const view = new Container({ children: [background.view, world] });
-
-  // 縦がぴったり収まるように拡大縮小し、横は中央に置く。
-  const fitWorld = (width: number, height: number) => {
-    const scale = height / SCREEN.height;
-    world.scale.set(scale);
-    world.x = (width - SCREEN.width * scale) / 2;
-  };
+  const layers = await Promise.all([createBackground(), createParts()]);
+  const view = new Container({ children: layers.map((layer) => layer.view) });
 
   const resize = (width: number, height: number) => {
-    background.cover(width, height);
-    fitWorld(width, height);
+    for (const layer of layers) layer.resize(width, height);
   };
 
   return { view, resize };
