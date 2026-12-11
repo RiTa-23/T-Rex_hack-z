@@ -25,6 +25,9 @@ export const COLORS = {
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
 
+/** 画面に出す文字の書体。どの PC でも同じ見た目になるよう、同梱している丸ゴシック。 */
+export const FONT = { family: "Zen Maru Gothic", weight: "700" } as const;
+
 /**
  * SVG をテクスチャにするときの大きさ。
  * SVG は viewBox だけで寸法を持たないので、それぞれの viewBox と同じ値を書く。

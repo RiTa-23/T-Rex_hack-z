@@ -1,22 +1,11 @@
 import { Container, Graphics, Text, type Renderer } from "pixi.js";
-import "@fontsource/kiwi-maru/500.css";
-import { COLORS, OUTLINE_WIDTH, SCREEN, START_PROMPT } from "#/config";
+import { COLORS, FONT, OUTLINE_WIDTH, SCREEN, START_PROMPT, TEXTURES } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { fitToScreen } from "./fit";
 
-// 絵本の文字に近い、筆の丸みが残る書体。
-// 上の CSS は書体を細かい束に分けて宣言していて、実際に使う文字の束だけが読み込まれる。
-const FONT = { family: "Kiwi Maru", weight: "500" } as const;
-
 // 曲が始まる前に出す札。誰かが音を出したら消える。
 // 設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-export async function createStartPrompt(renderer: Renderer, state: ReadonlyPlayState) {
-  // 書体が届く前に文字を作ると、既定の書体で描かれたまま直らないので、先に読み込む。
-  await document.fonts.load(
-    `${FONT.weight} ${START_PROMPT.fontSize}px "${FONT.family}"`,
-    START_PROMPT.text,
-  );
-
+export function createStartPrompt(renderer: Renderer, state: ReadonlyPlayState) {
   const label = createLabel();
   const sign = new Container({ children: [createPlate(label), label] });
   sign.position.set(SCREEN.width / 2, START_PROMPT.y);
@@ -42,6 +31,8 @@ function createLabel() {
       letterSpacing: START_PROMPT.letterSpacing,
       fill: COLORS.ink,
     },
+    // 全体を拡大して表示してもぼやけないようにする。
+    resolution: TEXTURES.resolution,
   });
   label.anchor.set(0.5);
   return label;
