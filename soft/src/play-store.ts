@@ -8,8 +8,11 @@ export type Grade = "good";
 export type Judgment = { part: PartId; grade: Grade };
 
 export type PlayState = {
+  /** いまの時刻。Clock の経過ミリ秒で、下の time はどれもこれと同じ軸。 */
   now: number;
+  /** 叩かれたパートの記録。判定に関係なく、叩かれたぶんがすべて入る。time は叩かれた時刻。 */
   hits: Timeline<PartId>;
+  /** 譜面。time は叩くべき時刻。プレイ中は変わらない。 */
   score: Timeline<PartId>;
   /** score のうち、まだ取られていないノーツ。 */
   notes: Timeline<PartId>;
