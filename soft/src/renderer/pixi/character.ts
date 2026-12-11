@@ -1,10 +1,14 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 import { CHARACTER, COLORS, HOP, PART, TEXTURES } from "#/config";
 
-export type Character = {
-  view: Container;
+/** 描画の外から見えるキャラ。 */
+export interface ICharacter {
   /** time (ミリ秒) の時点から跳ねはじめる。跳ねている途中なら、そこから跳ね直す。 */
   hop: (time: number) => void;
+}
+
+export type Character = ICharacter & {
+  view: Container;
   /** time (ミリ秒) の時点の姿にする。毎フレーム呼ぶ。 */
   update: (time: number) => void;
 };
