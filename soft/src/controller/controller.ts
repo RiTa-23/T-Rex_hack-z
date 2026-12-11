@@ -1,13 +1,13 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
-import { APPROACH_MS, COLORS } from "#/config";
+import { APPROACH_MS, COLORS, type PartId } from "#/config";
 import { judge, type Judge } from "#/controller/judge";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
 import { createDemoScore } from "#/score/demo";
 import { createPlayStore } from "#/play-store";
-import { Timeline, toTimeline } from "#/timeline/timeline";
+import { Timeline } from "#/timeline/timeline";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -31,15 +31,23 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
-  const score = createDemoScore(APPROACH_MS);
-  const notes = toTimeline(score.entries);
+  // 曲は最初の音が鳴るまで始まらない。それまで譜面は空。
+  const score = new Timeline<PartId>();
+  const notes = new Timeline<PartId>();
   const judges = new Timeline<Judge>();
+
+  const startSong = (time: number) => {
+    // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
+    const entries = [...createDemoScore(time + APPROACH_MS).entries];
+    score.add(entries);
+    notes.add(entries);
+  };
 
   const sound = createSound();
   input.onHit((part, time) => {
     sound.play(part);
-    judge({ notes, judges }, part, time);
+    if (score.entries.length === 0) startSong(time);
+    else judge({ notes, judges }, part, time);
   });
 
   // 毎フレーム、描画の前に playStore の時刻を進める。描画側は state を読むだけ。

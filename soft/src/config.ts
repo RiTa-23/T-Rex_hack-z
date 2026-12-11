@@ -62,6 +62,20 @@ export const NOTE = {
   fadeOutMs: 250,
 } as const;
 
+/** 曲が始まる前に出す札。最初の音が鳴るまで、レーンの上に重ねて出す。 */
+export const START_PROMPT = {
+  text: "ANY SOUND TO START",
+  /** 札の中心の高さ。 */
+  y: 360,
+  fontSize: 72,
+  letterSpacing: 6,
+  /** 文字から札の縁までの余白。 */
+  padding: { x: 64, y: 28 },
+  /** 明滅 1 往復のミリ秒と、いちばん薄いときの濃さ。 */
+  blinkMs: 1600,
+  minAlpha: 0.55,
+} as const;
+
 /** レーンの真下に立つキャラ。bottom は足元の高さ。 */
 export const CHARACTER = {
   size: 200,
