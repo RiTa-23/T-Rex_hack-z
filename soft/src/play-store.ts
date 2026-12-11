@@ -1,14 +1,14 @@
 import { PARTS, type CharacterId } from "#/config";
 import type { Timeline } from "#/timeline/timeline";
 
-/** 画面を描くのに要るもの。読むだけで、書き換えられるのは store の advance だけ。 */
+/** 画面を描くのに要るもの。読むだけで、書き換えられるのは playStore の advance だけ。 */
 export type PlayState = {
   readonly now: number;
   /** パートごとの、最後に叩かれた時刻。まだ叩かれていなければ -Infinity。 */
   readonly lastHitAt: Readonly<Record<CharacterId, number>>;
 };
 
-export function createStore() {
+export function createPlayStore() {
   const lastHitAt = Object.fromEntries(
     PARTS.map((part) => [part.character, Number.NEGATIVE_INFINITY]),
   ) as Record<CharacterId, number>;

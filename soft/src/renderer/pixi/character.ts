@@ -1,6 +1,6 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 import { CHARACTER, COLORS, HOP, PART, TEXTURES, type PartConfig } from "#/config";
-import type { PlayState } from "#/store";
+import type { PlayState } from "#/play-store";
 import { hopHeight } from "./hop";
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。

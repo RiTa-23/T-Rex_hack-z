@@ -3,7 +3,7 @@ import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
-import { createStore } from "#/store";
+import { createPlayStore } from "#/play-store";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -27,10 +27,10 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  // 毎フレーム、描画の前に store をいまの時刻まで進める。描画側は state を読むだけ。
-  const store = createStore();
-  app.ticker.add(() => store.advance(clock.elapsed(), input.timeline));
-  app.stage.addChild(await createScene(app.renderer, store.state));
+  // 毎フレーム、描画の前に playStore をいまの時刻まで進める。描画側は state を読むだけ。
+  const playStore = createPlayStore();
+  app.ticker.add(() => playStore.advance(clock.elapsed(), input.timeline));
+  app.stage.addChild(await createScene(app.renderer, playStore.state));
 
   return {
     mount: (target) => target.appendChild(app.canvas),

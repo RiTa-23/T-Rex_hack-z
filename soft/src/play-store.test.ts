@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { CharacterId } from "#/config";
-import { createStore } from "#/store";
+import { createPlayStore } from "#/play-store";
 import { Timeline } from "#/timeline/timeline";
 
 const setup = () => {
-  const { state, advance } = createStore();
+  const { state, advance } = createPlayStore();
   return { state, advance, hits: new Timeline<CharacterId>() };
 };
 
-describe("store", () => {
+describe("createPlayStore", () => {
   it("最初はどのパートも叩かれていない", () => {
-    expect(createStore().state.lastHitAt).toEqual({
+    expect(createPlayStore().state.lastHitAt).toEqual({
       taiko: -Infinity,
       handbell: -Infinity,
       castanets: -Infinity,

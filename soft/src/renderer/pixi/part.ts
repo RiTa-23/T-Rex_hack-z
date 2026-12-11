@@ -1,6 +1,6 @@
 import { Container } from "pixi.js";
 import type { PartConfig } from "#/config";
-import type { PlayState } from "#/store";
+import type { PlayState } from "#/play-store";
 import { createCharacter } from "./character";
 import { createLane } from "./lane";
 
