@@ -2,8 +2,8 @@ import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
 import { createInput } from "#/input/input";
-import { createScene } from "#/renderer/scene";
-import { createSound } from "#/renderer/sound";
+import { createScene } from "#/renderer/pixi/scene";
+import { createSound } from "#/renderer/sound/sound";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -31,13 +31,14 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const scene = await createScene(app.renderer, input.hit);
   app.stage.addChild(scene.view);
 
-  // 毎フレーム、前のフレームからいままでに叩かれた記録を Timeline から読み、
-  // そのパートの音を鳴らしてキャラを跳ねさせる。
+  // 音は叩かれた瞬間に鳴らす。描画のフレームを待つと、鳴るまでの時間が毎回ばらつく。
+  input.subscribe((part) => sound.play(part));
+
+  // 跳ねは描画なのでフレームに合わせる。前のフレームからいままでに叩かれた記録を Timeline から読む。
   let readUntil = clock.elapsed();
   app.ticker.add(() => {
     const now = clock.elapsed();
     for (const { time, value: part } of input.timeline.between(readUntil, now)) {
-      sound.play(part);
       scene.hop(part, time);
     }
     readUntil = now;

@@ -1,8 +1,6 @@
 import * as Tone from "tone";
 import type { CharacterId } from "#/assets/characters";
 
-const UNLOCK_EVENTS = ["keydown", "pointerdown"] as const;
-
 export type Sound = {
   /** その楽器の音をすぐに 1 回鳴らす。 */
   play: (part: CharacterId) => void;
@@ -56,20 +54,14 @@ export function createSound(): Sound {
     triangle: (time) => triangle.triggerAttackRelease("A6", 1.2, time),
   };
 
-  // ブラウザは操作があるまで音を出せない。play は操作の外 (毎フレームの処理) から呼ばれるので、
-  // 操作そのものをここで聞いて、最初の 1 回で音を出せる状態にする。
-  const unlock = () => {
-    if (Tone.getContext().state !== "running") void Tone.start();
-  };
-  for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock);
-
   return {
     play: (part) => {
+      // ブラウザは操作があるまで音を出せない。play は叩いた操作の中で呼ばれるので、ここで起こす。
+      if (Tone.getContext().state !== "running") void Tone.start();
       // 既定の先読み (0.1 秒) を待たず、叩いた瞬間に鳴らす。
       players[part](Tone.immediate());
     },
     destroy: () => {
-      for (const type of UNLOCK_EVENTS) window.removeEventListener(type, unlock);
       for (const node of [taiko, handbell, castanets, castanetsFilter, triangle, output]) {
         node.dispose();
       }
