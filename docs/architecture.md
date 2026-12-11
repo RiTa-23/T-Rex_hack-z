@@ -35,21 +35,21 @@ flowchart LR
 
 ## Timeline
 ```ts
-interface ITimelineItem<T> {
+interface ITimelineEntry<T> {
   time: number;
-  item: T;
+  value: T;
 }
 
 // time の昇順に常に並ぶ
 class Timeline<T> {
   // 読み出し専用 (map / filter / length などはそのまま使える)。
-  get entries(): readonly ITimelineItem<T>[];
+  get entries(): readonly ITimelineEntry<T>[];
   // 時刻順の位置に差し込む。
-  add(items: ITimelineItem<T>[] | ITimelineItem<T>): void;
+  add(entries: ITimelineEntry<T>[] | ITimelineEntry<T>): void;
   // 参照が同じ要素を取り除く。
-  remove(items: ITimelineItem<T>[] | ITimelineItem<T>): void;
+  remove(entries: ITimelineEntry<T>[] | ITimelineEntry<T>): void;
   // start <= time < end の要素を、time の昇順で返す。
-  between(start: number, end: number): ITimelineItem<T>[];
+  between(start: number, end: number): ITimelineEntry<T>[];
 }
 ```
 
