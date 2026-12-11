@@ -1,10 +1,15 @@
 import { GOOD_WINDOW_MS, type PartId } from "#/config";
-import type { ITimelineEntry, Timeline } from "#/timeline/timeline";
+import type { PlayState } from "#/play-store";
+import type { ITimelineEntry } from "#/timeline/timeline";
 
-// 打鍵 1 つを判定する。notes はまだ取られていないノーツ。
-// 同じパートで叩いた時刻に一番近いノーツが GOOD_WINDOW_MS の中にあれば、取ったことにして notes から抜く。
-// 抜いてしまうので、1 つのノーツが 2 回取られることはない。
-export function judge(notes: Timeline<PartId>, part: PartId, time: number): void {
+// 打鍵 1 つを判定する。
+// 同じパートのまだ取られていないノーツのうち、叩いた時刻に一番近いものが GOOD_WINDOW_MS の中にあれば、
+// notes から抜いて judgments に Good を記録する。抜いてしまうので、1 つのノーツが 2 回取られることはない。
+export function judge(
+  { notes, judgments }: Pick<PlayState, "notes" | "judgments">,
+  part: PartId,
+  time: number,
+): void {
   const distance = (note: ITimelineEntry<PartId>) => Math.abs(note.time - time);
 
   const nearest = notes
@@ -15,6 +20,8 @@ export function judge(notes: Timeline<PartId>, part: PartId, time: number): void
       (best, note) => (best && distance(best) <= distance(note) ? best : note),
       undefined,
     );
+  if (!nearest) return;
 
-  if (nearest) notes.remove(nearest);
+  notes.remove(nearest);
+  judgments.add({ time, value: { part, grade: "good" } });
 }

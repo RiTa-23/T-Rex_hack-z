@@ -6,7 +6,7 @@ import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
 import { createDemoScore } from "#/score/demo";
-import { createPlayStore } from "#/play-store";
+import { createPlayStore, type Judgment } from "#/play-store";
 import { Timeline } from "#/timeline/timeline";
 
 export type Controller = {
@@ -36,11 +36,12 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   // 取られたノーツは judge がここから抜く。score は元の譜面のまま残す。
   const notes = new Timeline<PartId>();
   notes.add([...score.entries]);
+  const judgments = new Timeline<Judgment>();
 
   const sound = createSound();
   input.onHit((part, time) => {
     sound.play(part);
-    judge(notes, part, time);
+    judge({ notes, judgments }, part, time);
   });
 
   // 毎フレーム、描画の前に playStore の時刻を進める。描画側は state を読むだけ。
@@ -49,6 +50,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     hits: input.timeline,
     score,
     notes,
+    judgments,
   });
   app.ticker.add(() => playStore.update(clock.elapsed()));
   app.stage.addChild(await createScene(app.renderer, playStore.state));
