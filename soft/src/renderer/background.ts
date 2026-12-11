@@ -1,12 +1,12 @@
 import { Assets, Sprite, type Texture } from "pixi.js";
 import meadow from "#/assets/backgrounds/meadow.svg";
-import type { ScenePart } from "./layout";
+import type { Drawable } from "./layout";
 
 // 背景 SVG の viewBox と同じ大きさ。SVG 自体は寸法を持たないので、ラスタライズする大きさをこちらで決める。
 const WIDTH = 1600;
 const HEIGHT = 900;
 
-export async function createBackground(): Promise<ScenePart> {
+export async function createBackground(): Promise<Drawable> {
   const texture = await Assets.load<Texture>({
     src: meadow,
     data: { width: WIDTH, height: HEIGHT, resolution: 2 },

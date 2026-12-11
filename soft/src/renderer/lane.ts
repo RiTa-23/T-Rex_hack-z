@@ -1,9 +1,9 @@
 import { Graphics } from "pixi.js";
-import type { ScenePart } from "./layout";
+import type { Drawable } from "./layout";
 import { INK, PAPER } from "./theme";
 
 // 上から落ちてくる式の縦レーンと、その下端のレセプター。左上を原点に、レーン 1 本ぶんの幅で描く。
-export function createLane(color: number): ScenePart {
+export function createLane(color: number): Drawable {
   const view = new Graphics();
 
   return {
