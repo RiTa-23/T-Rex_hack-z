@@ -1,6 +1,6 @@
 import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN, type Part } from "#/config";
-import type { ReadonlyPlayState } from "#/play-store";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCharacter } from "./character";
 import { fitToScreen } from "./fit";
 import { createLane } from "./lane";
