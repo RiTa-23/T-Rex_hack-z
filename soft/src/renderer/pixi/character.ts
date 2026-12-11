@@ -1,5 +1,4 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
-import { characters, type CharacterId } from "#/assets/characters";
 import { CHARACTER, COLORS, HOP, PART, TEXTURES } from "#/config";
 
 export type Character = {
@@ -11,9 +10,9 @@ export type Character = {
 };
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
-export async function createCharacter(id: CharacterId): Promise<Character> {
+export async function createCharacter(image: string): Promise<Character> {
   const texture = await Assets.load<Texture>({
-    src: characters[id].image,
+    src: image,
     data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
   });
   const centerX = PART.width / 2;
@@ -40,7 +39,7 @@ export async function createCharacter(id: CharacterId): Promise<Character> {
   const baseScale = { x: sprite.scale.x, y: sprite.scale.y };
   let hoppedAt = Number.NEGATIVE_INFINITY;
 
-  // 跳ねの高さの割合。0 が地面、1 がてっぺんの放物線。跳ねていなければ 0。
+  // 0 が地面、1 がてっぺんの放物線。跳ねていなければ 0。
   const arcAt = (time: number) => {
     const progress = (time - hoppedAt) / HOP.duration;
     return progress >= 0 && progress < 1 ? 4 * progress * (1 - progress) : 0;
@@ -60,7 +59,6 @@ export async function createCharacter(id: CharacterId): Promise<Character> {
         baseScale.x * (1 - (HOP.stretch / 2) * arc),
         baseScale.y * (1 + HOP.stretch * arc),
       );
-      // 地面から離れるほど、影は小さくなる。
       shadow.scale.set(1 - HOP.shadowShrink * arc);
     },
   };

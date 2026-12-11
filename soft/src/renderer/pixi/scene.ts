@@ -9,9 +9,5 @@ export async function createScene(renderer: Renderer) {
     createParts(renderer),
   ]);
 
-  return {
-    view: new Container({ children: [background, parts.view] }),
-    hop: parts.hop,
-    update: parts.update,
-  };
+  return { ...parts, view: new Container({ children: [background, parts.view] }) };
 }

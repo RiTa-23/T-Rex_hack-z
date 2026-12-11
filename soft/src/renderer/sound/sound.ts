@@ -1,5 +1,7 @@
 import * as Tone from "tone";
-import type { CharacterId } from "#/assets/characters";
+import type { CharacterId } from "#/config";
+
+const UNLOCK_EVENTS = ["keydown", "pointerdown"] as const;
 
 export type Sound = {
   /** その楽器の音をすぐに 1 回鳴らす。 */
@@ -8,7 +10,6 @@ export type Sound = {
 };
 
 // 楽器ごとの音。音源ファイルがまだないので、Tone.js のシンセで作る仮の音。
-// 音を差し替えるときは、このファイルの中だけを直せば済むようにする。
 export function createSound(): Sound {
   const output = new Tone.Volume(-6).toDestination();
 
@@ -54,14 +55,18 @@ export function createSound(): Sound {
     triangle: (time) => triangle.triggerAttackRelease("A6", 1.2, time),
   };
 
+  // ブラウザは、キーやクリックの処理の中でしか音を出せる状態にできない。
+  // play はその外から呼ばれるので、操作そのものをここで聞いておく。
+  const unlock = () => {
+    if (Tone.getContext().state !== "running") void Tone.start();
+  };
+  for (const type of UNLOCK_EVENTS) window.addEventListener(type, unlock);
+
   return {
-    play: (part) => {
-      // ブラウザは操作があるまで音を出せない。play は叩いた操作の中で呼ばれるので、ここで起こす。
-      if (Tone.getContext().state !== "running") void Tone.start();
-      // 既定の先読み (0.1 秒) を待たず、叩いた瞬間に鳴らす。
-      players[part](Tone.immediate());
-    },
+    // Tone.js は既定で 0.1 秒先に予約する。それを待たずに鳴らす。
+    play: (part) => players[part](Tone.immediate()),
     destroy: () => {
+      for (const type of UNLOCK_EVENTS) window.removeEventListener(type, unlock);
       for (const node of [taiko, handbell, castanets, castanetsFilter, triangle, output]) {
         node.dispose();
       }

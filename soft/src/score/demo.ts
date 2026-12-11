@@ -1,4 +1,4 @@
-import type { CharacterId } from "#/assets/characters";
+import type { CharacterId } from "#/config";
 import type { ITimelineEntry } from "#/timeline/timeline";
 
 // 仮の固定譜面。4 人が 1 つずつ楽器を持つ合奏を想定した、オリジナルのループ。
