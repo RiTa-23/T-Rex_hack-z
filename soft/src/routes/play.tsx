@@ -33,5 +33,5 @@ function Play() {
     };
   }, []);
 
-  return <div ref={hostRef} className="h-dvh w-full overflow-hidden bg-[#fbf3df]" />;
+  return <div ref={hostRef} className="h-dvh w-full overflow-hidden" />;
 }
