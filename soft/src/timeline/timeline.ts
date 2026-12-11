@@ -40,7 +40,7 @@ export class Timeline<T> {
     }
   }
 
-  /** start <= time < end の要素を、time の昇順で返す。 */
+  /** start <= time < end の要素を返す。 */
   between(start: number, end: number): ITimelineEntry<T>[] {
     if (!(start < end)) return [];
     return this.#entries.slice(
