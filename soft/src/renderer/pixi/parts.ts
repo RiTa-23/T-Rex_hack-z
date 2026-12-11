@@ -1,10 +1,10 @@
 import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN } from "#/config";
-import type { PlayState } from "#/play-store";
+import type { ReadonlyPlayState } from "#/play-store";
 import { createPart } from "./part";
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-export async function createParts(renderer: Renderer, state: PlayState) {
+export async function createParts(renderer: Renderer, state: ReadonlyPlayState) {
   const parts = await Promise.all(PARTS.map((config) => createPart(config, state)));
   const view = new Container({ children: parts });
 

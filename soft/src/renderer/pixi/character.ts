@@ -1,11 +1,11 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 import { CHARACTER, COLORS, HOP, PART, TEXTURES, type PartConfig } from "#/config";
-import type { PlayState } from "#/play-store";
+import type { ReadonlyPlayState } from "#/play-store";
 import { hopHeight } from "./hop";
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
 // 描かれるたびに state を読んで、自分のパートが叩かれていたら跳ねる。
-export async function createCharacter(config: PartConfig, state: PlayState) {
+export async function createCharacter(config: PartConfig, state: ReadonlyPlayState) {
   const texture = await Assets.load<Texture>({
     src: config.image,
     data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
