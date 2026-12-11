@@ -12,8 +12,8 @@ export type PlayState = {
   now: number;
   /** 叩かれたパートの記録。判定に関係なく、叩かれたぶんがすべて入る。time は叩かれた時刻。 */
   hits: Timeline<PartId>;
-  /** 譜面。time は叩くべき時刻。プレイ中は変わらない。 */
-  score: Timeline<PartId>;
+  /** 譜面。time は叩くべき時刻。 */
+  score: IReadonlyTimeline<PartId>;
   /** score のうち、まだ取られていないノーツ。 */
   notes: Timeline<PartId>;
   /** 取れたノーツの判定の記録。time は叩かれた時刻。 */
