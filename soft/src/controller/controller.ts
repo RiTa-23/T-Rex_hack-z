@@ -42,7 +42,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     judgeHit({ notes, judges }, part, time);
   });
 
-  // 毎フレーム、描画の前に Miss を確定させて playStore の時刻を進める。描画側は state を読むだけ。
+  // 毎フレーム、描画の前に state を進める。描画側は state を読むだけ。
   const playStore = createPlayStore({
     now: clock.elapsed(),
     hits: input.timeline,
