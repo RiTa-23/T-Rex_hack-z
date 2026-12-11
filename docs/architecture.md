@@ -18,6 +18,7 @@
   - 描画その他アウトプット。描画の制御は持ってもいい。
 - Controller
   - 主に制御部分+その他困ったらココに入れる
+  - グローバル時間 (Clock) もココが持つ
 
 基本的にこれらは不可侵で、単体で動作する。
 Input→Timelineは依存するほか、Controllerは各Moduleの間をよしなに取り持つ。
@@ -33,9 +34,39 @@ flowchart LR
   end
 ```
 
+## 時間
+時刻と長さの単位は**秒**で統一する。Timeline の `time` も、譜面も、Clock も秒。
+譜面が秒で書かれていて、音まわり (Web Audio / Tone.js) も秒なので、換算する場所がいちばん少ない。
+ミリ秒で届くもの (`performance.now()`、入力イベントの `timeStamp`) は、受け取った場所で秒に直す。
+
+### Clock
+```ts
+type Clock = {
+  // Clock を作ってからの経過秒。
+  elapsed: () => number;
+};
+
+// now は秒を返す元の時計。既定は performance.now() / 1000。
+function createClock(now?: () => number): Clock;
+```
+
+ゲーム内のグローバル時間。Controller が 1 つだけ作る。作った瞬間が 0 で、止まらず進み続ける。
+
+- 差分を積算しない
+  - 毎フレームの `deltaMS` を足し込まず、「元の時計の今 − 作った時点」の引き算で毎回求める。フレームが落ちてもタブが裏に回っても、次に読めば正しい値に戻る。
+- 1 フレームに 1 回だけ読む
+  - Controller が ticker で読んで、その値を使う側に渡す。各所がそれぞれ読むと、同じフレームの中で時刻がずれる。
+- 曲の開始とは一致させない
+  - グローバル時間の 0 に意味は持たせない。曲の開始はグローバル時間の上の 1 点として別に持つ。
+- 元の時計は差し替えられる
+  - いまは `performance.now()`。ブラウザで音を鳴らして音とずれるようなら `AudioContext.currentTime` に替える。
+
+一時停止は持たない。要るようになったら考える。
+
 ## Timeline
 ```ts
 interface ITimelineEntry<T> {
+  // 秒。
   time: number;
   value: T;
 }
