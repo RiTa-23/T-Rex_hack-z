@@ -20,14 +20,14 @@ export const OUTLINE_WIDTH = 4;
 
 /** 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。key は KeyboardEvent.code。 */
 export const PARTS = [
-  { character: "taiko", name: "太鼓", image: taiko, color: 0xf2a39b, key: "KeyA" },
-  { character: "handbell", name: "ハンドベル", image: handbell, color: 0xf5d07a, key: "KeyS" },
-  { character: "castanets", name: "カスタネット", image: castanets, color: 0xa9d6a0, key: "KeyD" },
-  { character: "triangle", name: "トライアングル", image: triangle, color: 0x9cc7e6, key: "KeyF" },
+  { id: "taiko", name: "太鼓", image: taiko, color: 0xf2a39b, key: "KeyA" },
+  { id: "handbell", name: "ハンドベル", image: handbell, color: 0xf5d07a, key: "KeyS" },
+  { id: "castanets", name: "カスタネット", image: castanets, color: 0xa9d6a0, key: "KeyD" },
+  { id: "triangle", name: "トライアングル", image: triangle, color: 0x9cc7e6, key: "KeyF" },
 ] as const;
 
-export type PartConfig = (typeof PARTS)[number];
-export type CharacterId = PartConfig["character"];
+export type Part = (typeof PARTS)[number];
+export type PartId = Part["id"];
 
 /** パート 1 つの幅 (= レーンの幅) と、隣のパートとのすき間。全体は画面の中央に寄せる。 */
 export const PART = { width: 200, gap: 90 } as const;

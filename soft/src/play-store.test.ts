@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { CharacterId } from "#/config";
+import type { PartId } from "#/config";
 import { createPlayStore } from "#/play-store";
 import { Timeline } from "#/timeline/timeline";
 
 const setup = () => {
-  const hits = new Timeline<CharacterId>();
-  const score = new Timeline<CharacterId>();
+  const hits = new Timeline<PartId>();
+  const score = new Timeline<PartId>();
   return { hits, score, ...createPlayStore({ now: 0, hits, score }) };
 };
 

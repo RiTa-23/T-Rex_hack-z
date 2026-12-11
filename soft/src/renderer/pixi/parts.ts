@@ -1,12 +1,12 @@
 import { Container, type Renderer } from "pixi.js";
-import { PART, PARTS, SCREEN, type PartConfig } from "#/config";
+import { PART, PARTS, SCREEN, type Part } from "#/config";
 import { createCharacter } from "./character";
 import { createLane } from "./lane";
 
 // 合奏の 1 パート。レーン 1 本と、その下に立つキャラ 1 体の組。左上を原点に、パート 1 つぶんの幅で描く。
-async function createPart(config: PartConfig) {
-  const lane = createLane(config.color);
-  const character = await createCharacter(config.image);
+async function createPart(part: Part) {
+  const lane = createLane(part.color);
+  const character = await createCharacter(part.image);
 
   return new Container({ children: [lane, character] });
 }
