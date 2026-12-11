@@ -1,17 +1,23 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
-import { CHARACTER, COLORS, PART, TEXTURES } from "#/config";
+import { CHARACTER, COLORS, HOP, PART, TEXTURES, type PartConfig } from "#/config";
+import type { PlayState } from "#/state";
+import { hopHeight } from "./hop";
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
-export async function createCharacter(image: string): Promise<Container> {
+export async function createCharacter(config: PartConfig) {
   const texture = await Assets.load<Texture>({
-    src: image,
+    src: config.image,
     data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
   });
   const centerX = PART.width / 2;
 
   const createShadow = () => {
     const { y, radiusX, radiusY, alpha } = CHARACTER.shadow;
-    return new Graphics().ellipse(centerX, y, radiusX, radiusY).fill({ color: COLORS.ink, alpha });
+    const shadow = new Graphics()
+      .ellipse(0, 0, radiusX, radiusY)
+      .fill({ color: COLORS.ink, alpha });
+    shadow.position.set(centerX, y);
+    return shadow;
   };
 
   const createSprite = () => {
@@ -22,5 +28,22 @@ export async function createCharacter(image: string): Promise<Container> {
     return sprite;
   };
 
-  return new Container({ children: [createShadow(), createSprite()] });
+  const shadow = createShadow();
+  const sprite = createSprite();
+  const baseScale = { x: sprite.scale.x, y: sprite.scale.y };
+
+  return {
+    view: new Container({ children: [shadow, sprite] }),
+    // 自分のパートが叩かれていたら跳ねる。
+    update: (state: PlayState) => {
+      const height = hopHeight(state, config.character);
+      sprite.y = CHARACTER.bottom - HOP.height * height;
+      // 浮いているあいだ、縦に伸びて横に細くなる。
+      sprite.scale.set(
+        baseScale.x * (1 - (HOP.stretch / 2) * height),
+        baseScale.y * (1 + HOP.stretch * height),
+      );
+      shadow.scale.set(1 - HOP.shadowShrink * height);
+    },
+  };
 }

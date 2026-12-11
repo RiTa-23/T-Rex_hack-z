@@ -22,11 +22,13 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
-  app.stage.addChild(await createScene(app.renderer));
 
   const clock = createClock();
-  // いまは叩かれた記録を Timeline に積むだけ。まだどこからも読んでいない。
   const input = createInput(clock);
+
+  const scene = await createScene(app.renderer);
+  app.stage.addChild(scene.view);
+  app.ticker.add(() => scene.update({ now: clock.elapsed(), hits: input.timeline }));
 
   return {
     mount: (target) => target.appendChild(app.canvas),

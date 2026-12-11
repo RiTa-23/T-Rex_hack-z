@@ -55,6 +55,18 @@ export const CHARACTER = {
   shadow: { y: 1002, radiusX: 72, radiusY: 12, alpha: 0.12 },
 } as const;
 
+/** 叩かれたときのキャラの跳ね。 */
+export const HOP = {
+  /** てっぺんの高さ。 */
+  height: 70,
+  /** 跳ねてから着地するまでのミリ秒。 */
+  duration: 260,
+  /** てっぺんで縦に伸びる割合。 */
+  stretch: 0.1,
+  /** てっぺんで影が小さくなる割合。 */
+  shadowShrink: 0.3,
+} as const;
+
 /**
  * SVG をテクスチャにするときの大きさ。
  * SVG は viewBox だけで寸法を持たないので、それぞれの viewBox と同じ値を書く。
