@@ -6,36 +6,30 @@ import { Timeline } from "#/timeline/timeline";
 
 const setup = () => {
   const hits = new Timeline<CharacterId>();
-  const calls: unknown[][] = [];
-  const { update } = createHitReaction(hits, {
-    hit: (part, time) => calls.push(["hit", part, time]),
-    update: (time) => calls.push(["update", time]),
-  });
+  const calls: [CharacterId, number][] = [];
+  const { update } = createHitReaction(hits, (part, time) => calls.push([part, time]));
   return { hits, calls, update };
 };
 
 describe("createHitReaction", () => {
-  it("叩かれたパートと時刻を伝えてから、いまの姿にさせる", () => {
+  it("叩かれたパートと、叩かれた時刻を渡す", () => {
     const { hits, calls, update } = setup();
     hits.add({ time: 10, value: "taiko" });
     update(16);
-    expect(calls).toEqual([
-      ["hit", "taiko", 10],
-      ["update", 16],
-    ]);
+    expect(calls).toEqual([["taiko", 10]]);
   });
 
-  it("同じ記録を 2 度は伝えない", () => {
+  it("同じ記録で 2 度は呼ばない", () => {
     const { hits, calls, update } = setup();
     hits.add({ time: 10, value: "taiko" });
     update(16);
     update(32);
-    expect(calls.filter(([name]) => name === "hit")).toHaveLength(1);
+    expect(calls).toHaveLength(1);
   });
 
-  it("叩かれていなくても、毎回いまの姿にさせる", () => {
+  it("叩かれていなければ呼ばない", () => {
     const { calls, update } = setup();
     update(16);
-    expect(calls).toEqual([["update", 16]]);
+    expect(calls).toEqual([]);
   });
 });
