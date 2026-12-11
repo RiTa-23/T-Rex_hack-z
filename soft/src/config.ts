@@ -50,12 +50,6 @@ export const LANE = {
 /** ノーツがレーンの上端に現れてから、叩く時刻にレセプターへ届くまでの時間。遊び心地はこの値で決まる。 */
 export const APPROACH_MS = 1500;
 
-/**
- * ノーツが落ちる速さ (px/ms)。上端からレセプターまでを APPROACH_MS で進む速さ。
- * 数値を直接書かない。レーンの長さを変えても、現れてから叩くまでの時間が変わらないようにするため。
- */
-export const NOTE_SPEED = (LANE.receptor.y - LANE.top) / APPROACH_MS;
-
 /** レーンを落ちてくるノーツ。 */
 export const NOTE = {
   radius: 45,
