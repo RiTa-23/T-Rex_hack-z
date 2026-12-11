@@ -33,7 +33,6 @@ export async function createController(host: HTMLElement): Promise<Controller> {
 
   // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
   const score = createDemoScore(APPROACH_MS);
-  // 取られたノーツは judge がここから抜く。score は元の譜面のまま残す。
   const notes = new Timeline<PartId>();
   notes.add([...score.entries]);
   const judgments = new Timeline<Judgment>();
