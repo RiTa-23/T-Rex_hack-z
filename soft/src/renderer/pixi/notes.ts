@@ -9,7 +9,10 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
   const view = new Container();
   const shape = createNoteShape(part.color);
   view.on("destroyed", () => shape.destroy());
-  const takeNotes = createPool(() => view.addChild(createNote(shape)));
+  const takeNotes = createPool(
+    () => view.addChild(createNote(shape)),
+    (note) => note,
+  );
 
   view.onRender = () => {
     const notes = notesOnLane(state, part);

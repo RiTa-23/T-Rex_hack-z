@@ -18,7 +18,10 @@ export function createJudgeEffect(part: Part, state: ReadonlyPlayState) {
   // 判定の種類ごとに形が違うので、使い回しも種類ごとに分ける。
   const kinds = Object.entries(JUDGE_EFFECT.grades).map(([grade, style]) => ({
     grade,
-    takeEffects: createPool(() => view.addChild(createEffect(part, style, shapes))),
+    takeEffects: createPool(
+      () => addEffect(view, part, style, shapes),
+      (effect) => effect.view,
+    ),
   }));
 
   view.onRender = () => {
@@ -63,10 +66,13 @@ function createShapes(color: number): Shapes {
   };
 }
 
-// ratio まで進んだときの姿にする apply を持たせた、演出 1 つぶん。判定が出た瞬間が 0、消えるときが 1。
-type Effect = Container & { apply: (ratio: number) => void };
+type Effect = {
+  view: Container;
+  /** ratio まで進んだときの姿にする。判定が出た瞬間が 0、消えるときが 1。 */
+  apply: (ratio: number) => void;
+};
 
-function createEffect(part: Part, style: GradeStyle, shapes: Shapes): Effect {
+function addEffect(parent: Container, part: Part, style: GradeStyle, shapes: Shapes): Effect {
   const ring = new Graphics(shapes.ring);
   ring.visible = style.ringScale > 0;
   const dots = Array.from({ length: style.dots }, () => new Graphics(shapes.dot));
@@ -74,10 +80,11 @@ function createEffect(part: Part, style: GradeStyle, shapes: Shapes): Effect {
   burst.position.set(PART.width / 2, LANE.receptor.y);
 
   const word = createWord(style.word, part.color);
-  const view = new Container({ children: [burst, word] });
+  const view = parent.addChild(new Container({ children: [burst, word] }));
 
-  return Object.assign(view, {
-    apply: (ratio: number) => {
+  return {
+    view,
+    apply: (ratio) => {
       const spread = easeOut(ratio);
 
       ring.scale.set(lerp(0.9, style.ringScale, spread));
@@ -96,7 +103,7 @@ function createEffect(part: Part, style: GradeStyle, shapes: Shapes): Effect {
       word.scale.set(pop(ratio, JUDGE_EFFECT.word.pop.from, JUDGE_EFFECT.word.pop.until));
       word.alpha = Math.min(1, ratio / 0.08, (1 - ratio) / 0.35);
     },
-  });
+  };
 }
 
 function createWord(text: string, color: number) {
