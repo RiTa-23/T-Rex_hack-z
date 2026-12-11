@@ -1,5 +1,14 @@
 import { Container, Graphics, GraphicsContext, Text } from "pixi.js";
-import { COLORS, JUDGE_EFFECT, LANE, OUTLINE_WIDTH, PART, TEXTURES, type Part } from "#/config";
+import {
+  COLORS,
+  FONT,
+  JUDGE_EFFECT,
+  LANE,
+  OUTLINE_WIDTH,
+  PART,
+  TEXTURES,
+  type Part,
+} from "#/config";
 import type { Grade, Judge } from "#/controller/judge";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import type { ITimelineEntry } from "#/timeline/timeline";
@@ -120,13 +129,13 @@ function applyWord(word: Text, style: GradeStyle, ratio: number) {
 }
 
 function createWord(text: string, color: number) {
-  const { fontFamily, fontSize, outlineWidth } = JUDGE_EFFECT.word;
+  const { fontSize, outlineWidth } = JUDGE_EFFECT.word;
   const word = new Text({
     text,
     style: {
-      fontFamily,
+      fontFamily: FONT.family,
       fontSize,
-      fontWeight: "bold",
+      fontWeight: FONT.weight,
       fill: color,
       // 角を丸くつないで、やわらかい縁取りにする。
       stroke: { color: COLORS.ink, width: outlineWidth, join: "round" },

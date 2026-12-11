@@ -6,7 +6,7 @@ import triangle from "#/assets/characters/triangle.svg";
 // プレイ画面の設定。数値や色を変えたいときは、まずここを見る。
 // 座標と大きさはすべて、下の SCREEN (FullHD) の上での px。時間はミリ秒。
 //
-// 並びは「画面全体 → パート → タイミング → レーン → ノーツ → 判定の演出 → キャラ」。
+// 並びは「画面全体 → パート → タイミング → レーン → ノーツ → 判定の演出 → 開始の札 → キャラ」。
 // レーン以降は画面の上から下の順。
 
 // ============================================================
@@ -24,6 +24,9 @@ export const COLORS = {
 
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
+
+/** 画面に出す文字の書体。どの PC でも同じ見た目になるよう、同梱している丸ゴシック。 */
+export const FONT = { family: "Zen Maru Gothic", weight: "700" } as const;
 
 /**
  * SVG をテクスチャにするときの大きさ。
@@ -108,7 +111,6 @@ export const JUDGE_EFFECT = {
   /** 判定のことば。y は出た瞬間の中心の高さ。 */
   word: {
     y: 540,
-    fontFamily: '"Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", sans-serif',
     fontSize: 46,
     outlineWidth: 10,
     /** 出た瞬間のふくらみ。from の大きさから始め、演出全体のうち until の割合までにふくらみきる。 */
@@ -121,6 +123,23 @@ export const JUDGE_EFFECT = {
     good: { word: "いいね!", ringScale: 1.5, dots: 6, spread: 130, rise: 50 },
     miss: { word: "おしい…", ringScale: 0, dots: 0, spread: 0, rise: -24 },
   },
+} as const;
+
+// ============================================================
+// 開始の札
+// ============================================================
+
+/** 曲が始まる前に出す札。最初の音が鳴るまで、レーンの上に重ねて出す。 */
+export const START_PROMPT = {
+  text: "おとを　ならして　はじめよう",
+  /** 札の中心の高さ。 */
+  y: 360,
+  fontSize: 72,
+  letterSpacing: 6,
+  /** 文字から札の縁までの余白。 */
+  padding: { x: 64, y: 28 },
+  /** 手で貼った札に見えるよう、少しだけ傾ける角度 (度)。 */
+  tilt: -2,
 } as const;
 
 // ============================================================

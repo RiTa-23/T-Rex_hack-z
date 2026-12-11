@@ -38,6 +38,8 @@ export async function createController(host: HTMLElement): Promise<Controller> {
 
   const sound = createSound();
   input.onHit((part, time) => {
+    // 最初の音が曲を始める合図。時計はそこから動き出すので、その音の時刻は 0 になる。
+    clock.start();
     sound.play(part);
     judgeHit({ notes, judges }, part, time);
   });

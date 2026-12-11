@@ -2,6 +2,7 @@ import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCharacter } from "./character";
+import { fitToScreen } from "./fit";
 import { createJudgeEffect } from "./judge-effect";
 import { createLane } from "./lane";
 
@@ -29,18 +30,8 @@ export async function createParts(renderer: Renderer, state: ReadonlyPlayState) 
     }
   };
 
-  // 実際の画面に縦がぴったり収まるように拡大縮小し、横は中央に置く。
-  const fit = () => {
-    const { width, height } = renderer.screen;
-    const scale = height / SCREEN.height;
-    view.scale.set(scale);
-    view.x = (width - SCREEN.width * scale) / 2;
-  };
-
   lineUp();
-  fit();
-  renderer.on("resize", fit);
-  view.on("destroyed", () => renderer.off("resize", fit));
+  fitToScreen(view, renderer);
 
   return view;
 }

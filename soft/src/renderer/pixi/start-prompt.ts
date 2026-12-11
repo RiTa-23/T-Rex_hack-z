@@ -1,0 +1,50 @@
+import { Container, Graphics, Text, type Renderer } from "pixi.js";
+import { COLORS, FONT, OUTLINE_WIDTH, SCREEN, START_PROMPT, TEXTURES } from "#/config";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
+import { fitToScreen } from "./fit";
+
+// 曲が始まる前に出す札。誰かが音を出したら消える。
+// 設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
+export function createStartPrompt(renderer: Renderer, state: ReadonlyPlayState) {
+  const label = createLabel();
+  const sign = new Container({ children: [createPlate(label), label] });
+  sign.position.set(SCREEN.width / 2, START_PROMPT.y);
+  sign.angle = START_PROMPT.tilt;
+
+  const view = new Container({ children: [sign] });
+  view.onRender = () => {
+    sign.visible = state.hits.entries.length === 0;
+  };
+
+  fitToScreen(view, renderer);
+
+  return view;
+}
+
+function createLabel() {
+  const label = new Text({
+    text: START_PROMPT.text,
+    style: {
+      fontFamily: FONT.family,
+      fontSize: START_PROMPT.fontSize,
+      fontWeight: FONT.weight,
+      letterSpacing: START_PROMPT.letterSpacing,
+      fill: COLORS.ink,
+    },
+    // 全体を拡大して表示してもぼやけないようにする。
+    resolution: TEXTURES.resolution,
+  });
+  label.anchor.set(0.5);
+  return label;
+}
+
+// 文字がレーンや背景に埋もれないよう、後ろに敷く紙色の札。
+function createPlate(label: Text) {
+  const { x: paddingX, y: paddingY } = START_PROMPT.padding;
+  const width = label.width + paddingX * 2;
+  const height = label.height + paddingY * 2;
+  return new Graphics()
+    .roundRect(-width / 2, -height / 2, width, height, height / 2)
+    .fill({ color: COLORS.paper })
+    .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
+}

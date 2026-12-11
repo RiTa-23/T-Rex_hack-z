@@ -46,7 +46,8 @@ flowchart LR
   - とりあえず音楽流さないので`AudioContext.currentTime`は却下
   - 精度でも安定性でも劣るらしいしほかのAPI系も全部これなんで`performance.now()`。
 - ゲーム内のグローバル時間としてController初期化時に一つだけ作る(現状は
-- 初期化時からの差分だけを返す。
+- `start()` してからの差分だけを返す。`start()` する前は 0 のまま。
+  - 曲は最初の音が鳴ってから始めるので、その音で `start()` する。譜面は最初から入れておける。
 
 ## Timeline
 ```ts
