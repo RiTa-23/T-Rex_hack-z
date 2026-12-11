@@ -102,7 +102,7 @@ export const NOTE = {
 
 /** 曲が始まる前に出す札。最初の音が鳴るまで、レーンの上に重ねて出す。 */
 export const START_PROMPT = {
-  text: "ANY SOUND TO START",
+  text: "おとを　ならして　はじめよう",
   /** 札の中心の高さ。 */
   y: 360,
   fontSize: 72,
