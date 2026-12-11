@@ -17,7 +17,7 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
   view.onRender = () => {
     const times = noteTimesInView(state, part);
     for (const [index, note] of takeNotes(times.length).entries()) {
-      placeNote(note, times[index] - state.now);
+      applyFall(note, times[index] - state.now);
     }
   };
 
@@ -57,8 +57,8 @@ function noteTimesInView({ now, score }: ReadonlyPlayState, part: Part): number[
     .map((note) => note.time);
 }
 
-// remainingMs は叩く時刻までの残り時間。過ぎていたら負。
-function placeNote(note: Graphics, remainingMs: number) {
+// ノーツを、叩く時刻まで残り remainingMs のときの姿にする。過ぎていたら負。
+function applyFall(note: Graphics, remainingMs: number) {
   const fadeIn = (APPROACH_MS - remainingMs) / NOTE.fadeInMs;
   const fadeOut = 1 + remainingMs / NOTE.fadeOutMs;
   note.position.set(PART.width / 2, LANE.receptor.y - remainingMs * SPEED);
