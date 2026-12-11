@@ -43,11 +43,12 @@ export const demoScore: Record<PartId, ScoreEntry[]> = {
 };
 
 // 全パートを 1 本にまとめた譜面。上の表は秒で書いてあるので、ここでミリ秒に直す。
-export function createDemoScore(): Timeline<PartId> {
+// startMs は曲の頭の時刻。ここより前には何も鳴らない。
+export function createDemoScore(startMs = 0): Timeline<PartId> {
   const score = new Timeline<PartId>();
   score.add(
     Object.values(demoScore).flatMap((entries) =>
-      entries.map(({ time, value }) => ({ time: time * 1000, value })),
+      entries.map(({ time, value }) => ({ time: startMs + time * 1000, value })),
     ),
   );
   return score;

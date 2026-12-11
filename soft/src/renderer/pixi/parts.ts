@@ -6,7 +6,7 @@ import { createLane } from "./lane";
 
 // 合奏の 1 パート。レーン 1 本と、その下に立つキャラ 1 体の組。左上を原点に、パート 1 つぶんの幅で描く。
 async function createPart(part: Part, state: ReadonlyPlayState) {
-  const lane = createLane(part.color);
+  const lane = createLane(part, state);
   const character = await createCharacter(part, state);
 
   return new Container({ children: [lane, character] });

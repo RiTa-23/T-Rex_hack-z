@@ -47,6 +47,18 @@ export const LANE = {
   },
 } as const;
 
+/** ノーツがレーンの上端に現れてから、叩く時刻にレセプターへ届くまでの時間。遊び心地はこの値で決まる。 */
+export const APPROACH_MS = 1500;
+
+/** レーンを落ちてくるノーツ。 */
+export const NOTE = {
+  radius: 45,
+  /** 現れた瞬間にぱっと出ないよう、透明からこの時間をかけて濃くする。 */
+  fadeInMs: 120,
+  /** 叩く時刻を過ぎてから、この時間をかけて薄くなって消える。 */
+  fadeOutMs: 250,
+} as const;
+
 /** レーンの真下に立つキャラ。bottom は足元の高さ。 */
 export const CHARACTER = {
   size: 200,

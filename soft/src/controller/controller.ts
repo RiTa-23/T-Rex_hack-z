@@ -1,6 +1,6 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
-import { COLORS } from "#/config";
+import { APPROACH_MS, COLORS } from "#/config";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
@@ -36,7 +36,8 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const playStore = createPlayStore({
     now: clock.elapsed(),
     hits: input.timeline,
-    score: createDemoScore(),
+    // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
+    score: createDemoScore(APPROACH_MS),
   });
   app.ticker.add(() => playStore.update(clock.elapsed()));
   app.stage.addChild(await createScene(app.renderer, playStore.state));
