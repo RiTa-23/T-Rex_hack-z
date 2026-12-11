@@ -30,8 +30,8 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  const reactToHits = createHitReaction(input.timeline, scene);
-  app.ticker.add(() => reactToHits(clock.elapsed()));
+  const hitReaction = createHitReaction(input.timeline, scene);
+  app.ticker.add(() => hitReaction.update(clock.elapsed()));
 
   return {
     mount: (target) => target.appendChild(app.canvas),

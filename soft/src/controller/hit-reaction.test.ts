@@ -7,7 +7,7 @@ import { Timeline } from "#/timeline/timeline";
 const setup = () => {
   const hits = new Timeline<CharacterId>();
   const calls: unknown[][] = [];
-  const update = createHitReaction(hits, {
+  const { update } = createHitReaction(hits, {
     hop: (part, time) => calls.push(["hop", part, time]),
     update: (time) => calls.push(["update", time]),
   });

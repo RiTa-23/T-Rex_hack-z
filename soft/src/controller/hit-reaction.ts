@@ -7,12 +7,14 @@ type Reactor = {
   update: (time: number) => void;
 };
 
-// 叩かれたことを画面に伝える。返す関数を、毎フレームいまの時刻 (ミリ秒) で呼ぶ。
+// 叩かれたことを画面に伝える。update を、毎フレームいまの時刻 (ミリ秒) で呼ぶ。
 export function createHitReaction(hits: Timeline<CharacterId>, scene: Reactor) {
   const readHits = createReader(hits);
 
-  return (now: number) => {
-    for (const hit of readHits(now)) scene.hop(hit.value, hit.time);
-    scene.update(now);
+  return {
+    update: (now: number) => {
+      for (const hit of readHits(now)) scene.hop(hit.value, hit.time);
+      scene.update(now);
+    },
   };
 }
