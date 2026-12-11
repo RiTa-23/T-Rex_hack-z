@@ -1,11 +1,17 @@
 name: CI
 
 # soft/ のフォーマット・lint・型検査とビルドを機械検証する。
-# パスで絞らない: 絞ると対象外の変更だけの PR でチェックが付かず、通ったのか未実行なのか区別できない。
+# 中身が soft/ の検査だけなので、soft/ とこのファイル自身が変わったときだけ起動する。
+# main のブランチ保護でこのチェックを必須にする場合は paths を外す
+# (起動しなかった PR は必須チェックが付かず、マージできなくなるため)。
 on:
   pull_request:
+    paths: &paths
+      - "soft/**"
+      - ".github/workflows/ci.yml"
   push:
     branches: [main]
+    paths: *paths
 
 jobs:
   soft:
