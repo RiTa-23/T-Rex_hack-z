@@ -9,7 +9,7 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
   const takeNotes = createNotePool(view, createNoteShape(part.color));
 
   view.onRender = () => {
-    const times = activeNoteTimes(state, part);
+    const times = noteTimesOnLane(state, part);
     for (const [index, note] of takeNotes(times.length).entries()) {
       const remainingMs = times[index] - state.now;
       note.y = noteY(remainingMs);
@@ -52,7 +52,7 @@ function createNoteShape(color: number) {
 
 // このパートの譜面のうち、いまレーンに出ているノーツの叩く時刻。
 // 叩く時刻の APPROACH_MS 前に現れ、過ぎてから NOTE.fadeOutMs で消える。
-function activeNoteTimes({ now, score }: ReadonlyPlayState, part: Part): number[] {
+function noteTimesOnLane({ now, score }: ReadonlyPlayState, part: Part): number[] {
   return score
     .between(now - NOTE.fadeOutMs, now + APPROACH_MS)
     .filter((note) => note.value === part.id)
