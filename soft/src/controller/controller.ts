@@ -27,11 +27,12 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     resolution: window.devicePixelRatio,
   });
 
-  const clock = createClock();
-  const input = createInput(clock);
-  const sound = createSound();
   const scene = await createScene(app.renderer);
   app.stage.addChild(scene.view);
+  const sound = createSound();
+
+  const clock = createClock();
+  const input = createInput(clock);
 
   // 前に読んだところから、いままでに叩かれた記録を読む。読む側ごとに 1 つ作る。
   const createReader = () => {
