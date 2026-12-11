@@ -1,7 +1,7 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
 import { APPROACH_MS, COLORS } from "#/config";
-import { judge, type Judgment } from "#/controller/judge";
+import { judge, type Judge } from "#/controller/judge";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
@@ -34,12 +34,12 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
   const score = createDemoScore(APPROACH_MS);
   const notes = toTimeline(score.entries);
-  const judgments = new Timeline<Judgment>();
+  const judges = new Timeline<Judge>();
 
   const sound = createSound();
   input.onHit((part, time) => {
     sound.play(part);
-    judge({ notes, judgments }, part, time);
+    judge({ notes, judges }, part, time);
   });
 
   // 毎フレーム、描画の前に playStore の時刻を進める。描画側は state を読むだけ。
@@ -48,7 +48,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     hits: input.timeline,
     score,
     notes,
-    judgments,
+    judges,
   });
   app.ticker.add(() => playStore.update(clock.elapsed()));
   app.stage.addChild(await createScene(app.renderer, playStore.state));

@@ -5,13 +5,13 @@ import type { ITimelineEntry, Timeline } from "#/timeline/timeline";
 export type Grade = "good";
 
 /** 取れたノーツ 1 つぶんの判定。 */
-export type Judgment = { part: PartId; grade: Grade };
+export type Judge = { part: PartId; grade: Grade };
 
 // 打鍵 1 つを判定する。
 // 同じパートのまだ取られていないノーツのうち、叩いた時刻に一番近いものが GOOD_WINDOW_MS の中にあれば、
-// notes から抜いて judgments に Good を記録する。抜いてしまうので、1 つのノーツが 2 回取られることはない。
+// notes から抜いて judges に Good を記録する。抜いてしまうので、1 つのノーツが 2 回取られることはない。
 export function judge(
-  { notes, judgments }: { notes: Timeline<PartId>; judgments: Timeline<Judgment> },
+  { notes, judges }: { notes: Timeline<PartId>; judges: Timeline<Judge> },
   part: PartId,
   time: number,
 ): void {
@@ -28,5 +28,5 @@ export function judge(
   if (!nearest) return;
 
   notes.remove(nearest);
-  judgments.add({ time, value: { part, grade: "good" } });
+  judges.add({ time, value: { part, grade: "good" } });
 }

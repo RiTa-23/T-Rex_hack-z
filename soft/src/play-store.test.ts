@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PartId } from "#/config";
-import type { Judgment } from "#/controller/judge";
+import type { Judge } from "#/controller/judge";
 import { createPlayStore } from "#/play-store";
 import { Timeline } from "#/timeline/timeline";
 
@@ -9,13 +9,13 @@ const setup = () => {
   const hits = new Timeline<PartId>();
   const score = new Timeline<PartId>();
   const notes = new Timeline<PartId>();
-  const judgments = new Timeline<Judgment>();
+  const judges = new Timeline<Judge>();
   return {
     hits,
     score,
     notes,
-    judgments,
-    ...createPlayStore({ now: 0, hits, score, notes, judgments }),
+    judges,
+    ...createPlayStore({ now: 0, hits, score, notes, judges }),
   };
 };
 
@@ -27,11 +27,11 @@ describe("createPlayStore", () => {
   });
 
   it("渡した記録と譜面を、そのまま参照で持つ", () => {
-    const { state, hits, score, notes, judgments } = setup();
+    const { state, hits, score, notes, judges } = setup();
     expect(state.hits).toBe(hits);
     expect(state.score).toBe(score);
     expect(state.notes).toBe(notes);
-    expect(state.judgments).toBe(judgments);
+    expect(state.judges).toBe(judges);
   });
 
   it("あとから積まれた記録も state から見える", () => {

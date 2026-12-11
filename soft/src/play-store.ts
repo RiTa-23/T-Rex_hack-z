@@ -1,5 +1,5 @@
 import type { PartId } from "#/config";
-import type { Judgment } from "#/controller/judge";
+import type { Judge } from "#/controller/judge";
 import type { IReadonlyTimeline, Timeline } from "#/timeline/timeline";
 
 export type PlayState = {
@@ -12,7 +12,7 @@ export type PlayState = {
   /** score のうち、まだ取られていないノーツ。 */
   notes: Timeline<PartId>;
   /** 取れたノーツの判定の記録。time は叩かれた時刻。 */
-  judgments: Timeline<Judgment>;
+  judges: Timeline<Judge>;
 };
 
 export type ReadonlyPlayState = {
@@ -20,7 +20,7 @@ export type ReadonlyPlayState = {
   readonly hits: IReadonlyTimeline<PartId>;
   readonly score: IReadonlyTimeline<PartId>;
   readonly notes: IReadonlyTimeline<PartId>;
-  readonly judgments: IReadonlyTimeline<Judgment>;
+  readonly judges: IReadonlyTimeline<Judge>;
 };
 
 export function createPlayStore(state: PlayState) {
