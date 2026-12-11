@@ -87,11 +87,14 @@ export const LANE = {
 /** 叩いた時刻がノーツの時刻からこのミリ秒以内 (前後とも) なら Perfect。GOOD_WINDOW_MS より小さくする。 */
 export const PERFECT_WINDOW_MS = 50;
 
-/** Perfect には届かなくても、このミリ秒以内 (前後とも) なら Good。叩かれないままこれを過ぎたノーツは Miss。 */
+/** Perfect には届かなくても、このミリ秒以内 (前後とも) なら Good。 */
 export const GOOD_WINDOW_MS = 120;
 
-/** Good より早くても、ノーツの時刻のこのミリ秒前からは、叩くとそのノーツを Miss で取ってしまう。GOOD_WINDOW_MS より大きくする。 */
-export const EARLY_MISS_WINDOW_MS = 200;
+/**
+ * Good にも届かなくても、このミリ秒以内 (前後とも) に叩くと、そのノーツを Miss で取ってしまう。
+ * 叩かれないままこれを過ぎたノーツも Miss。GOOD_WINDOW_MS より大きくする。
+ */
+export const MISS_WINDOW_MS = 200;
 
 /** レーンを落ちてくるノーツ。 */
 export const NOTE = { radius: 45 } as const;

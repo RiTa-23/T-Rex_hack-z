@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { EARLY_MISS_WINDOW_MS, GOOD_WINDOW_MS, PERFECT_WINDOW_MS, type PartId } from "#/config";
+import { GOOD_WINDOW_MS, MISS_WINDOW_MS, PERFECT_WINDOW_MS, type PartId } from "#/config";
 import { judge, judgeMisses, type Judge } from "#/controller/judge";
 import { Timeline, toTimeline, type ITimelineEntry } from "#/timeline/timeline";
 
@@ -55,29 +55,45 @@ describe("judge", () => {
     ]);
   });
 
-  it("Good より早すぎる打鍵は、そのノーツを Miss で取ってしまう", () => {
+  it("Good の幅の外でも、早くても遅くても Miss の幅の中なら、そのノーツを Miss で取ってしまう", () => {
     const { state, noteTimes, judges } = setup(
       { time: 1000, value: "taiko" },
       { time: 2000, value: "taiko" },
+      { time: 3000, value: "taiko" },
+      { time: 4000, value: "taiko" },
     );
-    judge(state, "taiko", 1000 - GOOD_WINDOW_MS - 1);
-    judge(state, "taiko", 2000 - EARLY_MISS_WINDOW_MS + 1);
+    const times = [
+      1000 - MISS_WINDOW_MS + 1,
+      2000 - GOOD_WINDOW_MS - 1,
+      3000 + GOOD_WINDOW_MS + 1,
+      4000 + MISS_WINDOW_MS - 1,
+    ];
+    for (const time of times) judge(state, "taiko", time);
     expect(noteTimes()).toEqual([]);
-    expect(judges.entries).toEqual([
-      { time: 1000 - GOOD_WINDOW_MS - 1, value: { part: "taiko", grade: "miss" } },
-      { time: 2000 - EARLY_MISS_WINDOW_MS + 1, value: { part: "taiko", grade: "miss" } },
-    ]);
+    expect(judges.entries).toEqual(
+      times.map((time) => ({ time, value: { part: "taiko", grade: "miss" } })),
+    );
   });
 
-  it("早すぎる Miss の幅よりも前や、Good の幅より後に叩いても取れず、何も記録されない", () => {
+  it("Miss の幅の外で叩いても取れず、何も記録されない", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
-    judge(state, "taiko", 1000 - EARLY_MISS_WINDOW_MS);
-    judge(state, "taiko", 1000 + GOOD_WINDOW_MS + 1);
+    judge(state, "taiko", 1000 - MISS_WINDOW_MS - 1);
+    judge(state, "taiko", 1000 + MISS_WINDOW_MS + 1);
     expect(noteTimes()).toEqual([1000]);
     expect(judges.entries).toEqual([]);
   });
 
-  it("早すぎる Miss の幅にあるノーツより、Good で取れる前のノーツが先に取れる", () => {
+  it("遅れた打鍵は、過ぎたノーツの Miss になり、次のノーツを取らない", () => {
+    const { state, noteTimes, judges } = setup(
+      { time: 1000, value: "taiko" },
+      { time: 1300, value: "taiko" },
+    );
+    judge(state, "taiko", 1000 + GOOD_WINDOW_MS + 10);
+    expect(noteTimes()).toEqual([1300]);
+    expect(judges.entries.map((entry) => entry.value.grade)).toEqual(["miss"]);
+  });
+
+  it("Miss の幅にある先のノーツより、Good で取れる前のノーツが先に取れる", () => {
     const { state, noteTimes, judges } = setup(
       { time: 1000, value: "taiko" },
       { time: 1250, value: "taiko" },
@@ -126,22 +142,20 @@ describe("judge", () => {
 });
 
 describe("judgeMisses", () => {
-  it("Good の幅を過ぎたノーツは消え、取れなくなった時刻で Miss が記録される", () => {
+  it("Miss の幅を過ぎたノーツは消え、叩けなくなった時刻で Miss が記録される", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
-    judgeMisses(state, 1000 + GOOD_WINDOW_MS + 30);
+    judgeMisses(state, 1000 + MISS_WINDOW_MS + 30);
     expect(noteTimes()).toEqual([]);
     expect(judges.entries).toEqual([
-      { time: 1000 + GOOD_WINDOW_MS, value: { part: "taiko", grade: "miss" } },
+      { time: 1000 + MISS_WINDOW_MS, value: { part: "taiko", grade: "miss" } },
     ]);
   });
 
-  it("まだ取れるノーツは Miss にならない", () => {
+  it("まだ叩けるノーツは Miss にならない", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
-    judgeMisses(state, 1000 + GOOD_WINDOW_MS);
+    judgeMisses(state, 1000 + MISS_WINDOW_MS);
     expect(noteTimes()).toEqual([1000]);
     expect(judges.entries).toEqual([]);
-    judge(state, "taiko", 1000 + GOOD_WINDOW_MS);
-    expect(judges.entries.map((entry) => entry.value.grade)).toEqual(["good"]);
   });
 
   it("取れたノーツは Miss にならず、何度呼んでも Miss は 1 回だけ", () => {
