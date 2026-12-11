@@ -3,6 +3,7 @@ import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
+import { createReader } from "#/timeline/reader";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -29,12 +30,11 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  // 毎フレーム、前のフレームからいままでに叩かれた記録を読み、そのパートのキャラを跳ねさせる。
-  let readUntil = clock.elapsed();
+  // 毎フレーム、新しく叩かれたパートのキャラを跳ねさせる。
+  const readHits = createReader(input.timeline);
   app.ticker.add(() => {
     const now = clock.elapsed();
-    for (const hit of input.timeline.between(readUntil, now)) scene.hop(hit.value, hit.time);
-    readUntil = now;
+    for (const hit of readHits(now)) scene.hop(hit.value, hit.time);
     scene.update(now);
   });
 
