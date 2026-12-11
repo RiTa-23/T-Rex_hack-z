@@ -2,19 +2,16 @@ import type { CharacterId } from "#/config";
 import { createReader } from "#/timeline/reader";
 import type { Timeline } from "#/timeline/timeline";
 
-type Reactor = {
-  hit: (part: CharacterId, time: number) => void;
-  update: (time: number) => void;
-};
-
-// 叩かれたことを画面に伝える。update を、毎フレームいまの時刻 (ミリ秒) で呼ぶ。
-export function createHitReaction(hits: Timeline<CharacterId>, scene: Reactor) {
+// 叩かれた記録を読み、新しく叩かれたぶんだけ onHit を呼ぶ。update を、いまの時刻 (ミリ秒) で繰り返し呼ぶ。
+export function createHitReaction(
+  hits: Timeline<CharacterId>,
+  onHit: (part: CharacterId, time: number) => void,
+) {
   const readHits = createReader(hits);
 
   return {
     update: (now: number) => {
-      for (const hit of readHits(now)) scene.hit(hit.value, hit.time);
-      scene.update(now);
+      for (const hit of readHits(now)) onHit(hit.value, hit.time);
     },
   };
 }
