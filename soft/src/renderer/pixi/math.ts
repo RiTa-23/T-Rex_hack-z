@@ -14,3 +14,8 @@ export function easeOutBack(ratio: number) {
   const overshoot = 1.7;
   return 1 + (overshoot + 1) * (ratio - 1) ** 3 + overshoot * (ratio - 1) ** 2;
 }
+
+/** from から少し行きすぎるまでふくらんで、1 に落ち着く。ratio が until に届いたところでふくらみきる。 */
+export function pop(ratio: number, from: number, until: number) {
+  return lerp(from, 1, easeOutBack(Math.min(1, ratio / until)));
+}

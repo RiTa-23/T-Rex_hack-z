@@ -2,7 +2,7 @@ import { Container, Graphics, GraphicsContext, Text } from "pixi.js";
 import { COLORS, JUDGE_EFFECT, LANE, OUTLINE_WIDTH, PART, TEXTURES, type Part } from "#/config";
 import type { Grade } from "#/controller/judge";
 import type { ReadonlyPlayState } from "#/play-store";
-import { easeOut, easeOutBack, lerp } from "./math";
+import { easeOut, lerp, pop } from "./math";
 
 type GradeStyle = (typeof JUDGE_EFFECT.grades)[Grade];
 
@@ -108,9 +108,7 @@ function addEffect(parent: Container, part: Part, style: GradeStyle, shapes: Sha
       }
 
       word.y = JUDGE_EFFECT.word.y - style.rise * spread;
-      // 小さいところから少し行きすぎるまでふくらんで、元の大きさに落ち着く。
-      const { from, ratio: popRatio } = JUDGE_EFFECT.word.pop;
-      word.scale.set(lerp(from, 1, easeOutBack(Math.min(1, ratio / popRatio))));
+      word.scale.set(pop(ratio, JUDGE_EFFECT.word.pop.from, JUDGE_EFFECT.word.pop.until));
       word.alpha = Math.min(1, ratio / 0.08, (1 - ratio) / 0.35);
     },
   };
