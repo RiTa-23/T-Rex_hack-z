@@ -1,12 +1,15 @@
 import { Container, Graphics, GraphicsContext } from "pixi.js";
 import { APPROACH_MS, COLORS, LANE, NOTE, OUTLINE_WIDTH, PART, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store";
+import { createPool } from "./pool";
 
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
 // 描かれるたびに state を読んで、自分のパートのまだ取られていないノーツのうち、今見えるぶんを並べ直す。
 export function createNotes(part: Part, state: ReadonlyPlayState) {
   const view = new Container();
-  const takeNotes = createNotePool(view, createNoteShape(part.color));
+  const shape = createNoteShape(part.color);
+  view.on("destroyed", () => shape.destroy());
+  const takeNotes = createPool(() => view.addChild(createNote(shape)));
 
   view.onRender = () => {
     const notes = notesOnLane(state, part);
@@ -21,27 +24,10 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
   return view;
 }
 
-// 毎フレーム作り直さないよう、一度作ったノーツを取っておいて使い回す。
-// 返す関数は、count 個のノーツを見える状態で返し、残りは隠す。
-function createNotePool(view: Container, shape: GraphicsContext) {
-  const pool: Graphics[] = [];
-  view.on("destroyed", () => shape.destroy());
-
-  const createNote = () => {
-    const note = new Graphics(shape);
-    note.x = PART.width / 2;
-    return view.addChild(note);
-  };
-
-  return (count: number) => {
-    while (pool.length < count) {
-      pool.push(createNote());
-    }
-    for (const [index, note] of pool.entries()) {
-      note.visible = index < count;
-    }
-    return pool.slice(0, count);
-  };
+function createNote(shape: GraphicsContext) {
+  const note = new Graphics(shape);
+  note.x = PART.width / 2;
+  return note;
 }
 
 function createNoteShape(color: number) {
