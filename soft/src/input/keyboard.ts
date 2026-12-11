@@ -3,7 +3,8 @@ import { PARTS } from "#/config";
 
 export type KeyTarget = Pick<EventTarget, "addEventListener" | "removeEventListener">;
 
-// ハードの代わりの仮の入力。キーボードを聞いて、対応するパートを hit に渡す。
+// キーを聞いて、対応するパートを hit に渡す。
+// ハードは HID のキーボードとして認識されるので、ハードからの入力も PC のキーボードもここに来る。
 // キーとパートの対応は config の PARTS。
 export function createKeyboard(hit: (part: CharacterId) => void, target: KeyTarget = window) {
   const partByKey = new Map(PARTS.map((part) => [part.key, part.character]));
