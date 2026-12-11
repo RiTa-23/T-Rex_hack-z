@@ -7,7 +7,7 @@ import { Timeline } from "#/timeline/timeline";
 const setup = () => {
   const hits = new Timeline<CharacterId>();
   const score = new Timeline<CharacterId>();
-  return { hits, score, ...createPlayStore({ hits, score }) };
+  return { hits, score, ...createPlayStore({ now: 0, hits, score }) };
 };
 
 describe("createPlayStore", () => {
