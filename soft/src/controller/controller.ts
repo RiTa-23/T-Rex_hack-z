@@ -29,7 +29,6 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  // 音は次の描画を待たず、叩かれた瞬間に鳴らす。
   const sound = createSound();
   input.onHit((part) => sound.play(part));
 
