@@ -1,7 +1,6 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
-import { createHitReaction } from "#/controller/hit-reaction";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 
@@ -24,18 +23,12 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     resolution: window.devicePixelRatio,
   });
 
-  const scene = await createScene(app.renderer);
-  app.stage.addChild(scene.view);
-
   const clock = createClock();
   const input = createInput(clock);
 
-  const hitReaction = createHitReaction(input.timeline);
-  app.ticker.add(() => {
-    const now = clock.elapsed();
-    for (const hit of hitReaction.newHits(now)) scene.characters[hit.value].hop(hit.time);
-    scene.update(now);
-  });
+  const scene = await createScene(app.renderer, input.timeline);
+  app.stage.addChild(scene.view);
+  app.ticker.add(() => scene.update(clock.elapsed()));
 
   return {
     mount: (target) => target.appendChild(app.canvas),
