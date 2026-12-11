@@ -1,7 +1,6 @@
 import { GOOD_WINDOW_MS, MISS_WINDOW_MS, PERFECT_WINDOW_MS, type PartId } from "#/config";
 import type { ITimelineEntry, Timeline } from "#/timeline/timeline";
 
-/** 判定の良し悪し。Miss は、大きくずれて叩かれたノーツと、叩かれないまま過ぎたノーツにつく。 */
 export type Grade = "perfect" | "good" | "miss";
 
 /** ノーツ 1 つぶんの判定。 */
