@@ -43,7 +43,10 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   }, SOUND_INTERVAL);
 
   const hitReaction = createHitReaction(input.timeline, scene);
-  app.ticker.add(() => hitReaction.update(clock.elapsed()));
+  app.ticker.add(() => {
+    const now = clock.elapsed();
+    hitReaction.update(now);
+  });
 
   return {
     mount: (target) => target.appendChild(app.canvas),
