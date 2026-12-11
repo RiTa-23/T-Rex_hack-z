@@ -1,6 +1,6 @@
 import { Container, Graphics, GraphicsContext } from "pixi.js";
 import { APPROACH_MS, COLORS, LANE, NOTE, OUTLINE_WIDTH, PART, type Part } from "#/config";
-import type { ReadonlyPlayState } from "#/play-store";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
 
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
 // 描かれるたびに state を読んで、自分のパートのまだ判定されていないノーツのうち、今見えるぶんを並べ直す。
