@@ -11,10 +11,7 @@ export type Input = {
 
 // キーを聞き、叩かれたパートを Timeline に記録し続ける。
 // ハードは HID のキーボードとして認識されるので、ハードからの入力も PC のキーボードもここに来る。
-export function createInput(
-  clock: Clock,
-  target: Pick<EventTarget, "addEventListener" | "removeEventListener"> = window,
-): Input {
+export function createInput(clock: Clock, target: EventTarget = window): Input {
   const timeline = new Timeline<CharacterId>();
   const partByKey = new Map(PARTS.map((part) => [part.key, part.character]));
 
