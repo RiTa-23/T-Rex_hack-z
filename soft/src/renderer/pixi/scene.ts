@@ -1,22 +1,20 @@
 import { Container, type Renderer } from "pixi.js";
-import type { CharacterId } from "#/config";
-import type { Timeline } from "#/timeline/timeline";
 import { createBackground } from "./background";
 import { createParts } from "./parts";
 
+export type { NoteInView } from "./parts";
+
 // プレイ画面の描画全体。層を奥から順に重ねるだけ。画面への合わせ方は、それぞれの層が自分で持つ。
-export async function createScene(
-  renderer: Renderer,
-  score: Record<CharacterId, Timeline<CharacterId>>,
-) {
+// 譜面や時計は知らない。毎フレーム、いま出すものだけを update で受け取る。
+export async function createScene(renderer: Renderer) {
   const [background, parts] = await Promise.all([
     createBackground(renderer),
-    createParts(renderer, score),
+    createParts(renderer),
   ]);
 
   return {
     view: new Container({ children: [background, parts.view] }),
-    /** 毎フレーム呼ぶ。now は曲の頭を 0 とした現在の時刻 (ミリ秒)。 */
+    /** 毎フレーム呼ぶ。いま出すノーツを渡す。 */
     update: parts.update,
   };
 }

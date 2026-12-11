@@ -65,6 +65,9 @@ export const NOTE = {
   fadeOutPx: 100,
 } as const;
 
+/** ノーツがレセプターを過ぎてから、薄くなりきって消えるまでの時間。これも直接は書かない。 */
+export const NOTE_LINGER_MS = NOTE.fadeOutPx / NOTE_SPEED;
+
 /** レーンの真下に立つキャラ。bottom は足元の高さ。 */
 export const CHARACTER = {
   size: 200,
