@@ -5,6 +5,22 @@ import type { ReadonlyPlayState } from "#/play-store";
 // パート 1 つぶんの幅の中央。
 const CENTER_X = PART.width / 2;
 
+// 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
+// 描かれるたびに state を読んで、自分のパートが叩かれていたら跳ねる。
+export async function createCharacter(part: Part, state: ReadonlyPlayState) {
+  const texture = await Assets.load<Texture>({
+    src: part.image,
+    data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
+  });
+  const shadow = createShadow();
+  const sprite = createSprite(texture);
+
+  const view = new Container({ children: [shadow, sprite] });
+  view.onRender = () => applyHop(sprite, shadow, hopRatio(state, part.id));
+
+  return view;
+}
+
 function createShadow() {
   const { y, radiusX, radiusY, alpha } = CHARACTER.shadow;
   const shadow = new Graphics().ellipse(0, 0, radiusX, radiusY).fill({ color: COLORS.ink, alpha });
@@ -42,20 +58,4 @@ function applyHop(sprite: Sprite, shadow: Graphics, ratio: number) {
     CHARACTER.size * (1 + HOP.stretch * height),
   );
   shadow.scale.set(1 - HOP.shadowShrink * height);
-}
-
-// 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
-// 描かれるたびに state を読んで、自分のパートが叩かれていたら跳ねる。
-export async function createCharacter(part: Part, state: ReadonlyPlayState) {
-  const texture = await Assets.load<Texture>({
-    src: part.image,
-    data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
-  });
-  const shadow = createShadow();
-  const sprite = createSprite(texture);
-
-  const view = new Container({ children: [shadow, sprite] });
-  view.onRender = () => applyHop(sprite, shadow, hopRatio(state, part.id));
-
-  return view;
 }
