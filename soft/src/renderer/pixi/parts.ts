@@ -1,6 +1,6 @@
 import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN } from "#/config";
-import type { PlayState } from "#/state";
+import type { PlayStore } from "#/store";
 import { createPart } from "./part";
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
@@ -32,8 +32,8 @@ export async function createParts(renderer: Renderer) {
 
   return {
     view,
-    update: (state: PlayState) => {
-      for (const part of parts) part.update(state);
+    update: (store: PlayStore) => {
+      for (const part of parts) part.update(store);
     },
   };
 }

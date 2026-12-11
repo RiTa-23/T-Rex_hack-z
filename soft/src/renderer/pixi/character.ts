@@ -1,6 +1,6 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 import { CHARACTER, COLORS, HOP, PART, TEXTURES, type PartConfig } from "#/config";
-import type { PlayState } from "#/state";
+import type { PlayStore } from "#/store";
 import { hopHeight } from "./hop";
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
@@ -34,8 +34,8 @@ export async function createCharacter(config: PartConfig) {
 
   return {
     view: new Container({ children: [shadow, sprite] }),
-    update: (state: PlayState) => {
-      const height = hopHeight(state, config.character);
+    update: (store: PlayStore) => {
+      const height = hopHeight(store.now - store.lastHitAt[config.character]);
       sprite.y = CHARACTER.bottom - HOP.height * height;
       // 浮いているあいだ、縦に伸びて横に細くなる。
       sprite.scale.set(
