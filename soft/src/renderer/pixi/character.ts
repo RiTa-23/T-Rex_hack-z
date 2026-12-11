@@ -2,15 +2,28 @@ import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 import { CHARACTER, COLORS, HOP, PART, TEXTURES, type Part, type PartId } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store";
 
-// 跳ねの進み具合。叩かれた瞬間が 0、着地が 1。跳ねていなければ 1。
+// 跳ねがどこまで進んだか。叩かれた瞬間が 0、着地が 1。跳ねていなければ 1。
 // 最後に叩かれてからの経過だけで決まる。跳ねている途中で叩かれたら、そこから跳ね直す。
-function hopProgress({ now, hits }: ReadonlyPlayState, part: PartId): number {
+function hopRatio({ now, hits }: ReadonlyPlayState, part: PartId): number {
   const lastHit = hits
     .between(now - HOP.duration, now)
     .filter((hit) => hit.value === part)
     .at(-1);
 
   return lastHit ? (now - lastHit.time) / HOP.duration : 1;
+}
+
+// キャラと影を、跳ねが ratio まで進んだときの姿にする。
+function applyHop(sprite: Sprite, shadow: Graphics, ratio: number) {
+  // 0 が地面、1 がてっぺんの放物線。
+  const height = 4 * ratio * (1 - ratio);
+  sprite.y = CHARACTER.bottom - HOP.height * height;
+  // 浮いているあいだ、縦に伸びて横に細くなる。
+  sprite.setSize(
+    CHARACTER.size * (1 - (HOP.stretch / 2) * height),
+    CHARACTER.size * (1 + HOP.stretch * height),
+  );
+  shadow.scale.set(1 - HOP.shadowShrink * height);
 }
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
@@ -41,23 +54,9 @@ export async function createCharacter(part: Part, state: ReadonlyPlayState) {
 
   const shadow = createShadow();
   const sprite = createSprite();
-  const baseScale = { x: sprite.scale.x, y: sprite.scale.y };
-
-  // 跳ねの進み具合に合わせた姿にする。
-  function applyHop(progress: number) {
-    // 0 が地面、1 がてっぺんの放物線。
-    const height = 4 * progress * (1 - progress);
-    sprite.y = CHARACTER.bottom - HOP.height * height;
-    // 浮いているあいだ、縦に伸びて横に細くなる。
-    sprite.scale.set(
-      baseScale.x * (1 - (HOP.stretch / 2) * height),
-      baseScale.y * (1 + HOP.stretch * height),
-    );
-    shadow.scale.set(1 - HOP.shadowShrink * height);
-  }
 
   const view = new Container({ children: [shadow, sprite] });
-  view.onRender = () => applyHop(hopProgress(state, part.id));
+  view.onRender = () => applyHop(sprite, shadow, hopRatio(state, part.id));
 
   return view;
 }
