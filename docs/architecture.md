@@ -48,7 +48,7 @@ class Timeline<T> {
   add(entries: ITimelineEntry<T>[] | ITimelineEntry<T>): void;
   // 参照が同じ要素を取り除く。
   remove(entries: ITimelineEntry<T>[] | ITimelineEntry<T>): void;
-  // start <= time < end の要素を、time の昇順で返す。
+  // start <= time < end の要素を返す。
   between(start: number, end: number): ITimelineEntry<T>[];
 }
 ```
