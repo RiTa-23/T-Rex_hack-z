@@ -11,7 +11,6 @@ export async function createScene(renderer: Renderer) {
 
   return {
     view: new Container({ children: [background, parts.view] }),
-    /** 渡された状態の絵にする。毎フレーム呼ぶ。 */
     update: parts.update,
   };
 }
