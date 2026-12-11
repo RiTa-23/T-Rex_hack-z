@@ -35,8 +35,11 @@ export class StageRenderer {
       autoDensity: true,
       resolution: window.devicePixelRatio,
     });
-    const field = await FieldRenderer.load(LANES);
-    return new StageRenderer(app, new BackgroundRenderer(), field);
+    const [background, field] = await Promise.all([
+      BackgroundRenderer.load(),
+      FieldRenderer.load(LANES),
+    ]);
+    return new StageRenderer(app, background, field);
   }
 
   mount(host: HTMLElement) {

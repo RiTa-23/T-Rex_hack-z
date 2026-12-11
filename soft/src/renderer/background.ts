@@ -1,40 +1,32 @@
-import { Graphics } from "pixi.js";
+import { Assets, Sprite, type Texture } from "pixi.js";
+import meadow from "#/assets/backgrounds/meadow.svg";
 import type { StageLayout } from "./layout";
-import { SKY } from "./theme";
 
-// 背景: 空・おひさま・雲・丘・キャラが立つ原っぱ。
-// レーンを邪魔しないよう線は引かず淡い色だけで描く。
+// 背景 SVG の viewBox と同じ大きさ。SVG 自体は寸法を持たないので、ラスタライズする大きさをこちらで決める。
+const WIDTH = 1600;
+const HEIGHT = 900;
+
+// 背景の絵。絵を差し替えるときは SVG だけ直せば済む。
 export class BackgroundRenderer {
-  readonly view = new Graphics();
+  readonly view: Sprite;
 
-  draw({ width, height, characterBottom, characterSize }: StageLayout) {
-    const g = this.view;
-    const groundTop = characterBottom - characterSize * 0.3;
-    const cloudSize = Math.min(width, height) * 0.045;
-
-    g.clear();
-    g.rect(0, 0, width, height).fill({ color: SKY });
-    g.circle(width * 0.86, height * 0.14, cloudSize * 1.6).fill({ color: 0xfbe08a });
-    this.cloud(width * 0.12, height * 0.16, cloudSize);
-    this.cloud(width * 0.7, height * 0.3, cloudSize * 0.8);
-    this.cloud(width * 0.93, height * 0.46, cloudSize * 0.7);
-    g.ellipse(width * 0.2, groundTop + height * 0.2, width * 0.5, height * 0.38).fill({
-      color: 0xd3e6b8,
-    });
-    g.ellipse(width * 0.85, groundTop + height * 0.2, width * 0.45, height * 0.3).fill({
-      color: 0xc3dca6,
-    });
-    g.ellipse(width / 2, groundTop + height * 0.6, width * 1.2, height * 0.6).fill({
-      color: 0xb1d192,
-    });
+  private constructor(texture: Texture) {
+    this.view = new Sprite(texture);
+    // 原っぱがいつもキャラの足元に来るよう、下端中央を基準にする。
+    this.view.anchor.set(0.5, 1);
   }
 
-  private cloud(x: number, y: number, size: number) {
-    this.view
-      .circle(x - size * 0.9, y + size * 0.15, size * 0.7)
-      .circle(x, y - size * 0.2, size)
-      .circle(x + size, y + size * 0.1, size * 0.8)
-      .roundRect(x - size * 1.5, y + size * 0.1, size * 3.2, size * 0.75, size * 0.4)
-      .fill({ color: 0xffffff, alpha: 0.85 });
+  static async load() {
+    const texture = await Assets.load<Texture>({
+      src: meadow,
+      data: { width: WIDTH, height: HEIGHT, resolution: 2 },
+    });
+    return new BackgroundRenderer(texture);
+  }
+
+  draw({ width, height }: StageLayout) {
+    // 画面を覆う大きさまで拡大し、はみ出したぶん (上か左右) は切れる。
+    this.view.scale.set(Math.max(width / WIDTH, height / HEIGHT));
+    this.view.position.set(width / 2, height);
   }
 }

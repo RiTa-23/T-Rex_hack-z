@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="原っぱの背景">
+  <!-- 空 -->
+  <rect width="1600" height="900" fill="#e6f2ef" />
+  <!-- おひさま -->
+  <circle cx="1370" cy="130" r="92" fill="#fdf0b8" />
+  <circle cx="1370" cy="130" r="64" fill="#fbe08a" />
+  <!-- 雲 -->
+  <g fill="#ffffff" opacity="0.88">
+    <path d="M110 170 a36 36 0 0 1 50 -38 a52 52 0 0 1 96 6 a40 40 0 0 1 34 72 h-170 a30 30 0 0 1 -10 -40 z" />
+    <path d="M1030 300 a28 28 0 0 1 40 -30 a42 42 0 0 1 78 4 a32 32 0 0 1 26 58 h-136 a24 24 0 0 1 -8 -32 z" />
+    <path d="M1420 440 a24 24 0 0 1 34 -26 a36 36 0 0 1 66 4 a27 27 0 0 1 22 49 h-116 a20 20 0 0 1 -6 -27 z" />
+    <path d="M520 90 a20 20 0 0 1 28 -21 a30 30 0 0 1 55 3 a22 22 0 0 1 18 40 h-96 a17 17 0 0 1 -5 -22 z" />
+  </g>
+  <!-- 奥の丘 -->
+  <ellipse cx="300" cy="820" rx="760" ry="330" fill="#d3e6b8" />
+  <ellipse cx="1380" cy="840" rx="700" ry="280" fill="#c3dca6" />
+  <!-- 丘の上の木 -->
+  <g>
+    <rect x="212" y="462" width="14" height="46" rx="6" fill="#b89a78" />
+    <circle cx="219" cy="446" r="38" fill="#a9cf8c" />
+    <rect x="1292" y="528" width="12" height="40" rx="5" fill="#b89a78" />
+    <circle cx="1298" cy="514" r="32" fill="#9cc783" />
+    <rect x="1352" y="540" width="10" height="32" rx="5" fill="#b89a78" />
+    <circle cx="1357" cy="530" r="24" fill="#a9cf8c" />
+  </g>
+  <!-- キャラが立つ原っぱ。下 3 割ほどを占める -->
+  <path d="M0 660 Q400 600 800 630 T1600 650 V900 H0 Z" fill="#b1d192" />
+  <!-- 草と花 -->
+  <g fill="none" stroke="#9cc07c" stroke-width="6" stroke-linecap="round">
+    <path d="M90 720 l-8 -22 M90 720 l2 -26 M90 720 l12 -20" />
+    <path d="M520 700 l-8 -22 M520 700 l2 -26 M520 700 l12 -20" />
+    <path d="M1010 716 l-8 -22 M1010 716 l2 -26 M1010 716 l12 -20" />
+    <path d="M1490 704 l-8 -22 M1490 704 l2 -26 M1490 704 l12 -20" />
+  </g>
+  <g>
+    <circle cx="300" cy="706" r="9" fill="#ffffff" /><circle cx="300" cy="706" r="4" fill="#f5d07a" />
+    <circle cx="760" cy="690" r="9" fill="#f7c6c0" /><circle cx="760" cy="690" r="4" fill="#f5d07a" />
+    <circle cx="1250" cy="700" r="9" fill="#ffffff" /><circle cx="1250" cy="700" r="4" fill="#f5d07a" />
+  </g>
+</svg>
