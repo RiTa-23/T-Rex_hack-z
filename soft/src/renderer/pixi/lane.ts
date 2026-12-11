@@ -13,22 +13,28 @@ export function createLane(part: Part, state: ReadonlyPlayState) {
   notes.mask = mask;
 
   // ノーツはレセプターの上を通る。
-  return new Container({ children: [createTrack(part.color), mask, notes] });
+  return new Container({
+    children: [createTrack(part.color), createReceptor(part.color), mask, notes],
+  });
 }
 
 function createTrack(color: number) {
-  const centerX = PART.width / 2;
-  const { y, radius, ringRadius, ringWidth } = LANE.receptor;
-
   return new Graphics()
     .roundRect(0, LANE.top, PART.width, HEIGHT, PART.width / 2)
     .fill({ color, alpha: LANE.alpha })
-    .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH })
-    .circle(centerX, y, radius)
+    .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
+}
+
+function createReceptor(color: number) {
+  const { y, radius, ringRadius, ringWidth } = LANE.receptor;
+  const receptor = new Graphics()
+    .circle(0, 0, radius)
     .fill({ color: COLORS.paper })
     .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH })
-    .circle(centerX, y, ringRadius)
+    .circle(0, 0, ringRadius)
     .stroke({ color, width: ringWidth });
+  receptor.position.set(PART.width / 2, y);
+  return receptor;
 }
 
 // ノーツを帯の内側だけに見せる型。帯の輪郭線にかぶらないよう、線の内側ぶん小さくする。
