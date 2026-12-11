@@ -3,6 +3,7 @@ import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
+import { createSound } from "#/renderer/sound/sound";
 import { createDemoScore } from "#/score/demo";
 import { createPlayStore } from "#/play-store";
 
@@ -28,6 +29,9 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
+  const sound = createSound();
+  input.onHit((part) => sound.play(part));
+
   // 毎フレーム、描画の前に playStore の時刻を進める。描画側は state を読むだけ。
   const playStore = createPlayStore({
     now: clock.elapsed(),
@@ -41,6 +45,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     mount: (target) => target.appendChild(app.canvas),
     unmount: () => {
       input.stop();
+      sound.destroy();
       app.destroy(true, { children: true });
     },
   };

@@ -54,4 +54,21 @@ describe("createInput", () => {
     press("KeyA");
     expect(input.timeline.entries).toEqual([]);
   });
+
+  it("onHit で決めた関数が、叩かれたパートで呼ばれる", () => {
+    const { input, press } = setup();
+    const hits: string[] = [];
+    input.onHit((part) => hits.push(part));
+    press("KeyS");
+    expect(hits).toEqual(["handbell"]);
+  });
+
+  it("関係ないキーや押しっぱなしでは onHit を呼ばない", () => {
+    const { input, press } = setup();
+    const hits: string[] = [];
+    input.onHit((part) => hits.push(part));
+    press("KeyJ");
+    press("KeyA", true);
+    expect(hits).toEqual([]);
+  });
 });
