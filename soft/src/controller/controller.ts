@@ -5,7 +5,6 @@ import { createHitReaction } from "#/controller/hit-reaction";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
-import { createReader } from "#/timeline/reader";
 
 /** 音のために Timeline を読みに行く間隔 (ミリ秒)。 */
 const SOUND_INTERVAL = 4;
@@ -37,15 +36,14 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const input = createInput(clock);
 
   // 音は描画のフレームに合わせない。合わせると、叩いてから鳴るまでが最大 1 フレームばらつく。
-  const readHits = createReader(input.timeline);
-  const soundTimer = setInterval(() => {
-    for (const hit of readHits(clock.elapsed())) sound.play(hit.value);
-  }, SOUND_INTERVAL);
+  const soundReaction = createHitReaction(input.timeline, sound.play);
+  const soundTimer = setInterval(() => soundReaction.update(clock.elapsed()), SOUND_INTERVAL);
 
-  const hitReaction = createHitReaction(input.timeline, scene);
+  const hitReaction = createHitReaction(input.timeline, scene.hop);
   app.ticker.add(() => {
     const now = clock.elapsed();
     hitReaction.update(now);
+    scene.update(now);
   });
 
   return {
