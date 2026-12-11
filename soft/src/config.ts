@@ -15,7 +15,7 @@ export const COLORS = {
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
 
-/** key は叩くときのキー (ハードが送るキーも同じ)。文字ではなくキーの位置 (KeyboardEvent.code) で書く。 */
+/** key は叩くときのキー。文字ではなくキーの位置 (KeyboardEvent.code) で書く。 */
 export type PartConfig = { character: CharacterId; color: number; key: string };
 
 /** 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。 */
