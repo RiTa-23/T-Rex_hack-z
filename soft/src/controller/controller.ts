@@ -1,6 +1,6 @@
 import { Application, Text } from "pixi.js";
 import { COLORS } from "#/config";
-import { createClock } from "#/controller/clock";
+import { createClock } from "#/clock/clock";
 import { createScene } from "#/renderer/scene";
 
 export type Controller = {

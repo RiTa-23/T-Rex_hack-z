@@ -16,9 +16,10 @@
   - 時間を持つ状態の一覧
 - Renderer
   - 描画その他アウトプット。描画の制御は持ってもいい。
+- Clock
+  - ゲーム内のグローバル時間
 - Controller
   - 主に制御部分+その他困ったらココに入れる
-  - グローバル時間 (Clock) もココが持つ
 
 基本的にこれらは不可侵で、単体で動作する。
 Input→Timelineは依存するほか、Controllerは各Moduleの間をよしなに取り持つ。
@@ -30,6 +31,7 @@ flowchart LR
     Input["Input<br/>入力を記録する"]
     Timeline["Timeline<br/>時間を持つ状態の一覧"]
     Renderer["Renderer<br/>描画"]
+    Clock["Clock<br/>グローバル時間"]
     Input -->Timeline
   end
 ```
@@ -50,7 +52,7 @@ type Clock = {
 function createClock(now?: () => number): Clock;
 ```
 
-ゲーム内のグローバル時間。Controller が 1 つだけ作る。作った瞬間が 0 で、止まらず進み続ける。
+ゲーム内のグローバル時間。ほかの Module には依存しない。Controller が 1 つだけ作る。作った瞬間が 0 で、止まらず進み続ける。
 
 - 差分を積算しない
   - 毎フレームの `deltaMS` を足し込まず、「元の時計の今 − 作った時点」の引き算で毎回求める。フレームが落ちてもタブが裏に回っても、次に読めば正しい値に戻る。

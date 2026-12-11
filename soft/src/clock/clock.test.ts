@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { createClock } from "#/controller/clock";
+import { createClock } from "#/clock/clock";
 
 // 手で進められる偽の時計。
 const fakeNow = (start: number) => {
