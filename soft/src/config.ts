@@ -83,6 +83,33 @@ export const HOP = {
 } as const;
 
 /**
+ * 判定が出たときに、レセプターのまわりへ出す演出。輪が広がり、つぶが散り、ことばが浮かぶ。
+ * grades のキーは判定の名前 (Grade)。判定の種類を増やしたら、ここにも同じ名前で足す。
+ */
+export const JUDGE_EFFECT = {
+  /** 出てから消えるまでのミリ秒。 */
+  durationMs: 650,
+  /** レセプターから広がる輪。太さは広がる前のもの。 */
+  ring: { width: 12 },
+  /** 輪と一緒に散るつぶ。 */
+  dot: { radius: 11 },
+  /** 判定のことば。y は出た瞬間の中心の高さ。 */
+  word: {
+    y: 540,
+    fontFamily: '"Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", sans-serif',
+    fontSize: 46,
+    outlineWidth: 10,
+  },
+  grades: {
+    // ringScale は輪が広がりきったときの、レセプターに対する大きさ。0 なら輪を出さない。
+    // dots はつぶの数、spread はつぶが飛ぶ距離、rise はことばが浮き上がる高さ (負なら沈む)。
+    perfect: { word: "ぴったり!", ringScale: 1.9, dots: 10, spread: 170, rise: 70 },
+    good: { word: "いいね!", ringScale: 1.5, dots: 6, spread: 130, rise: 50 },
+    miss: { word: "おしい…", ringScale: 0, dots: 0, spread: 0, rise: -24 },
+  },
+} as const;
+
+/**
  * SVG をテクスチャにするときの大きさ。
  * SVG は viewBox だけで寸法を持たないので、それぞれの viewBox と同じ値を書く。
  */

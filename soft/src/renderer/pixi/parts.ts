@@ -2,6 +2,7 @@ import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store";
 import { createCharacter } from "./character";
+import { createJudgeEffect } from "./judge-effect";
 import { createLane } from "./lane";
 
 // 合奏の 1 パート。レーン 1 本と、その下に立つキャラ 1 体の組。左上を原点に、パート 1 つぶんの幅で描く。
@@ -9,7 +10,8 @@ async function createPart(part: Part, state: ReadonlyPlayState) {
   const lane = createLane(part, state);
   const character = await createCharacter(part, state);
 
-  return new Container({ children: [lane, character] });
+  // 判定の演出は、落ちてくるノーツより手前に出す。
+  return new Container({ children: [lane, createJudgeEffect(part, state), character] });
 }
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
