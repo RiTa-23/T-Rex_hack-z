@@ -71,8 +71,8 @@ export class Timeline<T> implements IReadonlyTimeline<T> {
   }
 }
 
-/** entries を入れた新しい Timeline を作る (Array.from と同じ感覚)。要素は同じ参照のまま入る。 */
-export function timelineFrom<T>(entries: Iterable<ITimelineEntry<T>>): Timeline<T> {
+/** entries を入れた新しい Timeline を作る 要素は同じ参照のまま入る。 */
+export function toTimeline<T>(entries: Iterable<ITimelineEntry<T>>): Timeline<T> {
   const timeline = new Timeline<T>();
   timeline.add([...entries]);
   return timeline;

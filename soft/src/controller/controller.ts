@@ -7,7 +7,7 @@ import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
 import { createDemoScore } from "#/score/demo";
 import { createPlayStore, type Judgment } from "#/play-store";
-import { Timeline, timelineFrom } from "#/timeline/timeline";
+import { Timeline, toTimeline } from "#/timeline/timeline";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -33,7 +33,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
 
   // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
   const score = createDemoScore(APPROACH_MS);
-  const notes = timelineFrom(score.entries);
+  const notes = toTimeline(score.entries);
   const judgments = new Timeline<Judgment>();
 
   const sound = createSound();
