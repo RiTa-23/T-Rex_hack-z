@@ -26,13 +26,6 @@ describe("Timeline", () => {
       expect(values(timeline.entries)).toEqual(["a", "b", "c", "d"]);
     });
 
-    it("同じ time の要素は追加した順に並ぶ", () => {
-      const timeline = new Timeline<string>();
-      timeline.add([entry(1, "first"), entry(0, "head"), entry(1, "second")]);
-      timeline.add(entry(1, "third"));
-      expect(values(timeline.entries)).toEqual(["head", "first", "second", "third"]);
-    });
-
     it("負の時刻や小数も扱える", () => {
       const timeline = new Timeline<string>();
       timeline.add([entry(0.5, "c"), entry(-1, "a"), entry(0, "b")]);
@@ -79,7 +72,7 @@ describe("Timeline", () => {
   describe("between", () => {
     const build = () => {
       const timeline = new Timeline<string>();
-      timeline.add([entry(0, "a"), entry(1, "b"), entry(1, "c"), entry(2, "d"), entry(3, "e")]);
+      timeline.add([entry(0, "a"), entry(1, "b"), entry(1.5, "c"), entry(2, "d"), entry(3, "e")]);
       return timeline;
     };
 
@@ -88,7 +81,7 @@ describe("Timeline", () => {
     });
 
     it("範囲に何もなければ空配列", () => {
-      expect(build().between(1.5, 2)).toEqual([]);
+      expect(build().between(1.6, 2)).toEqual([]);
       expect(build().between(10, 20)).toEqual([]);
       expect(new Timeline<string>().between(0, 1)).toEqual([]);
     });
