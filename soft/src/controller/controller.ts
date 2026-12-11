@@ -23,10 +23,11 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     resolution: window.devicePixelRatio,
   });
 
-  const clock = createClock();
-  const input = createInput(clock);
   const scene = await createScene(app.renderer);
   app.stage.addChild(scene.view);
+
+  const clock = createClock();
+  const input = createInput(clock);
 
   // 毎フレーム、前のフレームからいままでに叩かれた記録を読み、そのパートのキャラを跳ねさせる。
   let readUntil = clock.elapsed();
