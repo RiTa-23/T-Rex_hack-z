@@ -1,7 +1,7 @@
 import { Container, Graphics, GraphicsContext, Text } from "pixi.js";
 import { COLORS, JUDGE_EFFECT, LANE, OUTLINE_WIDTH, PART, TEXTURES, type Part } from "#/config";
 import type { Grade, Judge } from "#/controller/judge";
-import type { ReadonlyPlayState } from "#/play-store";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
 import type { ITimelineEntry } from "#/timeline/timeline";
 import { easeOut, lerp, pop } from "./easing";
 import { createPool, type IPoolItem } from "./pool";

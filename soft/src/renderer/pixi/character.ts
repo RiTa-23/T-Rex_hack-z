@@ -1,6 +1,6 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 import { CHARACTER, COLORS, HOP, PART, TEXTURES, type Part, type PartId } from "#/config";
-import type { ReadonlyPlayState } from "#/play-store";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
 
 // パート 1 つぶんの幅の中央。
 const CENTER_X = PART.width / 2;
