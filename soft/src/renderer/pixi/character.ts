@@ -34,7 +34,6 @@ export async function createCharacter(config: PartConfig) {
 
   return {
     view: new Container({ children: [shadow, sprite] }),
-    // 自分のパートが叩かれていたら跳ねる。
     update: (state: PlayState) => {
       const height = hopHeight(state, config.character);
       sprite.y = CHARACTER.bottom - HOP.height * height;
