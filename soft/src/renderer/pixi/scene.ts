@@ -6,7 +6,11 @@ import { createStartPrompt } from "./start-prompt";
 
 // プレイ画面の描画全体。層を奥から順に重ねるだけ。画面への合わせ方は、それぞれの層が自分で持つ。
 export async function createScene(renderer: Renderer, state: ReadonlyPlayState) {
-  const layers = await Promise.all([createBackground(renderer), createParts(renderer, state)]);
+  const layers = await Promise.all([
+    createBackground(renderer),
+    createParts(renderer, state),
+    createStartPrompt(renderer, state),
+  ]);
 
-  return new Container({ children: [...layers, createStartPrompt(renderer, state)] });
+  return new Container({ children: layers });
 }
