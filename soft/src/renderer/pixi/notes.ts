@@ -4,7 +4,8 @@ import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createPool, type IPoolItem } from "./pool";
 
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
-// 描かれるたびに state を読んで、自分のパートのまだ取られていないノーツのうち、今見えるぶんを並べ直す。
+// 描かれるたびに state を読んで、自分のパートのまだ判定されていないノーツのうち、今見えるぶんを並べ直す。
+// 帯からはみ出すぶんは、レーンのマスクが隠す。
 export function createNotes(part: Part, state: ReadonlyPlayState) {
   const view = new Container();
   const shape = createNoteShape(part.color);
@@ -35,7 +36,6 @@ function addNote(parent: Container, shape: GraphicsContext): INote {
     view,
     apply: (remainingMs) => {
       view.y = noteY(remainingMs);
-      view.alpha = noteAlpha(remainingMs);
     },
   };
 }
@@ -47,12 +47,10 @@ function createNoteShape(color: number) {
     .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
 }
 
-// このパートのまだ取られていないノーツのうち、いまレーンに出ているもの。
-// 叩く時刻の APPROACH_MS 前に現れ、過ぎてから NOTE.fadeOutMs で消える。
+// このパートのまだ判定されていないノーツのうち、いまレーンに出ているもの。
+// 叩く時刻の APPROACH_MS 前に帯の上端から現れ、判定されて notes から抜けるまで落ち続ける。
 function notesOnLane({ now, notes }: ReadonlyPlayState, part: Part) {
-  return notes
-    .between(now - NOTE.fadeOutMs, now + APPROACH_MS)
-    .filter((note) => note.value === part.id);
+  return notes.between(-Infinity, now + APPROACH_MS).filter((note) => note.value === part.id);
 }
 
 // 落ちる速さ (px/ms)。レーンの上端からレセプターまでを、ちょうど APPROACH_MS で進む。
@@ -60,10 +58,4 @@ const SPEED = (LANE.receptor.y - LANE.top) / APPROACH_MS;
 
 function noteY(remainingMs: number) {
   return LANE.receptor.y - remainingMs * SPEED;
-}
-
-function noteAlpha(remainingMs: number) {
-  const fadeIn = (APPROACH_MS - remainingMs) / NOTE.fadeInMs;
-  const fadeOut = 1 + remainingMs / NOTE.fadeOutMs;
-  return Math.min(1, fadeIn, fadeOut);
 }
