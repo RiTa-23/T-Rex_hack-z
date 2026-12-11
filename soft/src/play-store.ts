@@ -4,7 +4,6 @@ import type { ReadonlyTimeline, Timeline } from "#/timeline/timeline";
 export type PlayState = {
   now: number;
   hits: Timeline<CharacterId>;
-  /** 譜面。 */
   score: Timeline<CharacterId>;
 };
 
