@@ -43,9 +43,8 @@ export async function createCharacter(part: Part, state: ReadonlyPlayState) {
   const sprite = createSprite();
   const baseScale = { x: sprite.scale.x, y: sprite.scale.y };
 
-  const view = new Container({ children: [shadow, sprite] });
-  view.onRender = () => {
-    const progress = hopProgress(state, part.id);
+  // 跳ねの進み具合に合わせた姿にする。
+  const applyHop = (progress: number) => {
     // 0 が地面、1 がてっぺんの放物線。
     const height = 4 * progress * (1 - progress);
     sprite.y = CHARACTER.bottom - HOP.height * height;
@@ -56,6 +55,9 @@ export async function createCharacter(part: Part, state: ReadonlyPlayState) {
     );
     shadow.scale.set(1 - HOP.shadowShrink * height);
   };
+
+  const view = new Container({ children: [shadow, sprite] });
+  view.onRender = () => applyHop(hopProgress(state, part.id));
 
   return view;
 }
