@@ -1,5 +1,5 @@
 import { Application } from "pixi.js";
-import { createScene } from "#/scene";
+import { createScene } from "#/renderer/scene";
 
 export type Controller = {
   /** canvas を画面に出す。 */
