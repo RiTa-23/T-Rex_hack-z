@@ -1,7 +1,7 @@
 import { Container } from "pixi.js";
 import { PARTS } from "#/config";
 import { createBackground } from "./background";
-import { computeLayout } from "./layout";
+import { computeLayout, type Layout } from "./layout";
 import { createPart } from "./part";
 
 export type Scene = {
@@ -18,17 +18,22 @@ export async function createScene(): Promise<Scene> {
     Promise.all(PARTS.map(createPart)),
   ]);
 
-  return {
-    // 奥から順に重ねる。
-    view: new Container({ children: [background.view, ...parts.map((part) => part.view)] }),
-    resize(width, height) {
-      const layout = computeLayout(width, height, PARTS.length);
-      background.draw(layout);
-      // パートは左から等間隔に並べる。
-      parts.forEach((part, index) => {
-        part.view.x = layout.left + layout.pitch * index;
-        part.draw(layout);
-      });
-    },
+  // 奥から順に重ねる。
+  const view = new Container({ children: [background.view, ...parts.map((part) => part.view)] });
+
+  // パートは左から等間隔に並べる。
+  const placeParts = (layout: Layout) => {
+    parts.forEach((part, index) => {
+      part.view.x = layout.left + layout.pitch * index;
+      part.draw(layout);
+    });
   };
+
+  const resize = (width: number, height: number) => {
+    const layout = computeLayout(width, height, PARTS.length);
+    background.draw(layout);
+    placeParts(layout);
+  };
+
+  return { view, resize };
 }

@@ -1,7 +1,7 @@
 import { Assets, Sprite, type Texture } from "pixi.js";
 import { TEXTURES } from "#/config";
 import meadow from "#/assets/backgrounds/meadow.svg";
-import type { Drawable } from "./layout";
+import type { Drawable, Layout } from "./layout";
 
 const { width: WIDTH, height: HEIGHT } = TEXTURES.background;
 
@@ -14,12 +14,11 @@ export async function createBackground(): Promise<Drawable> {
   // 原っぱがいつもキャラの足元に来るよう、下端中央を基準にする。
   view.anchor.set(0.5, 1);
 
-  return {
-    view,
-    draw({ width, height }) {
-      // 画面を覆う大きさまで拡大し、はみ出したぶん (上か左右) は切れる。
-      view.scale.set(Math.max(width / WIDTH, height / HEIGHT));
-      view.position.set(width / 2, height);
-    },
+  // 画面を覆う大きさまで拡大し、はみ出したぶん (上か左右) は切れる。
+  const draw = ({ width, height }: Layout) => {
+    view.scale.set(Math.max(width / WIDTH, height / HEIGHT));
+    view.position.set(width / 2, height);
   };
+
+  return { view, draw };
 }
