@@ -15,14 +15,15 @@ export const COLORS = {
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
 
-export type PartConfig = { character: CharacterId; color: number };
+/** key は KeyboardEvent.code。 */
+export type PartConfig = { character: CharacterId; color: number; key: string };
 
 /** 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。 */
 export const PARTS: readonly PartConfig[] = [
-  { character: "taiko", color: 0xf2a39b },
-  { character: "handbell", color: 0xf5d07a },
-  { character: "castanets", color: 0xa9d6a0 },
-  { character: "triangle", color: 0x9cc7e6 },
+  { character: "taiko", color: 0xf2a39b, key: "KeyA" },
+  { character: "handbell", color: 0xf5d07a, key: "KeyS" },
+  { character: "castanets", color: 0xa9d6a0, key: "KeyD" },
+  { character: "triangle", color: 0x9cc7e6, key: "KeyF" },
 ];
 
 /** パート 1 つの幅 (= レーンの幅) と、隣のパートとのすき間。全体は画面の中央に寄せる。 */

@@ -1,11 +1,13 @@
 import { Application } from "pixi.js";
+import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
+import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/scene";
 
 export type Controller = {
   /** canvas を画面に出す。 */
   mount: (host: HTMLElement) => void;
-  destroy: () => void;
+  unmount: () => void;
 };
 
 // プレイ画面の制御。Application (canvas・ループ) はここが持ち、Scene には描くものだけを任せる。
@@ -22,8 +24,15 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   });
   app.stage.addChild(await createScene(app.renderer));
 
+  const clock = createClock();
+  // いまは叩かれた記録を Timeline に積むだけ。まだどこからも読んでいない。
+  const input = createInput(clock);
+
   return {
     mount: (target) => target.appendChild(app.canvas),
-    destroy: () => app.destroy(true, { children: true }),
+    unmount: () => {
+      input.stop();
+      app.destroy(true, { children: true });
+    },
   };
 }
