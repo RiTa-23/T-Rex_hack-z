@@ -28,25 +28,20 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     resolution: window.devicePixelRatio,
   });
 
-  const scene = await createScene(app.renderer);
-  app.stage.addChild(scene.view);
-  const sound = createSound();
-
   const clock = createClock();
   const input = createInput(clock);
 
-  // 音は描画のフレームに合わせない。合わせると、叩いてから鳴るまでが最大 1 フレームばらつく。
-  const soundReaction = createHitReaction(input.timeline);
-  const soundTimer = setInterval(() => {
-    for (const hit of soundReaction.newHits(clock.elapsed())) sound.play(hit.value);
-  }, SOUND_INTERVAL);
+  const scene = await createScene(app.renderer, input.timeline);
+  app.stage.addChild(scene.view);
+  app.ticker.add(() => scene.update(clock.elapsed()));
 
+  // 音は「いまの状態」ではなく 1 回ごとの出来事なので、新しく叩かれたぶんを取って鳴らす。
+  // 描画のフレームに合わせると、叩いてから鳴るまでが最大 1 フレームばらつくので、別のタイマーで見に行く。
+  const sound = createSound();
   const hitReaction = createHitReaction(input.timeline);
-  app.ticker.add(() => {
-    const now = clock.elapsed();
-    for (const hit of hitReaction.newHits(now)) scene.characters[hit.value].hop(hit.time);
-    scene.update(now);
-  });
+  const soundTimer = setInterval(() => {
+    for (const hit of hitReaction.newHits(clock.elapsed())) sound.play(hit.value);
+  }, SOUND_INTERVAL);
 
   return {
     mount: (target) => target.appendChild(app.canvas),
