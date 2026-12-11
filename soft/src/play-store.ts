@@ -1,5 +1,5 @@
 import type { PartId } from "#/config";
-import type { Judgment } from "#/judgment";
+import type { Judgment } from "#/controller/judge";
 import type { IReadonlyTimeline, Timeline } from "#/timeline/timeline";
 
 export type PlayState = {

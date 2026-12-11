@@ -1,12 +1,11 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
 import { APPROACH_MS, COLORS } from "#/config";
-import { judge } from "#/controller/judge";
+import { judge, type Judgment } from "#/controller/judge";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
 import { createDemoScore } from "#/score/demo";
-import type { Judgment } from "#/judgment";
 import { createPlayStore } from "#/play-store";
 import { Timeline, toTimeline } from "#/timeline/timeline";
 

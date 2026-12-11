@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PartId } from "#/config";
-import type { Judgment } from "#/judgment";
+import type { Judgment } from "#/controller/judge";
 import { createPlayStore } from "#/play-store";
 import { Timeline } from "#/timeline/timeline";
 
