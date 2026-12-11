@@ -84,8 +84,11 @@ export const LANE = {
 // ノーツ
 // ============================================================
 
-/** 判定ごとの幅。叩いた時刻とノーツの時刻のずれが、前後ともこのミリ秒以内ならその判定になる。 */
-export const JUDGE_WINDOW_MS = { perfect: 50, good: 120, miss: 200 } as const;
+/**
+ * 判定ごとの幅。叩いた時刻とノーツの時刻のずれが、前後ともこのミリ秒以内ならその判定になる。
+ * perfect は 60fps の 2 フレームぶん。
+ */
+export const JUDGE_WINDOW_MS = { perfect: 33, good: 120, miss: 200 } as const;
 
 /** レーンを落ちてくるノーツ。 */
 export const NOTE = { radius: 45 } as const;
