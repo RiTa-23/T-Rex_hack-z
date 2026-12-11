@@ -37,18 +37,18 @@ flowchart LR
 ```
 
 ## 時間
-時刻と長さの単位は**秒**で統一する。Timeline の `time` も、譜面も、Clock も秒。
-音まわり (Web Audio / Tone.js) が秒なので、音を鳴らすときに換算が要らない。
-ミリ秒で届くもの (`performance.now()`、入力イベントの `timeStamp`) は、受け取った場所で秒に直す。
+時刻と長さの単位は**ミリ秒**で統一する。Timeline の `time` も、譜面も、Clock もミリ秒。
+ブラウザ (`performance.now()`、入力イベントの `timeStamp`) も PixiJS の ticker もミリ秒なので、そのまま使える。
+秒で受け取るもの (Web Audio / Tone.js) には、渡す場所で秒に直す。整数には丸めない。
 
 ### Clock
 ```ts
 type Clock = {
-  // Clock を作ってからの経過秒。
+  // Clock を作ってからの経過ミリ秒。
   elapsed: () => number;
 };
 
-// now は秒を返す元の時計。既定は performance.now() / 1000。
+// now はミリ秒を返す元の時計。既定は performance.now()。
 function createClock(now?: () => number): Clock;
 ```
 
@@ -61,14 +61,14 @@ function createClock(now?: () => number): Clock;
 - 曲の開始とは一致させない
   - グローバル時間の 0 に意味は持たせない。曲の開始はグローバル時間の上の 1 点として別に持つ。
 - 元の時計は差し替えられる
-  - いまは `performance.now()`。ブラウザで音を鳴らして音とずれるようなら `AudioContext.currentTime` に替える。
+  - いまは `performance.now()`。ブラウザで音を鳴らして音とずれるようなら `AudioContext.currentTime` に替える (秒なので、ミリ秒に直して渡す)。
 
 一時停止は持たない。要るようになったら考える。
 
 ## Timeline
 ```ts
 interface ITimelineEntry<T> {
-  // 秒。
+  // ミリ秒。
   time: number;
   value: T;
 }

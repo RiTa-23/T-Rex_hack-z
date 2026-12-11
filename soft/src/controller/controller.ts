@@ -34,7 +34,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
 
   app.ticker.add(() => {
     const time = clock.elapsed();
-    debugTime.text = `${time.toFixed(2)} s`;
+    debugTime.text = `${Math.floor(time)} ms`;
   });
 
   return {

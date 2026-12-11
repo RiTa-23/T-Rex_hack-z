@@ -14,7 +14,7 @@ describe("createClock", () => {
     expect(createClock(fake.now).elapsed()).toBe(0);
   });
 
-  it("作ってからの経過秒を返す", () => {
+  it("作ってからの経過ミリ秒を返す", () => {
     const fake = fakeNow(100);
     const clock = createClock(fake.now);
     fake.set(102.5);
@@ -32,10 +32,10 @@ describe("createClock", () => {
     expect(clock.elapsed()).toBe(60);
   });
 
-  it("既定では performance.now() を秒にして使う", () => {
+  it("既定では performance.now() を使う", () => {
     const clock = createClock();
     const elapsed = clock.elapsed();
     expect(elapsed).toBeGreaterThanOrEqual(0);
-    expect(elapsed).toBeLessThan(1);
+    expect(elapsed).toBeLessThan(1000);
   });
 });

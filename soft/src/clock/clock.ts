@@ -1,5 +1,5 @@
 export type Clock = {
-  /** Clock を作ってからの経過秒。 */
+  /** Clock を作ってからの経過ミリ秒。 */
   elapsed: () => number;
 };
 
@@ -7,8 +7,8 @@ export type Clock = {
 //
 // 毎フレームの差分を足し込まず、元の時計との引き算で毎回求める。フレームが落ちたりタブが裏に
 // 回ったりして読まれない間があっても、次に読んだときには正しい値に戻る。
-// 元の時計 (now) は秒を返す関数。テストや、音の時計に替えたいときのために差し替えられる。
-export function createClock(now: () => number = () => performance.now() / 1000): Clock {
+// 元の時計 (now) はミリ秒を返す関数。テストや、音の時計に替えたいときのために差し替えられる。
+export function createClock(now: () => number = () => performance.now()): Clock {
   const origin = now();
   return { elapsed: () => now() - origin };
 }
