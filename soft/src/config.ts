@@ -1,6 +1,10 @@
 import type { CharacterId } from "#/assets/characters";
 
 // プレイ画面の見た目を決める設定。数値や色を変えたいときは、まずここを見る。
+// 座標と大きさはすべて、下の SCREEN (FullHD) の上での px。
+
+/** 設計上の画面。実際の画面には、縦がぴったり収まるように拡大縮小し、横は中央に置く。 */
+export const SCREEN = { width: 1920, height: 1080 } as const;
 
 /** 絵本ふうの配色。紙の生成り色と、キャラ SVG の線と同じこげ茶。 */
 export const COLORS = {
@@ -18,6 +22,20 @@ export const PARTS: readonly PartConfig[] = [
   { character: "triangle", color: 0x9cc7e6 },
 ];
 
+/** パート 1 つの幅 (= レーンの幅) と、隣のパートとのすき間。全体は画面の中央に寄せる。 */
+export const PART = { width: 200, gap: 90 } as const;
+
+/** 上から落ちてくる式の縦レーン。top から bottom まで伸び、下端近くにレセプターがある。 */
+export const LANE = {
+  top: 76,
+  bottom: 760,
+  receptorY: 660,
+  receptorRadius: 72,
+} as const;
+
+/** レーンの真下に立つキャラ。bottom は足元の高さ。 */
+export const CHARACTER = { size: 200, bottom: 1004 } as const;
+
 /**
  * SVG をテクスチャにするときの大きさ。
  * SVG は viewBox だけで寸法を持たないので、それぞれの viewBox と同じ値を書く。
@@ -27,14 +45,4 @@ export const TEXTURES = {
   character: { width: 240, height: 240 },
   /** 拡大してもぼやけないよう、何倍の解像度でラスタライズするか。 */
   resolution: 2,
-} as const;
-
-/** パートの並べ方。レーン幅を 1 としたときの比率で決める。 */
-export const LAYOUT = {
-  /** レーン同士のすき間。 */
-  gap: 0.45,
-  /** 左右の余白。 */
-  side: 0.8,
-  /** レーン幅の上限 (px)。 */
-  maxUnit: 150,
 } as const;
