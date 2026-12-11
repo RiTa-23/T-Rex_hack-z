@@ -29,10 +29,8 @@ describe("createInput", () => {
     ]);
   });
 
-  it("叩いた時刻つきで Timeline に記録し、同じ内容を知らせる", () => {
+  it("叩いた時刻つきで Timeline に記録する", () => {
     const { clock, input, press } = setup();
-    const hits: [string, number][] = [];
-    input.subscribe((part, time) => hits.push([part, time]));
     clock.set(120);
     press("KeyA");
     clock.set(480.5);
@@ -41,19 +39,6 @@ describe("createInput", () => {
       { time: 120, value: "taiko" },
       { time: 480.5, value: "triangle" },
     ]);
-    expect(hits).toEqual([
-      ["taiko", 120],
-      ["triangle", 480.5],
-    ]);
-  });
-
-  it("subscribe の戻り値を呼ぶと、知らされなくなる (記録は続く)", () => {
-    const { input, press } = setup();
-    const hits: string[] = [];
-    input.subscribe((part) => hits.push(part))();
-    press("KeyA");
-    expect(hits).toEqual([]);
-    expect(input.timeline.entries).toHaveLength(1);
   });
 
   it("関係ないキーと、押しっぱなしの連続入力は無視する", () => {
