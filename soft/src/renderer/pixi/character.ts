@@ -1,20 +1,8 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
-import { CHARACTER, COLORS, HOP, PART, TEXTURES } from "#/config";
-
-/** 描画の外から見えるキャラ。 */
-export interface ICharacter {
-  /** time (ミリ秒) の時点から跳ねはじめる。跳ねている途中なら、そこから跳ね直す。 */
-  hop: (time: number) => void;
-}
-
-export type Character = ICharacter & {
-  view: Container;
-  /** time (ミリ秒) の時点の姿にする。毎フレーム呼ぶ。 */
-  update: (time: number) => void;
-};
+import { CHARACTER, COLORS, PART, TEXTURES } from "#/config";
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
-export async function createCharacter(image: string): Promise<Character> {
+export async function createCharacter(image: string): Promise<Container> {
   const texture = await Assets.load<Texture>({
     src: image,
     data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
@@ -23,11 +11,7 @@ export async function createCharacter(image: string): Promise<Character> {
 
   const createShadow = () => {
     const { y, radiusX, radiusY, alpha } = CHARACTER.shadow;
-    const shadow = new Graphics()
-      .ellipse(0, 0, radiusX, radiusY)
-      .fill({ color: COLORS.ink, alpha });
-    shadow.position.set(centerX, y);
-    return shadow;
+    return new Graphics().ellipse(centerX, y, radiusX, radiusY).fill({ color: COLORS.ink, alpha });
   };
 
   const createSprite = () => {
@@ -38,32 +22,5 @@ export async function createCharacter(image: string): Promise<Character> {
     return sprite;
   };
 
-  const shadow = createShadow();
-  const sprite = createSprite();
-  const baseScale = { x: sprite.scale.x, y: sprite.scale.y };
-  let hoppedAt = Number.NEGATIVE_INFINITY;
-
-  // 0 が地面、1 がてっぺんの放物線。跳ねていなければ 0。
-  const arcAt = (time: number) => {
-    const progress = (time - hoppedAt) / HOP.duration;
-    return progress >= 0 && progress < 1 ? 4 * progress * (1 - progress) : 0;
-  };
-
-  return {
-    view: new Container({ children: [shadow, sprite] }),
-    hop: (time) => {
-      hoppedAt = time;
-    },
-    // 差分を足し込まず、跳ねはじめた時刻から毎回計算する。フレームが落ちても着地の時刻はずれない。
-    update: (time) => {
-      const arc = arcAt(time);
-      sprite.y = CHARACTER.bottom - HOP.height * arc;
-      // 浮いているあいだ、縦に伸びて横に細くなる。
-      sprite.scale.set(
-        baseScale.x * (1 - (HOP.stretch / 2) * arc),
-        baseScale.y * (1 + HOP.stretch * arc),
-      );
-      shadow.scale.set(1 - HOP.shadowShrink * arc);
-    },
-  };
+  return new Container({ children: [createShadow(), createSprite()] });
 }
