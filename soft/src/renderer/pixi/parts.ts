@@ -1,6 +1,15 @@
 import { Container, type Renderer } from "pixi.js";
-import { PART, PARTS, SCREEN } from "#/config";
-import { createPart } from "./part";
+import { PART, PARTS, SCREEN, type PartConfig } from "#/config";
+import { createCharacter } from "./character";
+import { createLane } from "./lane";
+
+// 合奏の 1 パート。レーン 1 本と、その下に立つキャラ 1 体の組。左上を原点に、パート 1 つぶんの幅で描く。
+async function createPart(config: PartConfig) {
+  const lane = createLane(config.color);
+  const character = await createCharacter(config.image);
+
+  return new Container({ children: [lane, character] });
+}
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
 export async function createParts(renderer: Renderer) {
