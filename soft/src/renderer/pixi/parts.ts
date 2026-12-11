@@ -31,8 +31,8 @@ export async function createParts(renderer: Renderer) {
 
   return {
     view,
-    /** そのパートが time (ミリ秒) に叩かれた。キャラが跳ねる。 */
-    hit: (id: CharacterId, time: number) => {
+    /** そのパートのキャラを、time (ミリ秒) の時点から跳ねさせる。 */
+    hop: (id: CharacterId, time: number) => {
       parts[PARTS.findIndex((part) => part.character === id)]?.hop(time);
     },
     /** 全パートを time (ミリ秒) の時点の姿にする。毎フレーム呼ぶ。 */
