@@ -1,9 +1,13 @@
 import { Application } from "pixi.js";
-import { BackgroundRenderer } from "./background";
-import { FieldRenderer, type Lane } from "./field";
+import { createBackground } from "./background";
+import { createField, type Lane } from "./field";
 import { computeLayout } from "./layout";
 
-export type { Lane };
+export type StageRenderer = {
+  /** canvas を画面に出す。 */
+  mount: (host: HTMLElement) => void;
+  destroy: () => void;
+};
 
 // 左から順のレーン。1 レーンに 1 キャラが対応する。
 const LANES: readonly Lane[] = [
@@ -14,46 +18,29 @@ const LANES: readonly Lane[] = [
 ];
 
 // プレイ画面の描画全体。pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
-export class StageRenderer {
-  private constructor(
-    private readonly app: Application,
-    private readonly background: BackgroundRenderer,
-    private readonly field: FieldRenderer,
-  ) {
-    app.stage.addChild(background.view, field.view);
-    this.layout();
-    app.renderer.on("resize", this.layout);
-  }
+// ここでは準備だけ行い、canvas を画面に出すのは mount。
+export async function createStageRenderer(host: HTMLElement): Promise<StageRenderer> {
+  const app = new Application();
+  await app.init({
+    resizeTo: host,
+    backgroundAlpha: 0,
+    antialias: true,
+    autoDensity: true,
+    resolution: window.devicePixelRatio,
+  });
+  // 奥から順に重ねる。
+  const parts = await Promise.all([createBackground(), createField(LANES)]);
+  app.stage.addChild(...parts.map((part) => part.view));
 
-  /** 準備だけ行う。canvas を画面に出すのは mount。 */
-  static async create(host: HTMLElement) {
-    const app = new Application();
-    await app.init({
-      resizeTo: host,
-      backgroundAlpha: 0,
-      antialias: true,
-      autoDensity: true,
-      resolution: window.devicePixelRatio,
-    });
-    const [background, field] = await Promise.all([
-      BackgroundRenderer.load(),
-      FieldRenderer.load(LANES),
-    ]);
-    return new StageRenderer(app, background, field);
-  }
+  const draw = () => {
+    const layout = computeLayout(app.screen.width, app.screen.height, LANES.length);
+    for (const part of parts) part.draw(layout);
+  };
+  draw();
+  app.renderer.on("resize", draw);
 
-  mount(host: HTMLElement) {
-    host.appendChild(this.app.canvas);
-  }
-
-  destroy() {
-    this.app.destroy(true, { children: true });
-  }
-
-  private layout = () => {
-    const { width, height } = this.app.screen;
-    const layout = computeLayout(width, height, LANES.length);
-    this.background.draw(layout);
-    this.field.draw(layout);
+  return {
+    mount: (target) => target.appendChild(app.canvas),
+    destroy: () => app.destroy(true, { children: true }),
   };
 }

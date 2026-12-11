@@ -16,8 +16,8 @@ function Play() {
 
     void (async () => {
       // 描画は pixi.js に依存するブラウザ専用のモジュールなので、SSR で読まれないようにここで読み込む。
-      const { StageRenderer } = await import("#/renderer");
-      const created = await StageRenderer.create(host);
+      const { createStageRenderer } = await import("#/renderer");
+      const created = await createStageRenderer(host);
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
         created.destroy();
