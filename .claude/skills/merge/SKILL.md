@@ -25,8 +25,7 @@ gh pr view <PR番号> -R RiTa-23/T-Rex_hack-z \
 - `state` が `OPEN` でない / `isDraft` が true (ドラフトを勝手に解除しない)
 - `mergeable` が `CONFLICTING` (main を取り込んで解消する。force push はしない)
 - CI が失敗している (ログを読んで原因を直す。通すためだけの再実行はしない)
-- `reviewDecision` が `CHANGES_REQUESTED`、または未対応の必須指摘 (P0 / P1) が残っている
-  ([fix-review スキル](../fix-review/SKILL.md) の `--list` で確認)
+- `reviewDecision` が `CHANGES_REQUESTED`、または未 Resolve のレビュースレッドが残っている
 
 CI がまだ走っている場合は終わるまで待ってから判定する:
 

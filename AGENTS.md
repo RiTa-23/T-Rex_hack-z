@@ -23,7 +23,7 @@
 5. **PR を作る。** [pr スキル](.claude/skills/pr/SKILL.md)
 6. **Squash merge して片付ける。** マージはユーザーの OK をもらってから。[merge スキル](.claude/skills/merge/SKILL.md)
 
-1 つの PR には 1 つの話題だけを入れる。レビューが付いたら [fix-review スキル](.claude/skills/fix-review/SKILL.md) で対応する。
+1 つの PR には 1 つの話題だけを入れる。
 
 ## 運用ルール
 
