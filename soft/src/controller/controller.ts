@@ -1,10 +1,9 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
-import { COLORS, type CharacterId } from "#/config";
+import { COLORS } from "#/config";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
-import { demoScore } from "#/score/demo";
-import { Timeline } from "#/timeline/timeline";
+import { createDemoScore } from "#/score/demo";
 import { createPlayStore } from "#/play-store";
 
 export type Controller = {
@@ -29,16 +28,12 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  // demoScore は秒で書かれているので、ミリ秒に直して載せる。
-  const score = new Timeline<CharacterId>();
-  score.add(
-    Object.values(demoScore).flatMap((entries) =>
-      entries.map(({ time, value }) => ({ time: time * 1000, value })),
-    ),
-  );
-
   // 毎フレーム、描画の前に playStore の時刻を進める。描画側は state を読むだけ。
-  const playStore = createPlayStore({ now: clock.elapsed(), hits: input.timeline, score });
+  const playStore = createPlayStore({
+    now: clock.elapsed(),
+    hits: input.timeline,
+    score: createDemoScore(),
+  });
   app.ticker.add(() => playStore.update(clock.elapsed()));
   app.stage.addChild(await createScene(app.renderer, playStore.state));
 
