@@ -42,6 +42,30 @@ describe("createInput", () => {
     ]);
   });
 
+  it("subscribe すると、叩かれた瞬間に記録と同じ内容を知らされる", () => {
+    const { clock, target, input } = setup();
+    const hits: [string, number][] = [];
+    input.subscribe((part, time) => hits.push([part, time]));
+    clock.set(120);
+    target.dispatchEvent(keyDown("KeyS"));
+    clock.set(300);
+    input.hit("taiko");
+    expect(hits).toEqual([
+      ["handbell", 120],
+      ["taiko", 300],
+    ]);
+  });
+
+  it("subscribe の戻り値を呼ぶと、知らされなくなる (記録は続く)", () => {
+    const { input } = setup();
+    const hits: string[] = [];
+    const unsubscribe = input.subscribe((part) => hits.push(part));
+    unsubscribe();
+    input.hit("taiko");
+    expect(hits).toEqual([]);
+    expect(input.timeline.entries).toHaveLength(1);
+  });
+
   it("関係ないキーと、押しっぱなしの連続入力は無視する", () => {
     const { target, input } = setup();
     target.dispatchEvent(keyDown("KeyJ"));
@@ -49,7 +73,7 @@ describe("createInput", () => {
     expect(input.timeline.entries).toEqual([]);
   });
 
-  it("destroy したあとは反応しない", () => {
+  it("destroy したあとはキーに反応しない", () => {
     const { target, input } = setup();
     input.destroy();
     target.dispatchEvent(keyDown("KeyA"));

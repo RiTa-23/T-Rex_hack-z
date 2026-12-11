@@ -1,41 +1,47 @@
 import type { CharacterId } from "#/assets/characters";
 import type { Clock } from "#/clock/clock";
-import { PARTS } from "#/config";
 import { Timeline } from "#/timeline/timeline";
+import { createKeyboard, type KeyTarget } from "./keyboard";
+
+export type HitListener = (part: CharacterId, time: number) => void;
 
 export type Input = {
   /** これまでに叩かれたパートの記録。time は Clock の経過ミリ秒。 */
   timeline: Timeline<CharacterId>;
-  /** パートを 1 回叩く。キーボード以外 (タップ、いずれはハード) からの入力もここへ集める。 */
+  /** パートを 1 回叩く。どこから来た入力 (キーボード、タップ、いずれはハード) もここへ集める。 */
   hit: (part: CharacterId) => void;
+  /**
+   * 叩かれた瞬間に知らせてもらう。戻り値を呼ぶとやめる。
+   * 音のように、次のフレームを待てないもののための口。待てるものは timeline を読む。
+   */
+  subscribe: (listener: HitListener) => () => void;
   destroy: () => void;
 };
 
-// 入力の受け口。どこから来た入力も hit に集め、Timeline に記録する。記録するだけで、知らせはしない。
-// 叩かれたことを使う側は Timeline を読む。
-// いまはハードの代わりにキーボードを聞く。キーとパートの対応は config の PARTS。
-export function createInput(
-  clock: Clock,
-  target: Pick<EventTarget, "addEventListener" | "removeEventListener"> = window,
-): Input {
+// 入力の入口。どこから来た入力も hit に集め、Timeline に記録してから、聞いている相手に知らせる。
+// 入力元 (いまはキーボードだけ) もここで用意する。
+export function createInput(clock: Clock, keyTarget?: KeyTarget): Input {
   const timeline = new Timeline<CharacterId>();
-  const partByKey = new Map(PARTS.map((part) => [part.key, part.character]));
+  const listeners = new Set<HitListener>();
 
-  const hit = (part: CharacterId) => timeline.add({ time: clock.elapsed(), value: part });
-
-  const onKeyDown = (event: Event) => {
-    const { code, repeat } = event as KeyboardEvent;
-    // 押しっぱなしで出る連続入力は、叩いた回数に数えない。
-    if (repeat) return;
-    const part = partByKey.get(code);
-    if (part) hit(part);
+  const hit = (part: CharacterId) => {
+    const time = clock.elapsed();
+    timeline.add({ time, value: part });
+    for (const listener of listeners) listener(part, time);
   };
 
-  target.addEventListener("keydown", onKeyDown);
+  const keyboard = createKeyboard(hit, keyTarget);
 
   return {
     timeline,
     hit,
-    destroy: () => target.removeEventListener("keydown", onKeyDown),
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    destroy: () => {
+      keyboard.destroy();
+      listeners.clear();
+    },
   };
 }
