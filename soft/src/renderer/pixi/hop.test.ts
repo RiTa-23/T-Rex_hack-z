@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { HOP, type CharacterId } from "#/config";
+import { HOP, type PartId } from "#/config";
 import { hopHeight } from "#/renderer/pixi/hop";
 import { Timeline } from "#/timeline/timeline";
 
 const half = HOP.duration / 2;
 
 // 叩かれた記録から、時刻を渡すと太鼓の高さを返す関数を作る。
-const taikoHeight = (...entries: [number, CharacterId][]) => {
-  const hits = new Timeline<CharacterId>();
+const taikoHeight = (...entries: [number, PartId][]) => {
+  const hits = new Timeline<PartId>();
   hits.add(entries.map(([time, value]) => ({ time, value })));
   return (now: number) => hopHeight(hits, "taiko", now);
 };

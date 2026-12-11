@@ -1,13 +1,13 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
-import { CHARACTER, COLORS, HOP, PART, TEXTURES, type PartConfig } from "#/config";
+import { CHARACTER, COLORS, HOP, PART, TEXTURES, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store";
 import { hopHeight } from "./hop";
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
 // 描かれるたびに state を読んで、自分のパートが叩かれていたら跳ねる。
-export async function createCharacter(config: PartConfig, state: ReadonlyPlayState) {
+export async function createCharacter(part: Part, state: ReadonlyPlayState) {
   const texture = await Assets.load<Texture>({
-    src: config.image,
+    src: part.image,
     data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
   });
   const centerX = PART.width / 2;
@@ -35,7 +35,7 @@ export async function createCharacter(config: PartConfig, state: ReadonlyPlaySta
 
   const view = new Container({ children: [shadow, sprite] });
   view.onRender = () => {
-    const height = hopHeight(state.hits, config.character, state.now);
+    const height = hopHeight(state.hits, part.id, state.now);
     sprite.y = CHARACTER.bottom - HOP.height * height;
     // 浮いているあいだ、縦に伸びて横に細くなる。
     sprite.scale.set(

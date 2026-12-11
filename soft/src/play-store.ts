@@ -1,16 +1,16 @@
-import type { CharacterId } from "#/config";
+import type { PartId } from "#/config";
 import type { IReadonlyTimeline, Timeline } from "#/timeline/timeline";
 
 export type PlayState = {
   now: number;
-  hits: Timeline<CharacterId>;
-  score: Timeline<CharacterId>;
+  hits: Timeline<PartId>;
+  score: Timeline<PartId>;
 };
 
 export type ReadonlyPlayState = {
   readonly now: number;
-  readonly hits: IReadonlyTimeline<CharacterId>;
-  readonly score: IReadonlyTimeline<CharacterId>;
+  readonly hits: IReadonlyTimeline<PartId>;
+  readonly score: IReadonlyTimeline<PartId>;
 };
 
 export function createPlayStore(state: PlayState) {
