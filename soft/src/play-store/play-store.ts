@@ -9,9 +9,9 @@ export type PlayState = {
   hits: Timeline<PartId>;
   /** 譜面。time は叩くべき時刻。 */
   score: IReadonlyTimeline<PartId>;
-  /** score のうち、まだ取られていないノーツ。 */
+  /** score のうち、まだ判定されていないノーツ。 */
   notes: Timeline<PartId>;
-  /** 取れたノーツの判定の記録。time は叩かれた時刻。 */
+  /** ノーツごとの判定の記録。time は叩かれた時刻。叩かれなかった Miss は、そのノーツが叩けなくなった時刻。 */
   judges: Timeline<Judge>;
 };
 
