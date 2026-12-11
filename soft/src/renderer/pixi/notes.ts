@@ -5,7 +5,8 @@ import type { LoopedHits } from "#/score/loop";
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
 //
 // いつ現れるかは時間で決まる (叩く時刻の APPROACH_MS 前)。どこにいるかは、叩く時刻までの残り時間に
-// NOTE_SPEED をかけて、レセプターからの距離にする。いつ消えるかは位置で決まる (帯の下端に隠れきったら)。
+// NOTE_SPEED をかけて、レセプターからの距離にする。いつ消えるかは位置で決まる
+// (レセプターを過ぎると薄くなり始め、帯の下端で消える)。
 export function createNotes(color: number, hits: LoopedHits) {
   const view = new Container();
   const centerX = PART.width / 2;
@@ -17,8 +18,10 @@ export function createNotes(color: number, hits: LoopedHits) {
   // 画面に出したことのあるノーツ。足りなくなったら足し、余ったら隠して次に使い回す。
   const pool: Graphics[] = [];
 
-  // レセプターを過ぎてから、帯の下端に隠れきるまでの時間。
-  const pastMs = (LANE.bottom + NOTE.radius - LANE.receptor.y) / NOTE_SPEED;
+  // レセプターから帯の下端までの距離。この間でノーツを薄くしていく。
+  const fadeOutPx = LANE.bottom - LANE.receptor.y;
+  // レセプターを過ぎてから、帯の下端で消えるまでの時間。
+  const pastMs = fadeOutPx / NOTE_SPEED;
 
   const noteAt = (index: number) => {
     if (!pool[index]) {
@@ -36,8 +39,11 @@ export function createNotes(color: number, hits: LoopedHits) {
       const remainingMs = time - now;
       const note = noteAt(index);
       note.visible = true;
-      note.position.set(centerX, LANE.receptor.y - remainingMs * NOTE_SPEED);
-      note.alpha = Math.min(1, (APPROACH_MS - remainingMs) / NOTE.fadeInMs);
+      const y = LANE.receptor.y - remainingMs * NOTE_SPEED;
+      const fadeIn = (APPROACH_MS - remainingMs) / NOTE.fadeInMs;
+      const fadeOut = (LANE.bottom - y) / fadeOutPx;
+      note.position.set(centerX, y);
+      note.alpha = Math.max(0, Math.min(1, fadeIn, fadeOut));
     }
     for (const note of pool.slice(times.length)) {
       note.visible = false;
