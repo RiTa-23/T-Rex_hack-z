@@ -61,12 +61,9 @@ export const NOTE = {
   radius: 45,
   /** 現れた瞬間にぱっと出ないよう、透明からこの時間をかけて濃くする。 */
   fadeInMs: 120,
-  /** レセプターを過ぎてから、この距離を進む間に薄くなって消える。帯の下端までの距離と同じにしてある。 */
-  fadeOutPx: 100,
+  /** 叩く時刻を過ぎてから、この時間をかけて薄くなって消える。 */
+  fadeOutMs: 250,
 } as const;
-
-/** ノーツがレセプターを過ぎてから、薄くなりきって消えるまでの時間。これも直接は書かない。 */
-export const NOTE_LINGER_MS = NOTE.fadeOutPx / NOTE_SPEED;
 
 /** レーンの真下に立つキャラ。bottom は足元の高さ。 */
 export const CHARACTER = {

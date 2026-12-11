@@ -4,7 +4,6 @@ import {
   COLORS,
   LANE,
   NOTE,
-  NOTE_LINGER_MS,
   NOTE_SPEED,
   OUTLINE_WIDTH,
   PART,
@@ -16,8 +15,7 @@ import type { ReadonlyPlayState } from "#/play-store";
 // 描かれるたびに state を読んで、自分のパートの譜面のうち今見えるぶんを並べ直す。
 //
 // いつ現れるかは時間で決まる (叩く時刻の APPROACH_MS 前)。どこにいるかは、叩く時刻までの残り時間に
-// NOTE_SPEED をかけて、レセプターからの距離にする。いつ消えるかは位置で決まる
-// (レセプターを過ぎると薄くなり始め、NOTE.fadeOutPx だけ進んだところで消える)。
+// NOTE_SPEED をかけて、レセプターからの距離にする。叩く時刻を過ぎたら NOTE.fadeOutMs で消える。
 export function createNotes(part: Part, state: ReadonlyPlayState) {
   const view = new Container();
   // 形はどのノーツも同じなので、1 つを使い回す。
@@ -52,17 +50,16 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
 
 function visibleHitTimes({ now, score }: ReadonlyPlayState, part: Part): number[] {
   return score
-    .between(now - NOTE_LINGER_MS, now + APPROACH_MS)
+    .between(now - NOTE.fadeOutMs, now + APPROACH_MS)
     .filter((hit) => hit.value === part.id)
     .map((hit) => hit.time);
 }
 
 // remainingMs は叩く時刻までの残り時間。過ぎていたら負。
 function placeNote(note: Graphics, remainingMs: number) {
-  const y = LANE.receptor.y - remainingMs * NOTE_SPEED;
   const fadeIn = (APPROACH_MS - remainingMs) / NOTE.fadeInMs;
-  const fadeOut = 1 - (y - LANE.receptor.y) / NOTE.fadeOutPx;
+  const fadeOut = 1 + remainingMs / NOTE.fadeOutMs;
   note.visible = true;
-  note.position.set(PART.width / 2, y);
-  note.alpha = Math.max(0, Math.min(1, fadeIn, fadeOut));
+  note.position.set(PART.width / 2, LANE.receptor.y - remainingMs * NOTE_SPEED);
+  note.alpha = Math.min(1, fadeIn, fadeOut);
 }
