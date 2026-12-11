@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { Timeline, type ITimelineEntry } from "#/timeline/timeline";
+import { Timeline, toTimeline, type ITimelineEntry } from "#/timeline/timeline";
 
 const entry = <T>(time: number, value: T): ITimelineEntry<T> => ({ time, value });
 const values = <T>(entries: readonly ITimelineEntry<T>[]) => entries.map((e) => e.value);
@@ -71,9 +71,13 @@ describe("Timeline", () => {
 
   describe("between", () => {
     const build = () => {
-      const timeline = new Timeline<string>();
-      timeline.add([entry(0, "a"), entry(1, "b"), entry(1.5, "c"), entry(2, "d"), entry(3, "e")]);
-      return timeline;
+      return toTimeline([
+        entry(0, "a"),
+        entry(1, "b"),
+        entry(1.5, "c"),
+        entry(2, "d"),
+        entry(3, "e"),
+      ]);
     };
 
     it("start は含み、end は含まない", () => {
@@ -100,5 +104,23 @@ describe("Timeline", () => {
       timeline.between(0, 10).length = 0;
       expect(timeline.entries).toHaveLength(5);
     });
+  });
+});
+
+describe("toTimeline", () => {
+  it("渡した要素が、同じ参照のまま time の昇順で入る", () => {
+    const a = entry(20, "a");
+    const b = entry(10, "b");
+    const timeline = toTimeline([a, b]);
+    expect(timeline.entries).toEqual([b, a]);
+    expect(timeline.entries[1]).toBe(a);
+  });
+
+  it("元の Timeline から作っても、元は変わらない", () => {
+    const source = toTimeline([entry(10, "a"), entry(20, "b")]);
+    const copy = toTimeline(source.entries);
+    copy.remove(copy.entries[0]);
+    expect(values(source.entries)).toEqual(["a", "b"]);
+    expect(values(copy.entries)).toEqual(["b"]);
   });
 });

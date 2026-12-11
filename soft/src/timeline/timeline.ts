@@ -71,6 +71,13 @@ export class Timeline<T> implements IReadonlyTimeline<T> {
   }
 }
 
+/** entries を入れた新しい Timeline を作る。要素は同じ参照のまま入る。 */
+export function toTimeline<T>(entries: Iterable<ITimelineEntry<T>>): Timeline<T> {
+  const timeline = new Timeline<T>();
+  timeline.add([...entries]);
+  return timeline;
+}
+
 function toArray<T>(value: T[] | T): T[] {
   return Array.isArray(value) ? value : [value];
 }

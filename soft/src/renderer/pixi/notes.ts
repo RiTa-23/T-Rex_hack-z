@@ -3,7 +3,7 @@ import { APPROACH_MS, COLORS, LANE, NOTE, OUTLINE_WIDTH, PART, type Part } from 
 import type { ReadonlyPlayState } from "#/play-store";
 
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
-// 描かれるたびに state を読んで、自分のパートの譜面のうち今見えるぶんを並べ直す。
+// 描かれるたびに state を読んで、自分のパートのまだ取られていないノーツのうち、今見えるぶんを並べ直す。
 export function createNotes(part: Part, state: ReadonlyPlayState) {
   const view = new Container();
   const takeNotes = createNotePool(view, createNoteShape(part.color));
@@ -51,10 +51,10 @@ function createNoteShape(color: number) {
     .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
 }
 
-// このパートの譜面のうち、いまレーンに出ているノーツ。
+// このパートのまだ取られていないノーツのうち、いまレーンに出ているもの。
 // 叩く時刻の APPROACH_MS 前に現れ、過ぎてから NOTE.fadeOutMs で消える。
-function notesOnLane({ now, score }: ReadonlyPlayState, part: Part) {
-  return score
+function notesOnLane({ now, notes }: ReadonlyPlayState, part: Part) {
+  return notes
     .between(now - NOTE.fadeOutMs, now + APPROACH_MS)
     .filter((note) => note.value === part.id);
 }

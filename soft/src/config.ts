@@ -50,6 +50,9 @@ export const LANE = {
 /** ノーツがレーンの上端に現れてから、叩く時刻にレセプターへ届くまでの時間。遊び心地はこの値で決まる。 */
 export const APPROACH_MS = 1500;
 
+/** 叩いた時刻がノーツの時刻からこのミリ秒以内 (前後とも) なら、取れたことにする。 */
+export const GOOD_WINDOW_MS = 120;
+
 /** レーンを落ちてくるノーツ。 */
 export const NOTE = {
   radius: 45,
