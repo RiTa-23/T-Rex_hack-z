@@ -1,7 +1,7 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
-import { createHop } from "#/controller/hop";
+import { createHopOnHit } from "#/controller/hop-on-hit";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
@@ -42,8 +42,8 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     for (const hit of readHits(clock.elapsed())) sound.play(hit.value);
   }, SOUND_INTERVAL);
 
-  const updateHop = createHop(input.timeline, scene);
-  app.ticker.add(() => updateHop(clock.elapsed()));
+  const hopOnHit = createHopOnHit(input.timeline, scene);
+  app.ticker.add(() => hopOnHit(clock.elapsed()));
 
   return {
     mount: (target) => target.appendChild(app.canvas),

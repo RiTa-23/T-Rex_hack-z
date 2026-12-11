@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { CharacterId } from "#/config";
-import { createHop } from "#/controller/hop";
+import { createHopOnHit } from "#/controller/hop-on-hit";
 import { Timeline } from "#/timeline/timeline";
 
 const setup = () => {
   const hits = new Timeline<CharacterId>();
   const calls: unknown[][] = [];
-  const update = createHop(hits, {
+  const update = createHopOnHit(hits, {
     hop: (part, time) => calls.push(["hop", part, time]),
     update: (time) => calls.push(["update", time]),
   });
   return { hits, calls, update };
 };
 
-describe("createHop", () => {
+describe("createHopOnHit", () => {
   it("叩かれたパートを、叩かれた時刻で跳ねさせてから、いまの姿にする", () => {
     const { hits, calls, update } = setup();
     hits.add({ time: 10, value: "taiko" });
