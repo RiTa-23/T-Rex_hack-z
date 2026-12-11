@@ -2,9 +2,13 @@ import { Container, Graphics, GraphicsContext, Text } from "pixi.js";
 import { COLORS, JUDGE_EFFECT, LANE, OUTLINE_WIDTH, PART, TEXTURES, type Part } from "#/config";
 import type { Grade } from "#/controller/judge";
 import type { ReadonlyPlayState } from "#/play-store";
-import { easeOut, lerp, pop } from "./math";
+import { easeOut, lerp, pop } from "./easing";
+import { createPool } from "./pool";
 
-type GradeStyle = (typeof JUDGE_EFFECT.grades)[Grade];
+type GradeStyle = (typeof JUDGE_EFFECT.grades)[keyof typeof JUDGE_EFFECT.grades];
+
+// 判定の種類を増やしたのに JUDGE_EFFECT.grades へ足し忘れたら、ここで型エラーになる。
+JUDGE_EFFECT.grades satisfies Record<Grade, GradeStyle>;
 
 // 判定が出たときの演出。左上を原点に、パート 1 つぶんの幅で描く。
 // 描かれるたびに state を読んで、自分のパートの判定のうち、まだ演出が終わっていないぶんを並べ直す。
@@ -15,28 +19,19 @@ export function createJudgeEffect(part: Part, state: ReadonlyPlayState) {
   view.on("destroyed", () => shapes.destroy());
 
   // 判定の種類ごとに形が違うので、使い回しも種類ごとに分ける。
-  const pools = new Map<Grade, Effect[]>();
-  const poolOf = (grade: Grade) => {
-    const pool = pools.get(grade) ?? [];
-    pools.set(grade, pool);
-    return pool;
-  };
+  const kinds = Object.entries(JUDGE_EFFECT.grades).map(([grade, style]) => ({
+    grade,
+    takeEffects: createPool(() => view.addChild(createEffect(part, style, shapes))),
+  }));
 
   view.onRender = () => {
-    for (const pool of pools.values()) {
-      for (const effect of pool) effect.view.visible = false;
-    }
-
-    const used = new Map<Grade, number>();
-    for (const judge of judgesOnScreen(state, part)) {
-      const { grade } = judge.value;
-      const pool = poolOf(grade);
-      const index = used.get(grade) ?? 0;
-      used.set(grade, index + 1);
-
-      pool[index] ??= addEffect(view, part, JUDGE_EFFECT.grades[grade], shapes);
-      pool[index].view.visible = true;
-      pool[index].apply((state.now - judge.time) / JUDGE_EFFECT.durationMs);
+    const judges = judgesOnScreen(state, part);
+    for (const { grade, takeEffects } of kinds) {
+      const ofGrade = judges.filter((judge) => judge.value.grade === grade);
+      const effects = takeEffects(ofGrade.length);
+      for (const [index, judge] of ofGrade.entries()) {
+        effects[index].apply((state.now - judge.time) / JUDGE_EFFECT.durationMs);
+      }
     }
   };
 
@@ -74,13 +69,10 @@ function createShapes(color: number): Shapes {
   };
 }
 
-type Effect = {
-  view: Container;
-  /** ratio まで進んだときの姿にする。判定が出た瞬間が 0、消えるときが 1。 */
-  apply: (ratio: number) => void;
-};
+// ratio まで進んだときの姿にする apply を持たせた、演出 1 つぶん。判定が出た瞬間が 0、消えるときが 1。
+type Effect = Container & { apply: (ratio: number) => void };
 
-function addEffect(parent: Container, part: Part, style: GradeStyle, shapes: Shapes): Effect {
+function createEffect(part: Part, style: GradeStyle, shapes: Shapes): Effect {
   const ring = new Graphics(shapes.ring);
   ring.visible = style.ringScale > 0;
   const dots = Array.from({ length: style.dots }, () => new Graphics(shapes.dot));
@@ -88,11 +80,10 @@ function addEffect(parent: Container, part: Part, style: GradeStyle, shapes: Sha
   burst.position.set(PART.width / 2, LANE.receptor.y);
 
   const word = createWord(style.word, part.color);
-  const view = parent.addChild(new Container({ children: [burst, word] }));
+  const view = new Container({ children: [burst, word] });
 
-  return {
-    view,
-    apply: (ratio) => {
+  return Object.assign(view, {
+    apply: (ratio: number) => {
       const spread = easeOut(ratio);
 
       ring.scale.set(lerp(0.9, style.ringScale, spread));
@@ -111,7 +102,7 @@ function addEffect(parent: Container, part: Part, style: GradeStyle, shapes: Sha
       word.scale.set(pop(ratio, JUDGE_EFFECT.word.pop.from, JUDGE_EFFECT.word.pop.until));
       word.alpha = Math.min(1, ratio / 0.08, (1 - ratio) / 0.35);
     },
-  };
+  });
 }
 
 function createWord(text: string, color: number) {
