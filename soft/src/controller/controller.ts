@@ -1,7 +1,6 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
-import { createHitReaction } from "#/controller/hit-reaction";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
@@ -35,12 +34,14 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   app.stage.addChild(scene.view);
   app.ticker.add(() => scene.update(clock.elapsed()));
 
-  // 音は「いまの状態」ではなく 1 回ごとの出来事なので、新しく叩かれたぶんを取って鳴らす。
+  // 音は「いまの状態」ではなく 1 回ごとの出来事なので、前に見たあとに叩かれたぶんだけ鳴らす。
   // 描画のフレームに合わせると、叩いてから鳴るまでが最大 1 フレームばらつくので、別のタイマーで見に行く。
   const sound = createSound();
-  const hitReaction = createHitReaction(input.timeline);
+  let heardUntil = clock.elapsed();
   const soundTimer = setInterval(() => {
-    for (const hit of hitReaction.newHits(clock.elapsed())) sound.play(hit.value);
+    const now = clock.elapsed();
+    for (const hit of input.timeline.between(heardUntil, now)) sound.play(hit.value);
+    heardUntil = now;
   }, SOUND_INTERVAL);
 
   return {
