@@ -42,18 +42,11 @@ flowchart LR
 秒で受け取るもの (Web Audio / Tone.js) には、渡す場所で秒に直す。整数には丸めない。
 
 ### Clock
-```ts
-type Clock = {
-  // Clock を作ってからの経過ミリ秒。
-  elapsed: () => number;
-};
-
-// now はミリ秒を返す元の時計。既定は performance.now()。
-function createClock(now?: () => number): Clock;
-```
-
-ゲーム内のグローバル時間。作った瞬間が 0 で、止まらず進み続ける。曲の開始とは別物。
-差分を足し込まず、元の時計との引き算で毎回求める。Controller が 1 フレームに 1 回だけ読んで配る。
+- `performance.now()` で計算。
+  - とりあえず音楽流さないので `AudioContext.currentTime` は却下
+  - `Date.now()` は精度でも安定性でも劣るし、ほかの API 系も全部これなんで `performance.now()`。
+- ゲーム内のグローバル時間として Controller 初期化時に一つだけ作る (現状はまだつないでない)
+- 初期化時からの差分だけを返す。
 
 ## Timeline
 ```ts
