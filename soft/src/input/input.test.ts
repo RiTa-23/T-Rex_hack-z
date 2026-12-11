@@ -15,13 +15,17 @@ const setup = () => {
 
 describe("createInput", () => {
   it("A S D F が左から順のパートになる", () => {
-    const { input, press } = setup();
-    for (const code of ["KeyA", "KeyS", "KeyD", "KeyF"]) press(code);
-    expect(input.timeline.entries.map((entry) => entry.value)).toEqual([
-      "taiko",
-      "handbell",
-      "castanets",
-      "triangle",
+    const { time, input, press } = setup();
+    // 同じ時刻の記録どうしは Timeline が順序を保証しないので、1 つずつ時刻をずらして叩く。
+    for (const [index, code] of ["KeyA", "KeyS", "KeyD", "KeyF"].entries()) {
+      time.set(index * 100);
+      press(code);
+    }
+    expect(input.timeline.entries).toEqual([
+      { time: 0, value: "taiko" },
+      { time: 100, value: "handbell" },
+      { time: 200, value: "castanets" },
+      { time: 300, value: "triangle" },
     ]);
   });
 
