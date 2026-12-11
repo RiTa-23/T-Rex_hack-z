@@ -1,9 +1,9 @@
-import { Container } from "pixi.js";
+import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN } from "#/config";
 import { createPart } from "./part";
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-export async function createParts() {
+export async function createParts(renderer: Renderer) {
   const parts = await Promise.all(PARTS.map(createPart));
   const view = new Container({ children: parts });
 
@@ -16,14 +16,18 @@ export async function createParts() {
     }
   };
 
-  // 毎フレーム、いまの画面に縦がぴったり収まるように拡大縮小し、横は中央に置く。
-  view.onRender = ({ screen }) => {
-    const scale = screen.height / SCREEN.height;
+  // 実際の画面に縦がぴったり収まるように拡大縮小し、横は中央に置く。
+  const fit = () => {
+    const { width, height } = renderer.screen;
+    const scale = height / SCREEN.height;
     view.scale.set(scale);
-    view.x = (screen.width - SCREEN.width * scale) / 2;
+    view.x = (width - SCREEN.width * scale) / 2;
   };
 
   lineUp();
+  fit();
+  renderer.on("resize", fit);
+  view.on("destroyed", () => renderer.off("resize", fit));
 
   return view;
 }

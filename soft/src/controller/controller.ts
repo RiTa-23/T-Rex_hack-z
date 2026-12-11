@@ -20,7 +20,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
-  app.stage.addChild(await createScene());
+  app.stage.addChild(await createScene(app.renderer));
 
   return {
     mount: (target) => target.appendChild(app.canvas),
