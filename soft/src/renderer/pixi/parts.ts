@@ -1,5 +1,6 @@
 import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN, type CharacterId } from "#/config";
+import type { ICharacter } from "./character";
 import { createPart } from "./part";
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
@@ -31,10 +32,9 @@ export async function createParts(renderer: Renderer) {
 
   return {
     view,
-    /** そのパートのキャラを、time (ミリ秒) の時点から跳ねさせる。 */
-    hop: (id: CharacterId, time: number) => {
-      parts[PARTS.findIndex((part) => part.character === id)]?.hop(time);
-    },
+    characters: Object.fromEntries(
+      PARTS.map((config, index) => [config.character, { hop: parts[index].hop }]),
+    ) as Record<CharacterId, ICharacter>,
     /** 全パートを time (ミリ秒) の時点の姿にする。毎フレーム呼ぶ。 */
     update: (time: number) => {
       for (const part of parts) part.update(time);

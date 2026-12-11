@@ -33,7 +33,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const hitReaction = createHitReaction(input.timeline);
   app.ticker.add(() => {
     const now = clock.elapsed();
-    for (const hit of hitReaction.newHits(now)) scene.hop(hit.value, hit.time);
+    for (const hit of hitReaction.newHits(now)) scene.characters[hit.value].hop(hit.time);
     scene.update(now);
   });
 
