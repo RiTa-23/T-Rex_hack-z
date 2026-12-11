@@ -1,12 +1,13 @@
-import { Application } from "pixi.js";
+import { Container } from "pixi.js";
 import { createBackground } from "./background";
 import { createField, type Lane } from "./field";
 import { computeLayout } from "./layout";
 
 export type StageRenderer = {
-  /** canvas を画面に出す。 */
-  mount: (host: HTMLElement) => void;
-  destroy: () => void;
+  /** ステージに載せる描画物。 */
+  view: Container;
+  /** 画面の大きさに合わせて配置し直す。 */
+  resize: (width: number, height: number) => void;
 };
 
 // 左から順のレーン。1 レーンに 1 キャラが対応する。
@@ -17,30 +18,18 @@ const LANES: readonly Lane[] = [
   { character: "triangle", color: 0x9cc7e6 },
 ];
 
-// プレイ画面の描画全体。pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
-// ここでは準備だけ行い、canvas を画面に出すのは mount。
-export async function createStageRenderer(host: HTMLElement): Promise<StageRenderer> {
-  const app = new Application();
-  await app.init({
-    resizeTo: host,
-    backgroundAlpha: 0,
-    antialias: true,
-    autoDensity: true,
-    resolution: window.devicePixelRatio,
-  });
+// プレイ画面の描画全体。Application は持たず、渡された大きさに合わせて描くだけ。
+export async function createStageRenderer(): Promise<StageRenderer> {
   // 奥から順に重ねる。
   const parts = await Promise.all([createBackground(), createField(LANES)]);
-  app.stage.addChild(...parts.map((part) => part.view));
-
-  const draw = () => {
-    const layout = computeLayout(app.screen.width, app.screen.height, LANES.length);
-    for (const part of parts) part.draw(layout);
-  };
-  draw();
-  app.renderer.on("resize", draw);
+  const view = new Container();
+  view.addChild(...parts.map((part) => part.view));
 
   return {
-    mount: (target) => target.appendChild(app.canvas),
-    destroy: () => app.destroy(true, { children: true }),
+    view,
+    resize(width, height) {
+      const layout = computeLayout(width, height, LANES.length);
+      for (const part of parts) part.draw(layout);
+    },
   };
 }

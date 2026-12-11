@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import type { StageRenderer } from "#/renderer";
+import type { Controller } from "#/controller/controller";
 
 export const Route = createFileRoute("/play")({ component: Play });
 
@@ -12,24 +12,24 @@ function Play() {
     if (!host) return;
 
     let disposed = false;
-    let renderer: StageRenderer | undefined;
+    let controller: Controller | undefined;
 
     void (async () => {
-      // 描画は pixi.js に依存するブラウザ専用のモジュールなので、SSR で読まれないようにここで読み込む。
-      const { createStageRenderer } = await import("#/renderer");
-      const created = await createStageRenderer(host);
+      // pixi.js に依存するブラウザ専用のモジュールなので、SSR で読まれないようにここで読み込む。
+      const { createController } = await import("#/controller/controller");
+      const created = await createController(host);
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
         created.destroy();
         return;
       }
-      renderer = created;
+      controller = created;
       created.mount(host);
     })();
 
     return () => {
       disposed = true;
-      renderer?.destroy();
+      controller?.destroy();
     };
   }, []);
 
