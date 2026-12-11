@@ -84,17 +84,8 @@ export const LANE = {
 // ノーツ
 // ============================================================
 
-/** 叩いた時刻がノーツの時刻からこのミリ秒以内 (前後とも) なら Perfect。GOOD_WINDOW_MS より小さくする。 */
-export const PERFECT_WINDOW_MS = 50;
-
-/** Perfect には届かなくても、このミリ秒以内 (前後とも) なら Good。 */
-export const GOOD_WINDOW_MS = 120;
-
-/**
- * Good にも届かなくても、このミリ秒以内 (前後とも) に叩くと、そのノーツを Miss で取ってしまう。
- * 叩かれないままこれを過ぎたノーツも Miss。GOOD_WINDOW_MS より大きくする。
- */
-export const MISS_WINDOW_MS = 200;
+/** 判定ごとの幅。叩いた時刻とノーツの時刻のずれが、前後ともこのミリ秒以内ならその判定になる。 */
+export const JUDGE_WINDOW_MS = { perfect: 50, good: 120, miss: 200 } as const;
 
 /** レーンを落ちてくるノーツ。 */
 export const NOTE = { radius: 45 } as const;
