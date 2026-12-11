@@ -1,11 +1,11 @@
 import { Container, Graphics } from "pixi.js";
 import { COLORS, LANE, OUTLINE_WIDTH, PART } from "#/config";
-import type { LoopedHits } from "#/score/loop";
+import type { Timeline } from "#/timeline/timeline";
 import { createNotes } from "./notes";
 
 // 上から落ちてくる式の縦レーン。帯と、その下端のレセプターと、落ちてくるノーツ。
 // 左上を原点に、パート 1 つぶんの幅で描く。
-export function createLane(color: number, hits: LoopedHits) {
+export function createLane(color: number, hits: Timeline<unknown>) {
   const centerX = PART.width / 2;
   const height = LANE.bottom - LANE.top;
 

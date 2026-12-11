@@ -1,10 +1,13 @@
 import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN, type CharacterId } from "#/config";
-import type { LoopedHits } from "#/score/loop";
+import type { Timeline } from "#/timeline/timeline";
 import { createPart } from "./part";
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-export async function createParts(renderer: Renderer, score: Record<CharacterId, LoopedHits>) {
+export async function createParts(
+  renderer: Renderer,
+  score: Record<CharacterId, Timeline<CharacterId>>,
+) {
   const parts = await Promise.all(PARTS.map((part) => createPart(part, score[part.character])));
   const view = new Container({ children: parts.map((part) => part.view) });
 

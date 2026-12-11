@@ -3,8 +3,8 @@ import { createClock } from "#/clock/clock";
 import { APPROACH_MS, COLORS, type CharacterId } from "#/config";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
-import { demoScore, demoScoreDuration } from "#/score/demo";
-import { createLoopedHits, type LoopedHits } from "#/score/loop";
+import { demoScore } from "#/score/demo";
+import { Timeline } from "#/timeline/timeline";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -43,18 +43,18 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   };
 }
 
-// 仮譜面 (秒) を、ミリ秒でループする叩く時刻にする。
-function createDemoHits(): Record<CharacterId, LoopedHits> {
-  const toHits = (id: CharacterId) =>
-    createLoopedHits(
-      demoScore[id].map((entry) => entry.time * 1000),
-      demoScoreDuration * 1000,
-    );
+// 仮譜面 (秒) を、ミリ秒の Timeline にする。1 周流したら終わり。
+function createDemoHits(): Record<CharacterId, Timeline<CharacterId>> {
+  const toTimeline = (id: CharacterId) => {
+    const timeline = new Timeline<CharacterId>();
+    timeline.add(demoScore[id].map((entry) => ({ ...entry, time: entry.time * 1000 })));
+    return timeline;
+  };
 
   return {
-    taiko: toHits("taiko"),
-    handbell: toHits("handbell"),
-    castanets: toHits("castanets"),
-    triangle: toHits("triangle"),
+    taiko: toTimeline("taiko"),
+    handbell: toTimeline("handbell"),
+    castanets: toTimeline("castanets"),
+    triangle: toTimeline("triangle"),
   };
 }

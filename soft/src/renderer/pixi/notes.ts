@@ -1,13 +1,14 @@
 import { Container, Graphics, GraphicsContext } from "pixi.js";
 import { APPROACH_MS, COLORS, LANE, NOTE, NOTE_SPEED, OUTLINE_WIDTH, PART } from "#/config";
-import type { LoopedHits } from "#/score/loop";
+import type { Timeline } from "#/timeline/timeline";
 
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
 //
 // いつ現れるかは時間で決まる (叩く時刻の APPROACH_MS 前)。どこにいるかは、叩く時刻までの残り時間に
 // NOTE_SPEED をかけて、レセプターからの距離にする。いつ消えるかは位置で決まる
 // (レセプターを過ぎると薄くなり始め、NOTE.fadeOutPx だけ進んだところで消える)。
-export function createNotes(color: number, hits: LoopedHits) {
+// hits は叩く時刻の一覧。time は曲の頭を 0 としたミリ秒。
+export function createNotes(color: number, hits: Timeline<unknown>) {
   const view = new Container();
   const centerX = PART.width / 2;
   // 形はどのノーツも同じなので、1 つを使い回す。
@@ -31,9 +32,9 @@ export function createNotes(color: number, hits: LoopedHits) {
 
   /** now は曲の頭を 0 とした現在の時刻 (ミリ秒)。 */
   const update = (now: number) => {
-    const times = hits.between(now - pastMs, now + APPROACH_MS);
+    const visible = hits.between(now - pastMs, now + APPROACH_MS);
 
-    for (const [index, time] of times.entries()) {
+    for (const [index, { time }] of visible.entries()) {
       const remainingMs = time - now;
       const note = noteAt(index);
       note.visible = true;
@@ -43,7 +44,7 @@ export function createNotes(color: number, hits: LoopedHits) {
       note.position.set(centerX, y);
       note.alpha = Math.max(0, Math.min(1, fadeIn, fadeOut));
     }
-    for (const note of pool.slice(times.length)) {
+    for (const note of pool.slice(visible.length)) {
       note.visible = false;
     }
   };

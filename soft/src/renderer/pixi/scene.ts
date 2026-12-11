@@ -1,11 +1,14 @@
 import { Container, type Renderer } from "pixi.js";
 import type { CharacterId } from "#/config";
-import type { LoopedHits } from "#/score/loop";
+import type { Timeline } from "#/timeline/timeline";
 import { createBackground } from "./background";
 import { createParts } from "./parts";
 
 // プレイ画面の描画全体。層を奥から順に重ねるだけ。画面への合わせ方は、それぞれの層が自分で持つ。
-export async function createScene(renderer: Renderer, score: Record<CharacterId, LoopedHits>) {
+export async function createScene(
+  renderer: Renderer,
+  score: Record<CharacterId, Timeline<CharacterId>>,
+) {
   const [background, parts] = await Promise.all([
     createBackground(renderer),
     createParts(renderer, score),
