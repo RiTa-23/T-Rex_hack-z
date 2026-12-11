@@ -8,7 +8,7 @@ type Hoppable = {
 };
 
 // 叩かれたパートのキャラを跳ねさせる。返す関数を、毎フレームいまの時刻 (ミリ秒) で呼ぶ。
-export function createHop(hits: Timeline<CharacterId>, scene: Hoppable) {
+export function createHopOnHit(hits: Timeline<CharacterId>, scene: Hoppable) {
   const readHits = createReader(hits);
 
   return (now: number) => {
