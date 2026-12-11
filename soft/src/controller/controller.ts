@@ -2,7 +2,7 @@ import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
 import { createInput } from "#/input/input";
-import { createScene } from "#/renderer/scene";
+import { createScene } from "#/renderer/pixi/scene";
 
 export type Controller = {
   /** canvas を画面に出す。 */
