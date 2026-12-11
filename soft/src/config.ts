@@ -15,14 +15,15 @@ export const COLORS = {
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
 
-export type PartConfig = { character: CharacterId; color: number };
+/** key はキーボードで叩くときのキー。文字ではなくキーの位置 (KeyboardEvent.code) で書く。 */
+export type PartConfig = { character: CharacterId; color: number; key: string };
 
 /** 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。 */
 export const PARTS: readonly PartConfig[] = [
-  { character: "taiko", color: 0xf2a39b },
-  { character: "handbell", color: 0xf5d07a },
-  { character: "castanets", color: 0xa9d6a0 },
-  { character: "triangle", color: 0x9cc7e6 },
+  { character: "taiko", color: 0xf2a39b, key: "KeyA" },
+  { character: "handbell", color: 0xf5d07a, key: "KeyS" },
+  { character: "castanets", color: 0xa9d6a0, key: "KeyD" },
+  { character: "triangle", color: 0x9cc7e6, key: "KeyF" },
 ];
 
 /** パート 1 つの幅 (= レーンの幅) と、隣のパートとのすき間。全体は画面の中央に寄せる。 */
@@ -49,6 +50,18 @@ export const CHARACTER = {
   bottom: 1004,
   /** 足元の影。y は楕円の中心の高さ。 */
   shadow: { y: 1002, radiusX: 72, radiusY: 12, alpha: 0.12 },
+} as const;
+
+/** 叩かれたときのキャラの跳ね。 */
+export const HOP = {
+  /** てっぺんの高さ。 */
+  height: 70,
+  /** 跳ねてから着地するまでのミリ秒。 */
+  duration: 260,
+  /** てっぺんで縦に伸びる割合。 */
+  stretch: 0.1,
+  /** てっぺんで影が小さくなる割合。 */
+  shadowShrink: 0.3,
 } as const;
 
 /**
