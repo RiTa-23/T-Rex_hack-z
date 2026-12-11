@@ -24,14 +24,20 @@ export async function createScene(): Promise<Scene> {
     part.x = left + pitch * index;
   });
 
-  // 設計上の画面 (FullHD) の座標で組む。奥から順に重ねる。
-  const view = new Container({ children: [background, ...parts] });
+  // 設計上の画面 (FullHD) の座標で組んだ世界。背景はその奥に、画面いっぱいで置く。
+  const world = new Container({ children: parts });
+  const view = new Container({ children: [background.view, world] });
 
   // 縦がぴったり収まるように拡大縮小し、横は中央に置く。
-  const resize = (width: number, height: number) => {
+  const fitWorld = (width: number, height: number) => {
     const scale = height / SCREEN.height;
-    view.scale.set(scale);
-    view.x = (width - SCREEN.width * scale) / 2;
+    world.scale.set(scale);
+    world.x = (width - SCREEN.width * scale) / 2;
+  };
+
+  const resize = (width: number, height: number) => {
+    background.cover(width, height);
+    fitWorld(width, height);
   };
 
   return { view, resize };
