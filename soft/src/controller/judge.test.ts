@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { GOOD_WINDOW_MS, type PartId } from "#/config";
 import { judge } from "#/controller/judge";
-import type { Judgment } from "#/play-store";
+import type { Judgment } from "#/judgment";
 import { Timeline, toTimeline, type ITimelineEntry } from "#/timeline/timeline";
 
 const setup = (...entries: ITimelineEntry<PartId>[]) => {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PartId } from "#/config";
-import { createPlayStore, type Judgment } from "#/play-store";
+import type { Judgment } from "#/judgment";
+import { createPlayStore } from "#/play-store";
 import { Timeline } from "#/timeline/timeline";
 
 const setup = () => {

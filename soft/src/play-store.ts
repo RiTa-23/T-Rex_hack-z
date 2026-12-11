@@ -1,11 +1,6 @@
 import type { PartId } from "#/config";
+import type { Judgment } from "#/judgment";
 import type { IReadonlyTimeline, Timeline } from "#/timeline/timeline";
-
-/** 判定の良し悪し。いまは Good だけ。 */
-export type Grade = "good";
-
-/** 取れたノーツ 1 つぶんの判定。 */
-export type Judgment = { part: PartId; grade: Grade };
 
 export type PlayState = {
   /** いまの時刻。Clock の経過ミリ秒で、下の time はどれもこれと同じ軸。 */
