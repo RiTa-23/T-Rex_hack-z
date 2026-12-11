@@ -7,10 +7,6 @@ export type HitListener = (part: PartId) => void;
 export type Input = {
   /** これまでに叩かれたパートの記録。time は Clock の経過ミリ秒。 */
   timeline: Timeline<PartId>;
-  /**
-   * 叩かれた瞬間に呼ぶ関数を決める。聞けるのは 1 つだけ。
-   * 音のように次の描画を待てないもののための口で、待てるものは timeline を読む。
-   */
   onHit: (listener: HitListener) => void;
   stop: () => void;
 };
