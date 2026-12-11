@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="カスタネットのキャラクター">
+  <g fill="none" stroke="#3b2a2a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 腕 -->
+    <path d="M74 166 Q50 176 44 198" />
+    <path d="M178 170 Q204 172 208 148" />
+    <!-- 足 -->
+    <path d="M102 182 V214" />
+    <path d="M146 184 V214" />
+    <ellipse cx="97" cy="217" rx="14" ry="8" fill="#3b2a2a" />
+    <ellipse cx="151" cy="217" rx="14" ry="8" fill="#3b2a2a" />
+    <!-- 手 -->
+    <circle cx="44" cy="200" r="10" fill="#fff" />
+    <circle cx="208" cy="146" r="10" fill="#fff" />
+    <!-- 口の中 -->
+    <path d="M60 128 L176 90 Q168 128 178 162 Z" fill="#7a2323" />
+    <!-- 下の板 (赤) -->
+    <ellipse cx="122" cy="156" rx="76" ry="30" transform="rotate(6 52 128)" fill="#e04a3f" />
+    <!-- 上の板 (青) -->
+    <g transform="rotate(-10 52 128)">
+      <ellipse cx="122" cy="100" rx="76" ry="36" fill="#3f7fd6" />
+      <!-- ゴムの結び目 -->
+      <circle cx="84" cy="72" r="6" fill="#ffd95a" stroke-width="4" />
+      <circle cx="98" cy="68" r="6" fill="#ffd95a" stroke-width="4" />
+      <!-- 顔 -->
+      <g stroke="none">
+        <ellipse cx="112" cy="112" rx="10" ry="6" fill="#ffb0b0" opacity=".8" />
+        <ellipse cx="178" cy="108" rx="9" ry="6" fill="#ffb0b0" opacity=".8" />
+        <ellipse cx="130" cy="94" rx="8" ry="10" fill="#fff" />
+        <ellipse cx="164" cy="94" rx="8" ry="10" fill="#fff" />
+        <ellipse cx="132" cy="96" rx="5" ry="7" fill="#3b2a2a" />
+        <ellipse cx="166" cy="96" rx="5" ry="7" fill="#3b2a2a" />
+      </g>
+    </g>
+  </g>
+</svg>

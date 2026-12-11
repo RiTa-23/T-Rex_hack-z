@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="トライアングルのキャラクター">
+  <g fill="none" stroke="#3b2a2a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- つりひも -->
+    <path d="M120 54 Q104 32 120 14 Q136 32 120 54" stroke="#e04a3f" stroke-width="5" />
+    <!-- 腕 -->
+    <path d="M70 152 Q46 152 40 128" />
+    <path d="M170 152 Q194 154 200 132" />
+    <!-- 足 -->
+    <path d="M96 196 V220" />
+    <path d="M140 196 V220" />
+    <ellipse cx="91" cy="223" rx="14" ry="8" fill="#3b2a2a" />
+    <ellipse cx="145" cy="223" rx="14" ry="8" fill="#3b2a2a" />
+    <!-- ビーター -->
+    <path d="M188 152 L216 96" stroke-width="12" />
+    <path d="M188 152 L216 96" stroke="#cfd8e3" stroke-width="6" />
+    <!-- 手 -->
+    <circle cx="40" cy="126" r="10" fill="#fff" />
+    <circle cx="200" cy="130" r="10" fill="#fff" />
+    <!-- 内側 -->
+    <path d="M120 78 L64 182 H176 Z" fill="#e3f3ff" stroke="none" opacity=".6" />
+    <!-- 本体 (右下の角が開いている) -->
+    <path d="M166 190 H48 L120 58 L186 176" stroke-width="24" />
+    <path d="M166 190 H48 L120 58 L186 176" stroke="#cfd8e3" stroke-width="13" />
+    <path d="M112 80 L62 172" stroke="#fff" stroke-width="4" opacity=".8" />
+  </g>
+  <!-- 顔 -->
+  <ellipse cx="94" cy="160" rx="9" ry="5.500" fill="#ff9d9d" opacity=".75" />
+  <ellipse cx="146" cy="160" rx="9" ry="5.500" fill="#ff9d9d" opacity=".75" />
+  <ellipse cx="104" cy="144" rx="7" ry="9" fill="#3b2a2a" />
+  <circle cx="106.5" cy="140.500" r="2.800" fill="#fff" />
+  <path d="M129 146 Q136 138 143 146" fill="none" stroke="#3b2a2a" stroke-width="5" stroke-linecap="round" />
+  <path d="M112 160 Q120 169 128 160" fill="none" stroke="#3b2a2a" stroke-width="5" stroke-linecap="round" />
+</svg>

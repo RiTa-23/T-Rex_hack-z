@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 240 240" role="img" aria-label="ハンドベル (リング型の鈴) のキャラクター">
+  <defs>
+    <!-- 鈴 1 個。左 (-x) が外側 -->
+    <g id="suzu" stroke="#3b2a2a" stroke-linecap="round">
+      <circle r="16" fill="#d9dee5" stroke-width="5" />
+      <path d="M2 -15 Q-3 0 2 15" fill="none" stroke-width="3" />
+      <path d="M-15 0 H-7" fill="none" stroke-width="3" />
+      <circle cx="-6" cy="0" r="2.500" fill="#3b2a2a" stroke="none" />
+      <path d="M6 -9 Q9 -5 9 0" fill="none" stroke="#fff" stroke-width="3" />
+    </g>
+  </defs>
+  <g fill="none" stroke="#3b2a2a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 腕 -->
+    <path d="M70 138 Q48 132 36 144" />
+    <path d="M184 134 Q204 134 210 112" />
+    <!-- 足 -->
+    <path d="M128 192 V218" />
+    <path d="M164 188 V218" />
+    <ellipse cx="123" cy="221" rx="14" ry="8" fill="#3b2a2a" />
+    <ellipse cx="169" cy="221" rx="14" ry="8" fill="#3b2a2a" />
+    <!-- 手 -->
+    <circle cx="34" cy="146" r="10" fill="#fff" />
+    <circle cx="210" cy="110" r="10" fill="#fff" />
+    <!-- 内側 -->
+    <path d="M150 50 C100 44 70 80 70 120 C70 162 104 192 150 186 C176 182 184 160 180 120 C184 78 176 54 150 50 Z" fill="#eafaf8" stroke="none" />
+    <!-- 白い持ち手のリング -->
+    <path d="M150 50 C100 44 70 80 70 120 C70 162 104 192 150 186 C176 182 184 160 180 120 C184 78 176 54 150 50 Z" stroke-width="28" />
+    <path d="M150 50 C100 44 70 80 70 120 C70 162 104 192 150 186 C176 182 184 160 180 120 C184 78 176 54 150 50 Z" stroke="#fff" stroke-width="17" />
+    <!-- 鈴を留める水色のバンド -->
+    <path d="M132 50 C94 54 70 84 70 120 C70 158 96 186 134 188" stroke="#4fc4bd" stroke-width="17" stroke-linecap="butt" />
+    <!-- 握るところのくぼみ -->
+    <path d="M181 104 V136" stroke="#d5dbe2" stroke-width="5" />
+  </g>
+  <!-- 鈴 -->
+  <use xlink:href="#suzu" href="#suzu" transform="translate(104 54) rotate(70)" />
+  <use xlink:href="#suzu" href="#suzu" transform="translate(70 80) rotate(35)" />
+  <use xlink:href="#suzu" href="#suzu" transform="translate(57 118)" />
+  <use xlink:href="#suzu" href="#suzu" transform="translate(70 157) rotate(-35)" />
+  <use xlink:href="#suzu" href="#suzu" transform="translate(104 183) rotate(-70)" />
+  <!-- 顔 -->
+  <ellipse cx="106" cy="134" rx="10" ry="6" fill="#ff9d9d" opacity=".75" />
+  <ellipse cx="156" cy="134" rx="10" ry="6" fill="#ff9d9d" opacity=".75" />
+  <ellipse cx="116" cy="114" rx="7" ry="9" fill="#3b2a2a" />
+  <ellipse cx="146" cy="114" rx="7" ry="9" fill="#3b2a2a" />
+  <circle cx="118.500" cy="110.500" r="2.800" fill="#fff" />
+  <circle cx="148.500" cy="110.500" r="2.800" fill="#fff" />
+  <path d="M122 132 Q131 143 140 132" fill="none" stroke="#3b2a2a" stroke-width="5" stroke-linecap="round" />
+</svg>
