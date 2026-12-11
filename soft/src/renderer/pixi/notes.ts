@@ -5,10 +5,10 @@ import type { ReadonlyPlayState } from "#/play-store";
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
 // 描かれるたびに state を読んで、自分のパートの譜面のうち今見えるぶんを並べ直す。
 export function createNotes(part: Part, state: ReadonlyPlayState) {
-  const view = new Container();
-  const takeNotes = createNotePool(view, createNoteShape(part.color));
+  const container = new Container();
+  const takeNotes = createNotePool(container, createNoteShape(part.color));
 
-  view.onRender = () => {
+  container.onRender = () => {
     const times = noteTimesInView(state, part);
     for (const [index, note] of takeNotes(times.length).entries()) {
       const remainingMs = times[index] - state.now;
@@ -17,19 +17,19 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
     }
   };
 
-  return view;
+  return container;
 }
 
 // 毎フレーム作り直さないよう、一度作ったノーツを取っておいて使い回す。
 // 返す関数は、count 個のノーツを見える状態で返し、残りは隠す。
-function createNotePool(view: Container, shape: GraphicsContext) {
+function createNotePool(parent: Container, shape: GraphicsContext) {
   const pool: Graphics[] = [];
-  view.on("destroyed", () => shape.destroy());
+  parent.on("destroyed", () => shape.destroy());
 
   const createNote = () => {
     const note = new Graphics(shape);
     note.x = PART.width / 2;
-    return view.addChild(note);
+    return parent.addChild(note);
   };
 
   return (count: number) => {
