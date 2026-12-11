@@ -2,6 +2,24 @@ import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 import { CHARACTER, COLORS, HOP, PART, TEXTURES, type Part, type PartId } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store";
 
+// パート 1 つぶんの幅の中央。
+const CENTER_X = PART.width / 2;
+
+function createShadow() {
+  const { y, radiusX, radiusY, alpha } = CHARACTER.shadow;
+  const shadow = new Graphics().ellipse(0, 0, radiusX, radiusY).fill({ color: COLORS.ink, alpha });
+  shadow.position.set(CENTER_X, y);
+  return shadow;
+}
+
+function createSprite(texture: Texture) {
+  const sprite = new Sprite(texture);
+  sprite.anchor.set(0.5, 1);
+  sprite.position.set(CENTER_X, CHARACTER.bottom);
+  sprite.setSize(CHARACTER.size);
+  return sprite;
+}
+
 // 跳ねがどこまで進んだか。叩かれた瞬間が 0、着地が 1。跳ねていなければ 1。
 // 最後に叩かれてからの経過だけで決まる。跳ねている途中で叩かれたら、そこから跳ね直す。
 function hopRatio({ now, hits }: ReadonlyPlayState, part: PartId): number {
@@ -33,27 +51,8 @@ export async function createCharacter(part: Part, state: ReadonlyPlayState) {
     src: part.image,
     data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
   });
-  const centerX = PART.width / 2;
-
-  const createShadow = () => {
-    const { y, radiusX, radiusY, alpha } = CHARACTER.shadow;
-    const shadow = new Graphics()
-      .ellipse(0, 0, radiusX, radiusY)
-      .fill({ color: COLORS.ink, alpha });
-    shadow.position.set(centerX, y);
-    return shadow;
-  };
-
-  const createSprite = () => {
-    const sprite = new Sprite(texture);
-    sprite.anchor.set(0.5, 1);
-    sprite.position.set(centerX, CHARACTER.bottom);
-    sprite.setSize(CHARACTER.size);
-    return sprite;
-  };
-
   const shadow = createShadow();
-  const sprite = createSprite();
+  const sprite = createSprite(texture);
 
   const view = new Container({ children: [shadow, sprite] });
   view.onRender = () => applyHop(sprite, shadow, hopRatio(state, part.id));
