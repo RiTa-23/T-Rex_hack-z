@@ -20,16 +20,15 @@ const LANES: readonly Lane[] = [
 
 // プレイ画面の描画全体。Application は持たず、渡された大きさに合わせて描くだけ。
 export async function createScene(): Promise<Scene> {
-  // 奥から順に重ねる。
-  const parts = await Promise.all([createBackground(), createField(LANES)]);
-  const view = new Container();
-  view.addChild(...parts.map((part) => part.view));
+  const [background, field] = await Promise.all([createBackground(), createField(LANES)]);
 
   return {
-    view,
+    // 奥から順に重ねる。
+    view: new Container({ children: [background.view, field.view] }),
     resize(width, height) {
       const layout = computeLayout(width, height, LANES.length);
-      for (const part of parts) part.draw(layout);
+      background.draw(layout);
+      field.draw(layout);
     },
   };
 }
