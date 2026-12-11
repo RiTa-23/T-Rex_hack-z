@@ -6,7 +6,6 @@ import type { ScenePart } from "./layout";
 const WIDTH = 1600;
 const HEIGHT = 900;
 
-// 背景の絵。絵を差し替えるときは SVG だけ直せば済む。
 export async function createBackground(): Promise<ScenePart> {
   const texture = await Assets.load<Texture>({
     src: meadow,
