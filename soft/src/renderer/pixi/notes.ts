@@ -9,11 +9,12 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
   const takeNotes = createNotePool(view, createNoteShape(part.color));
 
   view.onRender = () => {
-    const times = noteTimesOnLane(state, part);
-    for (const [index, note] of takeNotes(times.length).entries()) {
-      const remainingMs = times[index] - state.now;
-      note.y = noteY(remainingMs);
-      note.alpha = noteAlpha(remainingMs);
+    const notes = notesOnLane(state, part);
+    const graphics = takeNotes(notes.length);
+    for (const [index, note] of notes.entries()) {
+      const remainingMs = note.time - state.now;
+      graphics[index].y = noteY(remainingMs);
+      graphics[index].alpha = noteAlpha(remainingMs);
     }
   };
 
@@ -50,13 +51,12 @@ function createNoteShape(color: number) {
     .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
 }
 
-// このパートの譜面のうち、いまレーンに出ているノーツの叩く時刻。
+// このパートの譜面のうち、いまレーンに出ているノーツ。
 // 叩く時刻の APPROACH_MS 前に現れ、過ぎてから NOTE.fadeOutMs で消える。
-function noteTimesOnLane({ now, score }: ReadonlyPlayState, part: Part): number[] {
+function notesOnLane({ now, score }: ReadonlyPlayState, part: Part) {
   return score
     .between(now - NOTE.fadeOutMs, now + APPROACH_MS)
-    .filter((note) => note.value === part.id)
-    .map((note) => note.time);
+    .filter((note) => note.value === part.id);
 }
 
 // 落ちる速さ (px/ms)。レーンの上端からレセプターまでを、ちょうど APPROACH_MS で進む。
