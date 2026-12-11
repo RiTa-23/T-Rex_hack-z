@@ -35,7 +35,7 @@ export async function createCharacter(config: PartConfig, state: PlayState) {
 
   const view = new Container({ children: [shadow, sprite] });
   view.onRender = () => {
-    const height = hopHeight(state.now - state.lastHitAt[config.character]);
+    const height = hopHeight(state.hits, config.character, state.now);
     sprite.y = CHARACTER.bottom - HOP.height * height;
     // 浮いているあいだ、縦に伸びて横に細くなる。
     sprite.scale.set(
