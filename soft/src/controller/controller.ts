@@ -1,5 +1,5 @@
 import { Application } from "pixi.js";
-import { createStageRenderer } from "#/renderer";
+import { createRenderer } from "#/renderer";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -19,7 +19,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
-  const renderer = await createStageRenderer();
+  const renderer = await createRenderer();
   app.stage.addChild(renderer.view);
 
   const resize = () => renderer.resize(app.screen.width, app.screen.height);
