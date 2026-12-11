@@ -2,17 +2,15 @@ import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 import { CHARACTER, COLORS, HOP, PART, TEXTURES, type Part, type PartId } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store";
 
-// キャラがどれだけ浮いているか。0 が地面、1 がてっぺん。
+// 跳ねの進み具合。叩かれた瞬間が 0、着地が 1。跳ねていなければ 1。
 // 最後に叩かれてからの経過だけで決まる。跳ねている途中で叩かれたら、そこから跳ね直す。
-function hopHeight({ now, hits }: ReadonlyPlayState, part: PartId): number {
+function hopProgress({ now, hits }: ReadonlyPlayState, part: PartId): number {
   const lastHit = hits
     .between(now - HOP.duration, now)
     .filter((hit) => hit.value === part)
     .at(-1);
-  if (!lastHit) return 0;
 
-  const progress = (now - lastHit.time) / HOP.duration;
-  return 4 * progress * (1 - progress);
+  return lastHit ? (now - lastHit.time) / HOP.duration : 1;
 }
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
@@ -47,7 +45,9 @@ export async function createCharacter(part: Part, state: ReadonlyPlayState) {
 
   const view = new Container({ children: [shadow, sprite] });
   view.onRender = () => {
-    const height = hopHeight(state, part.id);
+    const progress = hopProgress(state, part.id);
+    // 0 が地面、1 がてっぺんの放物線。
+    const height = 4 * progress * (1 - progress);
     sprite.y = CHARACTER.bottom - HOP.height * height;
     // 浮いているあいだ、縦に伸びて横に細くなる。
     sprite.scale.set(
