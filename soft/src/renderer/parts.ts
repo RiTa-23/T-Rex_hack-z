@@ -1,10 +1,9 @@
 import { Container } from "pixi.js";
 import { PART, PARTS, SCREEN } from "#/config";
-import type { Layer } from "./scene";
 import { createPart } from "./part";
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-export async function createParts(): Promise<Layer> {
+export async function createParts() {
   const parts = await Promise.all(PARTS.map(createPart));
   const view = new Container({ children: parts });
 
