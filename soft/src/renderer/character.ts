@@ -10,10 +10,10 @@ export async function createCharacter(id: CharacterId): Promise<Container> {
   });
   const centerX = PART.width / 2;
 
-  const createShadow = () =>
-    new Graphics()
-      .ellipse(centerX, CHARACTER.bottom - 2, CHARACTER.size * 0.36, CHARACTER.size * 0.06)
-      .fill({ color: COLORS.ink, alpha: 0.12 });
+  const createShadow = () => {
+    const { y, radiusX, radiusY, alpha } = CHARACTER.shadow;
+    return new Graphics().ellipse(centerX, y, radiusX, radiusY).fill({ color: COLORS.ink, alpha });
+  };
 
   const createSprite = () => {
     const sprite = new Sprite(texture);

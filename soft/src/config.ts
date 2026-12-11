@@ -12,6 +12,9 @@ export const COLORS = {
   ink: 0x3b2a2a,
 } as const;
 
+/** こげ茶の輪郭線の太さ。 */
+export const OUTLINE_WIDTH = 4;
+
 export type PartConfig = { character: CharacterId; color: number };
 
 /** 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。 */
@@ -29,12 +32,24 @@ export const PART = { width: 200, gap: 90 } as const;
 export const LANE = {
   top: 76,
   bottom: 760,
-  receptorY: 660,
-  receptorRadius: 72,
+  /** 帯の塗りの濃さ。 */
+  alpha: 0.45,
+  receptor: {
+    y: 660,
+    radius: 72,
+    /** 内側の色の輪。 */
+    ringRadius: 45,
+    ringWidth: 6,
+  },
 } as const;
 
 /** レーンの真下に立つキャラ。bottom は足元の高さ。 */
-export const CHARACTER = { size: 200, bottom: 1004 } as const;
+export const CHARACTER = {
+  size: 200,
+  bottom: 1004,
+  /** 足元の影。y は楕円の中心の高さ。 */
+  shadow: { y: 1002, radiusX: 72, radiusY: 12, alpha: 0.12 },
+} as const;
 
 /**
  * SVG をテクスチャにするときの大きさ。
