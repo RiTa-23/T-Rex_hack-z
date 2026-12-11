@@ -1,6 +1,7 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
+import { createHop } from "#/controller/hop";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
@@ -36,18 +37,13 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const input = createInput(clock);
 
   // 音は描画のフレームに合わせない。合わせると、叩いてから鳴るまでが最大 1 フレームばらつく。
-  const readHitsForSound = createReader(input.timeline);
+  const readHits = createReader(input.timeline);
   const soundTimer = setInterval(() => {
-    for (const hit of readHitsForSound(clock.elapsed())) sound.play(hit.value);
+    for (const hit of readHits(clock.elapsed())) sound.play(hit.value);
   }, SOUND_INTERVAL);
 
-  // 毎フレーム、新しく叩かれたパートのキャラを跳ねさせる。
-  const readHits = createReader(input.timeline);
-  app.ticker.add(() => {
-    const now = clock.elapsed();
-    for (const hit of readHits(now)) scene.hop(hit.value, hit.time);
-    scene.update(now);
-  });
+  const updateHop = createHop(input.timeline, scene);
+  app.ticker.add(() => updateHop(clock.elapsed()));
 
   return {
     mount: (target) => target.appendChild(app.canvas),
