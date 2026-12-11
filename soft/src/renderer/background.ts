@@ -1,7 +1,7 @@
 import { Assets, Sprite, type Texture } from "pixi.js";
 import { TEXTURES } from "#/config";
 import meadow from "#/assets/backgrounds/meadow.svg";
-import type { Layer } from "./layer";
+import type { Layer } from "./scene";
 
 const { width: WIDTH, height: HEIGHT } = TEXTURES.background;
 

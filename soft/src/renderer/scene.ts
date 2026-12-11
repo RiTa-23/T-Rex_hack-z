@@ -1,7 +1,12 @@
 import { Container } from "pixi.js";
 import { createBackground } from "./background";
-import type { Layer } from "./layer";
 import { createParts } from "./parts";
+
+/** 画面に重ねる層。画面の大きさへの合わせ方は、それぞれの層が自分で決める。 */
+export type Layer = {
+  view: Container;
+  resize: (width: number, height: number) => void;
+};
 
 export type Scene = Layer;
 
