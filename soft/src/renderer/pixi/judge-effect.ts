@@ -37,12 +37,9 @@ export function createJudgeEffect(part: Part, state: ReadonlyPlayState) {
 
 // このパートの判定のうち、いま演出の途中のもの。
 function judgesOnScreen({ now, judges }: ReadonlyPlayState, part: Part) {
-  return (
-    judges
-      // between は終わりを含まないので、今ちょうど出た判定も入るように少し先まで取る。
-      .between(now - JUDGE_EFFECT.durationMs, now + 1)
-      .filter((judge) => judge.value.part === part.id)
-  );
+  return judges
+    .between(now - JUDGE_EFFECT.durationMs, now)
+    .filter((judge) => judge.value.part === part.id);
 }
 
 type Shapes = { ring: GraphicsContext; dot: GraphicsContext; destroy: () => void };
