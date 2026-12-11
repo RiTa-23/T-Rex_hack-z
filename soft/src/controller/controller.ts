@@ -7,7 +7,7 @@ import { createScene } from "#/renderer/pixi/scene";
 export type Controller = {
   /** canvas を画面に出す。 */
   mount: (host: HTMLElement) => void;
-  destroy: () => void;
+  unmount: () => void;
 };
 
 // プレイ画面の制御。Application (canvas・ループ) はここが持ち、Scene には描くものだけを任せる。
@@ -30,8 +30,8 @@ export async function createController(host: HTMLElement): Promise<Controller> {
 
   return {
     mount: (target) => target.appendChild(app.canvas),
-    destroy: () => {
-      input.destroy();
+    unmount: () => {
+      input.stop();
       app.destroy(true, { children: true });
     },
   };

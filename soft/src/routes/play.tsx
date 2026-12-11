@@ -20,7 +20,7 @@ function Play() {
       const created = await createController(host);
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
-        created.destroy();
+        created.unmount();
         return;
       }
       controller = created;
@@ -29,7 +29,7 @@ function Play() {
 
     return () => {
       disposed = true;
-      controller?.destroy();
+      controller?.unmount();
     };
   }, []);
 
