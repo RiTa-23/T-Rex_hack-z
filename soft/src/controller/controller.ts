@@ -1,9 +1,9 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
+import { createHop } from "#/controller/hop";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
-import { createReader } from "#/timeline/reader";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -30,13 +30,8 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  // 毎フレーム、新しく叩かれたパートのキャラを跳ねさせる。
-  const readHits = createReader(input.timeline);
-  app.ticker.add(() => {
-    const now = clock.elapsed();
-    for (const hit of readHits(now)) scene.hop(hit.value, hit.time);
-    scene.update(now);
-  });
+  const updateHop = createHop(input.timeline, scene);
+  app.ticker.add(() => updateHop(clock.elapsed()));
 
   return {
     mount: (target) => target.appendChild(app.canvas),
