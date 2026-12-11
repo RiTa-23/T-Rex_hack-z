@@ -1,6 +1,6 @@
 import { Container, Graphics, Text, type Renderer } from "pixi.js";
 import { COLORS, OUTLINE_WIDTH, SCREEN, START_PROMPT } from "#/config";
-import type { ReadonlyPlayState } from "#/play-store";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { fitToScreen } from "./fit";
 
 // 曲が始まる前に出す「ANY SOUND TO START」の札。誰かが音を出したら消える。
@@ -13,7 +13,6 @@ export function createStartPrompt(renderer: Renderer, state: ReadonlyPlayState) 
   const view = new Container({ children: [sign] });
   view.onRender = () => {
     sign.visible = state.hits.entries.length === 0;
-    sign.alpha = blinkAlpha(state.now);
   };
 
   fitToScreen(view, renderer);
@@ -45,10 +44,4 @@ function createPlate(label: Text) {
     .roundRect(-width / 2, -height / 2, width, height, height / 2)
     .fill({ color: COLORS.paper })
     .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
-}
-
-// 待っていることが伝わるよう、ゆっくり明滅させる。
-function blinkAlpha(now: number) {
-  const wave = (1 + Math.cos((now / START_PROMPT.blinkMs) * Math.PI * 2)) / 2;
-  return START_PROMPT.minAlpha + (1 - START_PROMPT.minAlpha) * wave;
 }

@@ -7,7 +7,9 @@ import { createInput } from "#/input/input";
 const setup = () => {
   const time = fakeNow();
   const target = new EventTarget();
-  const input = createInput(createClock(time.now), target);
+  const clock = createClock(time.now);
+  clock.start();
+  const input = createInput(clock, target);
   const press = (code: string, repeat = false) =>
     target.dispatchEvent(Object.assign(new Event("keydown"), { code, repeat }));
   return { time, input, press };
