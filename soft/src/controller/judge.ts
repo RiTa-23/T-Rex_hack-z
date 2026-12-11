@@ -1,8 +1,8 @@
 import { GOOD_WINDOW_MS, type PartId } from "#/config";
 import type { ITimelineEntry, Timeline } from "#/timeline/timeline";
 
-/** 判定の良し悪し。いまは Good だけ。 */
-export type Grade = "good";
+/** 判定の良し悪し。いま judge が出すのは good だけ。 */
+export type Grade = "perfect" | "good" | "miss";
 
 /** 取れたノーツ 1 つぶんの判定。 */
 export type Judge = { part: PartId; grade: Grade };

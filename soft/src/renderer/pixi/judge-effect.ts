@@ -5,10 +5,7 @@ import type { ReadonlyPlayState } from "#/play-store";
 import { easeOut, lerp, pop } from "./easing";
 import { createPool } from "./pool";
 
-type GradeStyle = (typeof JUDGE_EFFECT.grades)[keyof typeof JUDGE_EFFECT.grades];
-
-// 判定の種類を増やしたのに JUDGE_EFFECT.grades へ足し忘れたら、ここで型エラーになる。
-JUDGE_EFFECT.grades satisfies Record<Grade, GradeStyle>;
+type GradeStyle = (typeof JUDGE_EFFECT.grades)[Grade];
 
 // 判定が出たときの演出。左上を原点に、パート 1 つぶんの幅で描く。
 // 描かれるたびに state を読んで、自分のパートの判定のうち、まだ演出が終わっていないぶんを並べ直す。
