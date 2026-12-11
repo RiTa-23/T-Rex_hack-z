@@ -4,7 +4,10 @@ import { createParts } from "./parts";
 
 // プレイ画面の描画全体。層を奥から順に重ねるだけ。画面への合わせ方は、それぞれの層が自分で持つ。
 export async function createScene(renderer: Renderer) {
-  const layers = await Promise.all([createBackground(renderer), createParts(renderer)]);
+  const [background, parts] = await Promise.all([
+    createBackground(renderer),
+    createParts(renderer),
+  ]);
 
-  return new Container({ children: layers });
+  return { ...parts, view: new Container({ children: [background, parts.view] }) };
 }

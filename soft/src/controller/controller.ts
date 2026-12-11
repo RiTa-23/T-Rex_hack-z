@@ -22,7 +22,8 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
-  app.stage.addChild(await createScene(app.renderer));
+  const scene = await createScene(app.renderer);
+  app.stage.addChild(scene.view);
 
   const clock = createClock();
   // いまは叩かれた記録を Timeline に積むだけ。まだどこからも読んでいない。
