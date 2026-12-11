@@ -7,7 +7,8 @@ import { Timeline } from "#/timeline/timeline";
 const setup = () => {
   const hits = new Timeline<PartId>();
   const score = new Timeline<PartId>();
-  return { hits, score, ...createPlayStore({ now: 0, hits, score }) };
+  const notes = new Timeline<PartId>();
+  return { hits, score, notes, ...createPlayStore({ now: 0, hits, score, notes }) };
 };
 
 describe("createPlayStore", () => {
@@ -18,9 +19,10 @@ describe("createPlayStore", () => {
   });
 
   it("渡した記録と譜面を、そのまま参照で持つ", () => {
-    const { state, hits, score } = setup();
+    const { state, hits, score, notes } = setup();
     expect(state.hits).toBe(hits);
     expect(state.score).toBe(score);
+    expect(state.notes).toBe(notes);
   });
 
   it("あとから積まれた記録も state から見える", () => {
