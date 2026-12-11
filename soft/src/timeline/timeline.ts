@@ -17,7 +17,7 @@ export class Timeline<T> {
     return this.#entries;
   }
 
-  /** 時刻順の位置に差し込む。同じ time の要素どうしの順序は決めていない。 */
+  /** 時刻順の位置に差し込む。同じ time の要素どうしの順序は保証しない。 */
   add(entries: ITimelineEntry<T>[] | ITimelineEntry<T>): void {
     for (const entry of toArray(entries)) {
       // NaN はどの時刻とも比較できず、並び順を壊すので受け付けない。
