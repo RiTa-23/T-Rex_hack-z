@@ -1,4 +1,5 @@
 import { Application } from "pixi.js";
+import { COLORS } from "#/config";
 import { createScene } from "#/renderer/scene";
 
 export type Controller = {
@@ -14,7 +15,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const app = new Application();
   await app.init({
     resizeTo: host,
-    background: 0xfbf3df,
+    background: COLORS.paper,
     antialias: true,
     autoDensity: true,
     resolution: window.devicePixelRatio,

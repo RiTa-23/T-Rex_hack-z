@@ -1,7 +1,8 @@
 import type { Container } from "pixi.js";
+import { LAYOUT } from "#/config";
 
-// 画面サイズから決まる配置。背景とフィールドの両方がこれを見て描く。
-export type StageLayout = {
+// 画面サイズから決まる配置。背景もパートもこれを見て描く。
+export type Layout = {
   width: number;
   height: number;
   /** レーン 1 本の幅。 */
@@ -21,19 +22,15 @@ export type StageLayout = {
 /** シーンを構成する描画物。view をシーンに載せ、配置が変わるたびに draw を呼ぶ。 */
 export type Drawable = {
   view: Container;
-  draw: (layout: StageLayout) => void;
+  draw: (layout: Layout) => void;
 };
 
-// レーン幅を 1 としたときの、レーン間・左右の余白。
-const GAP = 0.45;
-const SIDE = 0.8;
-const MAX_UNIT = 150;
-
-export function computeLayout(width: number, height: number, partCount: number): StageLayout {
+export function computeLayout(width: number, height: number, partCount: number): Layout {
   // レーン幅を 1 として、レーン間と左右の余白も同じ単位で割り付ける。
-  const unit = Math.min(width / (partCount + GAP * (partCount - 1) + SIDE * 2), MAX_UNIT);
-  const pitch = unit * (1 + GAP);
-  const left = (width - (pitch * partCount - unit * GAP)) / 2;
+  const { gap, side, maxUnit } = LAYOUT;
+  const unit = Math.min(width / (partCount + gap * (partCount - 1) + side * 2), maxUnit);
+  const pitch = unit * (1 + gap);
+  const left = (width - (pitch * partCount - unit * gap)) / 2;
   const margin = Math.max(28, height * 0.07);
   const characterSize = Math.min(unit, height * 0.22);
   // 下から順に: キャラ → レセプター → 上へ伸びるレーン

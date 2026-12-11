@@ -1,6 +1,6 @@
 import { Graphics } from "pixi.js";
+import { COLORS } from "#/config";
 import type { Drawable } from "./layout";
-import { INK, PAPER } from "./theme";
 
 // 上から落ちてくる式の縦レーンと、その下端のレセプター。左上を原点に、レーン 1 本ぶんの幅で描く。
 export function createLane(color: number): Drawable {
@@ -15,11 +15,11 @@ export function createLane(color: number): Drawable {
       view
         .roundRect(0, margin, unit, laneBottom - margin, unit / 2)
         .fill({ color, alpha: 0.45 })
-        .stroke({ color: INK, width: 4 });
+        .stroke({ color: COLORS.ink, width: 4 });
       view
         .circle(centerX, receptorY, receptorRadius)
-        .fill({ color: PAPER })
-        .stroke({ color: INK, width: 4 });
+        .fill({ color: COLORS.paper })
+        .stroke({ color: COLORS.ink, width: 4 });
       view.circle(centerX, receptorY, receptorRadius * 0.62).stroke({ color, width: 6 });
     },
   };
