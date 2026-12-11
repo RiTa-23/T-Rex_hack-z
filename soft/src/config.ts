@@ -50,7 +50,10 @@ export const LANE = {
 /** ノーツがレーンの上端に現れてから、叩く時刻にレセプターへ届くまでの時間。遊び心地はこの値で決まる。 */
 export const APPROACH_MS = 1500;
 
-/** 叩いた時刻がノーツの時刻からこのミリ秒以内 (前後とも) なら、取れたことにする。 */
+/** 叩いた時刻がノーツの時刻からこのミリ秒以内 (前後とも) なら Perfect。GOOD_WINDOW_MS より小さくする。 */
+export const PERFECT_WINDOW_MS = 50;
+
+/** Perfect には届かなくても、このミリ秒以内 (前後とも) なら Good。叩かれないままこれを過ぎたノーツは Miss。 */
 export const GOOD_WINDOW_MS = 120;
 
 /** レーンを落ちてくるノーツ。 */
@@ -58,8 +61,8 @@ export const NOTE = {
   radius: 45,
   /** 現れた瞬間にぱっと出ないよう、透明からこの時間をかけて濃くする。 */
   fadeInMs: 120,
-  /** 叩く時刻を過ぎてから、この時間をかけて薄くなって消える。 */
-  fadeOutMs: 250,
+  /** 叩く時刻を過ぎてから、この時間をかけて薄くなって消える。Miss になる瞬間にちょうど消えきる。 */
+  fadeOutMs: GOOD_WINDOW_MS,
 } as const;
 
 /** レーンの真下に立つキャラ。bottom は足元の高さ。 */
