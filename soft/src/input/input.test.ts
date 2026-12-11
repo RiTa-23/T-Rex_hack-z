@@ -48,9 +48,9 @@ describe("createInput", () => {
     expect(input.timeline.entries).toEqual([]);
   });
 
-  it("destroy したあとは反応しない", () => {
+  it("stop したあとは反応しない", () => {
     const { input, press } = setup();
-    input.destroy();
+    input.stop();
     press("KeyA");
     expect(input.timeline.entries).toEqual([]);
   });

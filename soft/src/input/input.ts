@@ -6,7 +6,7 @@ import { Timeline } from "#/timeline/timeline";
 export type Input = {
   /** これまでに叩かれたパートの記録。time は Clock の経過ミリ秒。 */
   timeline: Timeline<CharacterId>;
-  destroy: () => void;
+  stop: () => void;
 };
 
 // キーを聞き、叩かれたパートを Timeline に記録し続ける。
@@ -27,6 +27,6 @@ export function createInput(clock: Clock, target: EventTarget = window): Input {
 
   return {
     timeline,
-    destroy: () => target.removeEventListener("keydown", onKeyDown),
+    stop: () => target.removeEventListener("keydown", onKeyDown),
   };
 }
