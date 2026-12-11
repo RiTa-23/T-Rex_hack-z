@@ -14,11 +14,11 @@ export async function createBackground() {
   // 原っぱがいつもキャラの足元に来るよう、下端中央を基準にする。
   view.anchor.set(0.5, 1);
 
-  // はみ出したぶん (上か左右) は切れる。
-  const resize = (width: number, height: number) => {
-    view.scale.set(Math.max(width / WIDTH, height / HEIGHT));
-    view.position.set(width / 2, height);
+  // 毎フレーム、いまの画面を覆う大きさに合わせる。はみ出したぶん (上か左右) は切れる。
+  view.onRender = ({ screen }) => {
+    view.scale.set(Math.max(screen.width / WIDTH, screen.height / HEIGHT));
+    view.position.set(screen.width / 2, screen.height);
   };
 
-  return { view, resize };
+  return view;
 }

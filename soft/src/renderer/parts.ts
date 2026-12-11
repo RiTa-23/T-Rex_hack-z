@@ -11,19 +11,19 @@ export async function createParts() {
   const lineUp = () => {
     const pitch = PART.width + PART.gap;
     const left = (SCREEN.width - (pitch * parts.length - PART.gap)) / 2;
-    parts.forEach((part, index) => {
+    for (const [index, part] of parts.entries()) {
       part.x = left + pitch * index;
-    });
+    }
   };
 
-  // 縦がぴったり収まるように拡大縮小し、横は中央に置く。
-  const resize = (width: number, height: number) => {
-    const scale = height / SCREEN.height;
+  // 毎フレーム、いまの画面に縦がぴったり収まるように拡大縮小し、横は中央に置く。
+  view.onRender = ({ screen }) => {
+    const scale = screen.height / SCREEN.height;
     view.scale.set(scale);
-    view.x = (width - SCREEN.width * scale) / 2;
+    view.x = (screen.width - SCREEN.width * scale) / 2;
   };
 
   lineUp();
 
-  return { view, resize };
+  return view;
 }

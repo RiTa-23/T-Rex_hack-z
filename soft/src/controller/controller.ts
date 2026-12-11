@@ -8,7 +8,7 @@ export type Controller = {
   destroy: () => void;
 };
 
-// プレイ画面の制御。Application (canvas・ループ・リサイズ) はここが持ち、Scene には描くものだけを任せる。
+// プレイ画面の制御。Application (canvas・ループ) はここが持ち、Scene には描くものだけを任せる。
 // pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
 // ここでは準備だけ行い、canvas を画面に出すのは mount。
 export async function createController(host: HTMLElement): Promise<Controller> {
@@ -20,12 +20,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
-  const scene = await createScene();
-  app.stage.addChild(scene.view);
-
-  const resize = () => scene.resize(app.screen.width, app.screen.height);
-  resize();
-  app.renderer.on("resize", resize);
+  app.stage.addChild(await createScene());
 
   return {
     mount: (target) => target.appendChild(app.canvas),
