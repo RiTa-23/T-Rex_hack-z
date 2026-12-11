@@ -1,20 +1,16 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { createClock } from "#/clock/clock";
+import { fakeNow } from "#/clock/fake-now";
 import { createInput } from "#/input/input";
 
-// 手で進められる偽の時計。
-const fakeClock = () => {
-  let current = 0;
-  return { elapsed: () => current, set: (time: number) => (current = time) };
-};
-
 const setup = () => {
-  const clock = fakeClock();
+  const time = fakeNow();
   const target = new EventTarget();
-  const input = createInput(clock, target);
+  const input = createInput(createClock(time.now), target);
   const press = (code: string, repeat = false) =>
     target.dispatchEvent(Object.assign(new Event("keydown"), { code, repeat }));
-  return { clock, input, press };
+  return { time, input, press };
 };
 
 describe("createInput", () => {
@@ -30,10 +26,10 @@ describe("createInput", () => {
   });
 
   it("叩いた時刻つきで Timeline に記録する", () => {
-    const { clock, input, press } = setup();
-    clock.set(120);
+    const { time, input, press } = setup();
+    time.set(120);
     press("KeyA");
-    clock.set(480.5);
+    time.set(480.5);
     press("KeyF");
     expect(input.timeline.entries).toEqual([
       { time: 120, value: "taiko" },
