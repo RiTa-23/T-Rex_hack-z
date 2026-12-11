@@ -12,34 +12,41 @@ const SPEED = (LANE.receptor.y - LANE.top) / APPROACH_MS;
 // SPEED をかけて、レセプターからの距離にする。叩く時刻を過ぎたら NOTE.fadeOutMs で消える。
 export function createNotes(part: Part, state: ReadonlyPlayState) {
   const view = new Container();
-  // 形はどのノーツも同じなので、1 つを使い回す。
-  const shape = new GraphicsContext()
-    .circle(0, 0, NOTE.radius)
-    .fill({ color: part.color })
-    .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
-  // 足りなくなったら足し、余ったら隠して次のフレームで使い回す。
-  const pool: Graphics[] = [];
-
-  const noteAt = (index: number) => {
-    if (!pool[index]) {
-      pool[index] = new Graphics(shape);
-      view.addChild(pool[index]);
-    }
-    return pool[index];
-  };
+  const takeNotes = createNotePool(view, createNoteShape(part.color));
 
   view.onRender = () => {
-    const visible = visibleHitTimes(state, part);
-    for (const [index, time] of visible.entries()) {
-      placeNote(noteAt(index), time - state.now);
-    }
-    for (const note of pool.slice(visible.length)) {
-      note.visible = false;
+    const times = visibleHitTimes(state, part);
+    for (const [index, note] of takeNotes(times.length).entries()) {
+      placeNote(note, times[index] - state.now);
     }
   };
-  view.on("destroyed", () => shape.destroy());
 
   return view;
+}
+
+// 形はどのノーツも同じなので、1 つを使い回す。
+function createNoteShape(color: number) {
+  return new GraphicsContext()
+    .circle(0, 0, NOTE.radius)
+    .fill({ color })
+    .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
+}
+
+// 毎フレーム作り直さないよう、一度作ったノーツを取っておいて使い回す。
+// 返す関数は、count 個のノーツを見える状態で返し、残りは隠す。
+function createNotePool(view: Container, shape: GraphicsContext) {
+  const pool: Graphics[] = [];
+  view.on("destroyed", () => shape.destroy());
+
+  return (count: number) => {
+    while (pool.length < count) {
+      pool.push(view.addChild(new Graphics(shape)));
+    }
+    for (const [index, note] of pool.entries()) {
+      note.visible = index < count;
+    }
+    return pool.slice(0, count);
+  };
 }
 
 function visibleHitTimes({ now, score }: ReadonlyPlayState, part: Part): number[] {
@@ -53,7 +60,6 @@ function visibleHitTimes({ now, score }: ReadonlyPlayState, part: Part): number[
 function placeNote(note: Graphics, remainingMs: number) {
   const fadeIn = (APPROACH_MS - remainingMs) / NOTE.fadeInMs;
   const fadeOut = 1 + remainingMs / NOTE.fadeOutMs;
-  note.visible = true;
   note.position.set(PART.width / 2, LANE.receptor.y - remainingMs * SPEED);
   note.alpha = Math.min(1, fadeIn, fadeOut);
 }
