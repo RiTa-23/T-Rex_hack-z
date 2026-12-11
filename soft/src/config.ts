@@ -56,6 +56,9 @@ export const PERFECT_WINDOW_MS = 50;
 /** Perfect には届かなくても、このミリ秒以内 (前後とも) なら Good。叩かれないままこれを過ぎたノーツは Miss。 */
 export const GOOD_WINDOW_MS = 120;
 
+/** Good より早くても、ノーツの時刻のこのミリ秒前からは、叩くとそのノーツを Miss で取ってしまう。GOOD_WINDOW_MS より大きくする。 */
+export const EARLY_MISS_WINDOW_MS = 200;
+
 /** レーンを落ちてくるノーツ。 */
 export const NOTE = { radius: 45 } as const;
 

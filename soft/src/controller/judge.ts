@@ -1,7 +1,7 @@
-import { GOOD_WINDOW_MS, PERFECT_WINDOW_MS, type PartId } from "#/config";
+import { EARLY_MISS_WINDOW_MS, GOOD_WINDOW_MS, PERFECT_WINDOW_MS, type PartId } from "#/config";
 import type { ITimelineEntry, Timeline } from "#/timeline/timeline";
 
-/** 判定の良し悪し。Miss は、叩かれないまま取れなくなったノーツにつく。 */
+/** 判定の良し悪し。Miss は、早すぎる打鍵で取られたノーツと、叩かれないまま取れなくなったノーツにつく。 */
 export type Grade = "perfect" | "good" | "miss";
 
 /** ノーツ 1 つぶんの判定。 */
@@ -10,14 +10,16 @@ export type Judge = { part: PartId; grade: Grade };
 type JudgeState = { notes: Timeline<PartId>; judges: Timeline<Judge> };
 
 // 打鍵 1 つを判定する。
-// 同じパートのまだ判定されていないノーツのうち、叩いた時刻に一番近いものが GOOD_WINDOW_MS の中にあれば、
-// notes から抜いて judges に Perfect か Good を記録する。抜いてしまうので、1 つのノーツが 2 回判定されることはない。
-// 幅の中にノーツがなければ何も記録しない (空打ちは Miss にしない)。
+// 同じパートのまだ判定されていないノーツのうち、叩いた時刻に一番近いものを notes から抜いて、
+// ずれに応じた判定を judges に記録する。抜いてしまうので、1 つのノーツが 2 回判定されることはない。
+// 探すのは、遅いほうは GOOD_WINDOW_MS、早いほうは EARLY_MISS_WINDOW_MS まで。
+// 遅いほうに Miss の幅がないのは、Good の幅を過ぎたノーツは judgeMisses が先に抜くから。
+// どのノーツにも届かなければ何も記録しない (空打ちは Miss にしない)。
 export function judge({ notes, judges }: JudgeState, part: PartId, time: number): void {
   const distance = (note: ITimelineEntry<PartId>) => Math.abs(note.time - time);
 
   const nearest = notes
-    .between(time - GOOD_WINDOW_MS, time + GOOD_WINDOW_MS)
+    .between(time - GOOD_WINDOW_MS, time + EARLY_MISS_WINDOW_MS)
     .filter((note) => note.value === part)
     // 同じ近さなら、先に来たほうを取る。
     .reduce<ITimelineEntry<PartId> | undefined>(
@@ -27,8 +29,13 @@ export function judge({ notes, judges }: JudgeState, part: PartId, time: number)
   if (!nearest) return;
 
   notes.remove(nearest);
-  const grade = distance(nearest) <= PERFECT_WINDOW_MS ? "perfect" : "good";
-  judges.add({ time, value: { part, grade } });
+  judges.add({ time, value: { part, grade: gradeOf(distance(nearest)) } });
+}
+
+function gradeOf(distance: number): Grade {
+  if (distance <= PERFECT_WINDOW_MS) return "perfect";
+  if (distance <= GOOD_WINDOW_MS) return "good";
+  return "miss";
 }
 
 // 叩かれないまま、now の時点でもう取れなくなったノーツを Miss にする。

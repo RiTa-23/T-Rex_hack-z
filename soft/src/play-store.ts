@@ -11,7 +11,7 @@ export type PlayState = {
   score: IReadonlyTimeline<PartId>;
   /** score のうち、まだ判定されていないノーツ。 */
   notes: Timeline<PartId>;
-  /** ノーツごとの判定の記録。time は叩かれた時刻で、Miss はそのノーツが取れなくなった時刻。 */
+  /** ノーツごとの判定の記録。time は叩かれた時刻。叩かれなかった Miss は、そのノーツが取れなくなった時刻。 */
   judges: Timeline<Judge>;
 };
 
