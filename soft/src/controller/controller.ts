@@ -4,6 +4,7 @@ import { COLORS } from "#/config";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
+import { createReader } from "#/timeline/reader";
 
 /** 音のために Timeline を読みに行く間隔 (ミリ秒)。 */
 const SOUND_INTERVAL = 4;
@@ -34,27 +35,18 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  // 前に読んだところから、いままでに叩かれた記録を読む。読む側ごとに 1 つ作る。
-  const createReader = () => {
-    let readUntil = clock.elapsed();
-    return () => {
-      const now = clock.elapsed();
-      const hits = input.timeline.between(readUntil, now);
-      readUntil = now;
-      return hits;
-    };
-  };
-
   // 音は描画のフレームに合わせない。合わせると、叩いてから鳴るまでが最大 1 フレームばらつく。
-  const readForSound = createReader();
+  const readHitsForSound = createReader(input.timeline);
   const soundTimer = setInterval(() => {
-    for (const hit of readForSound()) sound.play(hit.value);
+    for (const hit of readHitsForSound(clock.elapsed())) sound.play(hit.value);
   }, SOUND_INTERVAL);
 
-  const readForHop = createReader();
+  // 毎フレーム、新しく叩かれたパートのキャラを跳ねさせる。
+  const readHits = createReader(input.timeline);
   app.ticker.add(() => {
-    for (const hit of readForHop()) scene.hop(hit.value, hit.time);
-    scene.update(clock.elapsed());
+    const now = clock.elapsed();
+    for (const hit of readHits(now)) scene.hop(hit.value, hit.time);
+    scene.update(now);
   });
 
   return {
