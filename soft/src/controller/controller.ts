@@ -42,8 +42,8 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     for (const hit of readHits(clock.elapsed())) sound.play(hit.value);
   }, SOUND_INTERVAL);
 
-  const reactToHits = createHitReaction(input.timeline, scene);
-  app.ticker.add(() => reactToHits(clock.elapsed()));
+  const hitReaction = createHitReaction(input.timeline, scene);
+  app.ticker.add(() => hitReaction.update(clock.elapsed()));
 
   return {
     mount: (target) => target.appendChild(app.canvas),
