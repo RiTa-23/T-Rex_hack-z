@@ -44,7 +44,7 @@ git worktree add --detach "$WT_DIR" "origin/$BRANCH"
 detached 以外の作業場では、修正を始める前に `git pull --ff-only` で origin に追従する
 (レビュー後の追いコミット反映)。non-fast-forward で失敗したら行 8 / 9 に従い、
 **そのまま修正に進まない**。古い履歴の上にコミットすると push が拒否され、
-force push(AGENTS.md P0「force push 相当の操作」)への誘因になる。
+force push への誘因になる。
 
 ## push 後の確認
 
