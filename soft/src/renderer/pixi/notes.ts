@@ -26,6 +26,7 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
 const SPEED = (LANE.receptor.y - LANE.top) / APPROACH_MS;
 
 // ノーツ 1 つぶん。
+// 型パズルになりそうだったので、おとなしく class 拡張。
 class Note extends Graphics {
   constructor(shape: GraphicsContext) {
     super(shape);

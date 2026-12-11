@@ -70,6 +70,7 @@ function createShapes(color: number): Shapes {
 }
 
 // 演出 1 つぶん。輪とつぶと、ことば。
+// 型パズルになりそうだったので、おとなしく class 拡張。
 class Effect extends Container {
   readonly #style: GradeStyle;
   readonly #ring: Graphics;
