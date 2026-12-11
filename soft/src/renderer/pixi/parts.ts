@@ -1,21 +1,28 @@
 import { Container, type Renderer } from "pixi.js";
-import { PART, PARTS, SCREEN, type CharacterId } from "#/config";
-import { createPart } from "./part";
+import { PART, PARTS, SCREEN, type Part } from "#/config";
+import type { ReadonlyPlayState } from "#/play-store";
+import { createCharacter } from "./character";
+import { createLane } from "./lane";
 
-/** 画面に出すノーツ 1 つ。remainingMs は叩く時刻までの残り時間 (ミリ秒。過ぎていたら負)。 */
-export type NoteInView = { part: CharacterId; remainingMs: number };
+// 合奏の 1 パート。レーン 1 本と、その下に立つキャラ 1 体の組。左上を原点に、パート 1 つぶんの幅で描く。
+async function createPart(part: Part, state: ReadonlyPlayState) {
+  const lane = createLane(part, state);
+  const character = await createCharacter(part, state);
+
+  return new Container({ children: [lane, character] });
+}
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-export async function createParts(renderer: Renderer) {
-  const parts = await Promise.all(PARTS.map(createPart));
-  const view = new Container({ children: parts.map((part) => part.view) });
+export async function createParts(renderer: Renderer, state: ReadonlyPlayState) {
+  const parts = await Promise.all(PARTS.map((part) => createPart(part, state)));
+  const view = new Container({ children: parts });
 
   // 左から等間隔に並べ、全体を設計上の画面の中央に寄せる。
   const lineUp = () => {
     const pitch = PART.width + PART.gap;
     const left = (SCREEN.width - (pitch * parts.length - PART.gap)) / 2;
     for (const [index, part] of parts.entries()) {
-      part.view.x = left + pitch * index;
+      part.x = left + pitch * index;
     }
   };
 
@@ -32,13 +39,5 @@ export async function createParts(renderer: Renderer) {
   renderer.on("resize", fit);
   view.on("destroyed", () => renderer.off("resize", fit));
 
-  /** いま出すノーツを受け取り、それぞれのパートのレーンに振り分ける。 */
-  const update = (notes: readonly NoteInView[]) => {
-    for (const [index, part] of parts.entries()) {
-      const character = PARTS[index].character;
-      part.update(notes.filter((note) => note.part === character).map((note) => note.remainingMs));
-    }
-  };
-
-  return { view, update };
+  return view;
 }

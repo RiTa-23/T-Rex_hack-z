@@ -1,10 +1,10 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
-import { APPROACH_MS, COLORS, NOTE_LINGER_MS, type CharacterId } from "#/config";
+import { APPROACH_MS, COLORS } from "#/config";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
-import { demoScore } from "#/score/demo";
-import { Timeline } from "#/timeline/timeline";
+import { createDemoScore } from "#/score/demo";
+import { createPlayStore } from "#/play-store";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -24,23 +24,19 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
-  const scene = await createScene(app.renderer);
-  app.stage.addChild(scene.view);
 
   const clock = createClock();
-  const score = createDemoScore();
-  app.ticker.add(() => {
-    // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
-    const now = clock.elapsed() - APPROACH_MS;
-    // 現れてから消えるまでの間にあるノーツだけを、残り時間に直して描画へ渡す。
-    const notes = score
-      .between(now - NOTE_LINGER_MS, now + APPROACH_MS)
-      .map((entry) => ({ part: entry.value, remainingMs: entry.time - now }));
-    scene.update(notes);
-  });
-
-  // いまは叩かれた記録を Timeline に積むだけ。まだどこからも読んでいない。
   const input = createInput(clock);
+
+  // 毎フレーム、描画の前に playStore の時刻を進める。描画側は state を読むだけ。
+  const playStore = createPlayStore({
+    now: clock.elapsed(),
+    hits: input.timeline,
+    // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
+    score: createDemoScore(APPROACH_MS),
+  });
+  app.ticker.add(() => playStore.update(clock.elapsed()));
+  app.stage.addChild(await createScene(app.renderer, playStore.state));
 
   return {
     mount: (target) => target.appendChild(app.canvas),
@@ -49,13 +45,4 @@ export async function createController(host: HTMLElement): Promise<Controller> {
       app.destroy(true, { children: true });
     },
   };
-}
-
-// 仮譜面 (秒) を、全パートをまとめたミリ秒の Timeline にする。1 周流したら終わり。
-function createDemoScore(): Timeline<CharacterId> {
-  const score = new Timeline<CharacterId>();
-  for (const entries of Object.values(demoScore)) {
-    score.add(entries.map((entry) => ({ ...entry, time: entry.time * 1000 })));
-  }
-  return score;
 }

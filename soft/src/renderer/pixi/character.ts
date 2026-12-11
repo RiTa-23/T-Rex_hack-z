@@ -1,26 +1,61 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
-import { CHARACTER, COLORS, PART, TEXTURES } from "#/config";
+import { CHARACTER, COLORS, HOP, PART, TEXTURES, type Part, type PartId } from "#/config";
+import type { ReadonlyPlayState } from "#/play-store";
+
+// パート 1 つぶんの幅の中央。
+const CENTER_X = PART.width / 2;
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
-export async function createCharacter(image: string): Promise<Container> {
+// 描かれるたびに state を読んで、自分のパートが叩かれていたら跳ねる。
+export async function createCharacter(part: Part, state: ReadonlyPlayState) {
   const texture = await Assets.load<Texture>({
-    src: image,
+    src: part.image,
     data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
   });
-  const centerX = PART.width / 2;
+  const shadow = createShadow();
+  const sprite = createSprite(texture);
 
-  const createShadow = () => {
-    const { y, radiusX, radiusY, alpha } = CHARACTER.shadow;
-    return new Graphics().ellipse(centerX, y, radiusX, radiusY).fill({ color: COLORS.ink, alpha });
-  };
+  const view = new Container({ children: [shadow, sprite] });
+  view.onRender = () => applyHop(sprite, shadow, hopRatio(state, part.id));
 
-  const createSprite = () => {
-    const sprite = new Sprite(texture);
-    sprite.anchor.set(0.5, 1);
-    sprite.position.set(centerX, CHARACTER.bottom);
-    sprite.setSize(CHARACTER.size);
-    return sprite;
-  };
+  return view;
+}
 
-  return new Container({ children: [createShadow(), createSprite()] });
+function createShadow() {
+  const { y, radiusX, radiusY, alpha } = CHARACTER.shadow;
+  const shadow = new Graphics().ellipse(0, 0, radiusX, radiusY).fill({ color: COLORS.ink, alpha });
+  shadow.position.set(CENTER_X, y);
+  return shadow;
+}
+
+function createSprite(texture: Texture) {
+  const sprite = new Sprite(texture);
+  sprite.anchor.set(0.5, 1);
+  sprite.position.set(CENTER_X, CHARACTER.bottom);
+  sprite.setSize(CHARACTER.size);
+  return sprite;
+}
+
+// 跳ねがどこまで進んだか。叩かれた瞬間が 0、着地が 1。跳ねていなければ 1。
+// 最後に叩かれてからの経過だけで決まる。跳ねている途中で叩かれたら、そこから跳ね直す。
+function hopRatio({ now, hits }: ReadonlyPlayState, part: PartId): number {
+  const lastHit = hits
+    .between(now - HOP.duration, now)
+    .filter((hit) => hit.value === part)
+    .at(-1);
+
+  return lastHit ? (now - lastHit.time) / HOP.duration : 1;
+}
+
+// キャラと影を、跳ねが ratio まで進んだときの姿にする。
+function applyHop(sprite: Sprite, shadow: Graphics, ratio: number) {
+  // 0 が地面、1 がてっぺんの放物線。
+  const height = 4 * ratio * (1 - ratio);
+  sprite.y = CHARACTER.bottom - HOP.height * height;
+  // 浮いているあいだ、縦に伸びて横に細くなる。
+  sprite.setSize(
+    CHARACTER.size * (1 - (HOP.stretch / 2) * height),
+    CHARACTER.size * (1 + HOP.stretch * height),
+  );
+  shadow.scale.set(1 - HOP.shadowShrink * height);
 }
