@@ -99,6 +99,8 @@ export const JUDGE_EFFECT = {
     fontFamily: '"Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", sans-serif',
     fontSize: 46,
     outlineWidth: 10,
+    /** 出た瞬間のふくらみ。from の大きさから始め、全体の ratio までの間にふくらみきる。 */
+    pop: { from: 0.6, ratio: 0.25 },
   },
   grades: {
     // ringScale は輪が広がりきったときの、レセプターに対する大きさ。0 なら輪を出さない。

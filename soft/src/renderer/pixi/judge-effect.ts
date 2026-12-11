@@ -108,7 +108,9 @@ function addEffect(parent: Container, part: Part, style: GradeStyle, shapes: Sha
       }
 
       word.y = JUDGE_EFFECT.word.y - style.rise * spread;
-      word.scale.set(popScale(ratio));
+      // 小さいところから少し行きすぎるまでふくらんで、元の大きさに落ち着く。
+      const { from, ratio: popRatio } = JUDGE_EFFECT.word.pop;
+      word.scale.set(lerp(from, 1, easeOutBack(Math.min(1, ratio / popRatio))));
       word.alpha = Math.min(1, ratio / 0.08, (1 - ratio) / 0.35);
     },
   };
@@ -132,10 +134,4 @@ function createWord(text: string, color: number) {
   word.anchor.set(0.5);
   word.x = PART.width / 2;
   return word;
-}
-
-// 小さいところから少し行きすぎるまでふくらんで、元の大きさに落ち着く。
-function popScale(ratio: number) {
-  const POP = 0.25;
-  return lerp(0.6, 1, easeOutBack(Math.min(1, ratio / POP)));
 }
