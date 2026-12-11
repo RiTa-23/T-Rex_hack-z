@@ -1,4 +1,7 @@
-import type { CharacterId } from "#/assets/characters";
+import castanets from "#/assets/characters/castanets.svg";
+import handbell from "#/assets/characters/handbell.svg";
+import taiko from "#/assets/characters/taiko.svg";
+import triangle from "#/assets/characters/triangle.svg";
 
 // プレイ画面の見た目を決める設定。数値や色を変えたいときは、まずここを見る。
 // 座標と大きさはすべて、下の SCREEN (FullHD) の上での px。
@@ -15,15 +18,16 @@ export const COLORS = {
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
 
-export type PartConfig = { character: CharacterId; color: number };
+/** 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。key は KeyboardEvent.code。 */
+export const PARTS = [
+  { character: "taiko", name: "太鼓", image: taiko, color: 0xf2a39b, key: "KeyA" },
+  { character: "handbell", name: "ハンドベル", image: handbell, color: 0xf5d07a, key: "KeyS" },
+  { character: "castanets", name: "カスタネット", image: castanets, color: 0xa9d6a0, key: "KeyD" },
+  { character: "triangle", name: "トライアングル", image: triangle, color: 0x9cc7e6, key: "KeyF" },
+] as const;
 
-/** 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。 */
-export const PARTS: readonly PartConfig[] = [
-  { character: "taiko", color: 0xf2a39b },
-  { character: "handbell", color: 0xf5d07a },
-  { character: "castanets", color: 0xa9d6a0 },
-  { character: "triangle", color: 0x9cc7e6 },
-];
+export type PartConfig = (typeof PARTS)[number];
+export type CharacterId = PartConfig["character"];
 
 /** パート 1 つの幅 (= レーンの幅) と、隣のパートとのすき間。全体は画面の中央に寄せる。 */
 export const PART = { width: 200, gap: 90 } as const;

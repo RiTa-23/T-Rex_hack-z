@@ -1,15 +1,15 @@
 import { Application } from "pixi.js";
-import type { CharacterId } from "#/assets/characters";
 import { createClock } from "#/clock/clock";
-import { APPROACH_MS, COLORS } from "#/config";
-import { createScene } from "#/renderer/scene";
+import { APPROACH_MS, COLORS, type CharacterId } from "#/config";
+import { createInput } from "#/input/input";
+import { createScene } from "#/renderer/pixi/scene";
 import { demoScore, demoScoreDuration } from "#/score/demo";
 import { createLoopedHits, type LoopedHits } from "#/score/loop";
 
 export type Controller = {
   /** canvas を画面に出す。 */
   mount: (host: HTMLElement) => void;
-  destroy: () => void;
+  unmount: () => void;
 };
 
 // プレイ画面の制御。Application (canvas・ループ) はここが持ち、Scene には描くものだけを任せる。
@@ -27,13 +27,19 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const scene = await createScene(app.renderer, createDemoHits());
   app.stage.addChild(scene.view);
 
-  // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
   const clock = createClock();
+  // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
   app.ticker.add(() => scene.update(clock.elapsed() - APPROACH_MS));
+
+  // いまは叩かれた記録を Timeline に積むだけ。まだどこからも読んでいない。
+  const input = createInput(clock);
 
   return {
     mount: (target) => target.appendChild(app.canvas),
-    destroy: () => app.destroy(true, { children: true }),
+    unmount: () => {
+      input.stop();
+      app.destroy(true, { children: true });
+    },
   };
 }
 

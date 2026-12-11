@@ -1,5 +1,5 @@
 import { Container, type Renderer } from "pixi.js";
-import type { CharacterId } from "#/assets/characters";
+import type { CharacterId } from "#/config";
 import type { LoopedHits } from "#/score/loop";
 import { createBackground } from "./background";
 import { createParts } from "./parts";

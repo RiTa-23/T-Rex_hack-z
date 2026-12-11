@@ -1,6 +1,5 @@
 import { Container, type Renderer } from "pixi.js";
-import type { CharacterId } from "#/assets/characters";
-import { PART, PARTS, SCREEN } from "#/config";
+import { PART, PARTS, SCREEN, type CharacterId } from "#/config";
 import type { LoopedHits } from "#/score/loop";
 import { createPart } from "./part";
 
