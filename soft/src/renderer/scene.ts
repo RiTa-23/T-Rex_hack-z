@@ -1,6 +1,6 @@
 import { Container } from "pixi.js";
 import { createBackground } from "./background";
-import { createField, type Lane } from "./field";
+import { createField, type LaneConfig } from "./field";
 import { computeLayout } from "./layout";
 
 export type Scene = {
@@ -11,7 +11,7 @@ export type Scene = {
 };
 
 // 左から順のレーン。1 レーンに 1 キャラが対応する。
-const LANES: readonly Lane[] = [
+const LANES: readonly LaneConfig[] = [
   { character: "taiko", color: 0xf2a39b },
   { character: "handbell", color: 0xf5d07a },
   { character: "castanets", color: 0xa9d6a0 },
