@@ -4,8 +4,8 @@ import { PART, PARTS, SCREEN } from "#/config";
 import { createPart } from "./part";
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-export async function createParts(renderer: Renderer, onTap: (part: CharacterId) => void) {
-  const parts = await Promise.all(PARTS.map((config) => createPart(config, onTap)));
+export async function createParts(renderer: Renderer) {
+  const parts = await Promise.all(PARTS.map(createPart));
   const view = new Container({ children: parts.map((part) => part.view) });
   const partById = new Map(PARTS.map((config, index) => [config.character, parts[index]]));
 
