@@ -7,7 +7,7 @@ import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudflare } from "@cloudflare/vite-plugin";
 
-const config = defineConfig({
+const config = defineConfig(({ command, mode }) => ({
   fmt: { ignorePatterns: ["src/routeTree.gen.ts"] },
   lint: {
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
@@ -17,11 +17,15 @@ const config = defineConfig({
   resolve: { tsconfigPaths: true },
   plugins: lazyPlugins(() => [
     devtools(),
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    // テストは Node で走らせる。Workers ランタイムを立てるプラグインはテスト時には外す。
+    // 判定は TanStack Start と同じ (vitest が既定の mode "test" で設定を読むとき)。
+    ...(command === "serve" && mode === "test" && process.env.VITEST
+      ? []
+      : [cloudflare({ viteEnvironment: { name: "ssr" } })]),
     tailwindcss(),
     tanstackStart(),
     viteReact(),
   ]),
-});
+}));
 
 export default config;
