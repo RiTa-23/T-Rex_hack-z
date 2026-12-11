@@ -1,19 +1,20 @@
 import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN, type Part } from "#/config";
+import type { ReadonlyPlayState } from "#/play-store";
 import { createCharacter } from "./character";
 import { createLane } from "./lane";
 
 // 合奏の 1 パート。レーン 1 本と、その下に立つキャラ 1 体の組。左上を原点に、パート 1 つぶんの幅で描く。
-async function createPart(part: Part) {
+async function createPart(part: Part, state: ReadonlyPlayState) {
   const lane = createLane(part.color);
-  const character = await createCharacter(part.image);
+  const character = await createCharacter(part, state);
 
   return new Container({ children: [lane, character] });
 }
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-export async function createParts(renderer: Renderer) {
-  const parts = await Promise.all(PARTS.map(createPart));
+export async function createParts(renderer: Renderer, state: ReadonlyPlayState) {
+  const parts = await Promise.all(PARTS.map((part) => createPart(part, state)));
   const view = new Container({ children: parts });
 
   // 左から等間隔に並べ、全体を設計上の画面の中央に寄せる。

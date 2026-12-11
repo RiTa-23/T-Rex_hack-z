@@ -28,14 +28,14 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  // 毎フレーム playStore の時刻を進める。state はまだどこからも読んでいない。
+  // 毎フレーム、描画の前に playStore の時刻を進める。描画側は state を読むだけ。
   const playStore = createPlayStore({
     now: clock.elapsed(),
     hits: input.timeline,
     score: createDemoScore(),
   });
   app.ticker.add(() => playStore.update(clock.elapsed()));
-  app.stage.addChild(await createScene(app.renderer));
+  app.stage.addChild(await createScene(app.renderer, playStore.state));
 
   return {
     mount: (target) => target.appendChild(app.canvas),
