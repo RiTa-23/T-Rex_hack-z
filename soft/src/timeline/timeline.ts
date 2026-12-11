@@ -3,13 +3,19 @@ export interface ITimelineEntry<T> {
   value: T;
 }
 
+/** Timeline のうち、読むための部分。 */
+export interface IReadonlyTimeline<T> {
+  readonly entries: readonly ITimelineEntry<T>[];
+  between(start: number, end: number): ITimelineEntry<T>[];
+}
+
 /**
  * 時間を持つ状態の一覧。time の昇順に常に並ぶ。
  *
  * 並び順は add した時点の time で決まる。追加済みの要素の time を書き換えても並び替えないので、
  * 時刻を変えたいときは remove してから add し直す。
  */
-export class Timeline<T> {
+export class Timeline<T> implements IReadonlyTimeline<T> {
   readonly #entries: ITimelineEntry<T>[] = [];
 
   /** 読み出し専用 (map / filter / length などはそのまま使える)。 */
