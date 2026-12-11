@@ -2,7 +2,7 @@ import type { Clock } from "#/clock/clock";
 import { PARTS, type PartId } from "#/config";
 import { Timeline } from "#/timeline/timeline";
 
-export type HitListener = (part: PartId, time: number) => void;
+export type HitListener = (part: PartId) => void;
 
 export type Input = {
   /** これまでに叩かれたパートの記録。time は Clock の経過ミリ秒。 */
@@ -26,9 +26,8 @@ export function createInput(clock: Clock, target: EventTarget = window): Input {
     const part = PARTS.find((part) => part.key === code)?.id;
     // 押しっぱなしで出る連続入力は、叩いた回数に数えない。
     if (!part || repeat) return;
-    const time = clock.elapsed();
-    timeline.add({ time, value: part });
-    listener?.(part, time);
+    timeline.add({ time: clock.elapsed(), value: part });
+    listener?.(part);
   };
 
   target.addEventListener("keydown", onKeyDown);
