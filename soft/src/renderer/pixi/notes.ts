@@ -9,18 +9,15 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
   const view = new Container();
   const shape = createNoteShape(part.color);
   view.on("destroyed", () => shape.destroy());
-  const takeNotes = createPool(
-    () => view.addChild(createNote(shape)),
-    (note) => note,
-  );
+  const takeNotes = createPool(() => ({ view: view.addChild(createNote(shape)) }));
 
   view.onRender = () => {
     const notes = notesOnLane(state, part);
     const graphics = takeNotes(notes.length);
     for (const [index, note] of notes.entries()) {
       const remainingMs = note.time - state.now;
-      graphics[index].y = noteY(remainingMs);
-      graphics[index].alpha = noteAlpha(remainingMs);
+      graphics[index].view.y = noteY(remainingMs);
+      graphics[index].view.alpha = noteAlpha(remainingMs);
     }
   };
 

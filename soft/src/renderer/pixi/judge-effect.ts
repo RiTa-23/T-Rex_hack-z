@@ -3,7 +3,7 @@ import { COLORS, JUDGE_EFFECT, LANE, OUTLINE_WIDTH, PART, TEXTURES, type Part } 
 import type { Grade } from "#/controller/judge";
 import type { ReadonlyPlayState } from "#/play-store";
 import { easeOut, lerp, pop } from "./easing";
-import { createPool } from "./pool";
+import { createPool, type IPoolItem } from "./pool";
 
 type GradeStyle = (typeof JUDGE_EFFECT.grades)[Grade];
 
@@ -18,10 +18,7 @@ export function createJudgeEffect(part: Part, state: ReadonlyPlayState) {
   // 判定の種類ごとに形が違うので、使い回しも種類ごとに分ける。
   const kinds = Object.entries(JUDGE_EFFECT.grades).map(([grade, style]) => ({
     grade,
-    takeEffects: createPool(
-      () => addEffect(view, part, style, shapes),
-      (effect) => effect.view,
-    ),
+    takeEffects: createPool(() => addEffect(view, part, style, shapes)),
   }));
 
   view.onRender = () => {
@@ -66,13 +63,12 @@ function createShapes(color: number): Shapes {
   };
 }
 
-type Effect = {
-  view: Container;
+interface IEffect extends IPoolItem {
   /** ratio まで進んだときの姿にする。判定が出た瞬間が 0、消えるときが 1。 */
   apply: (ratio: number) => void;
-};
+}
 
-function addEffect(parent: Container, part: Part, style: GradeStyle, shapes: Shapes): Effect {
+function addEffect(parent: Container, part: Part, style: GradeStyle, shapes: Shapes): IEffect {
   const ring = new Graphics(shapes.ring);
   ring.visible = style.ringScale > 0;
   const dots = Array.from({ length: style.dots }, () => new Graphics(shapes.dot));
