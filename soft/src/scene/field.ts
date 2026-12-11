@@ -1,6 +1,6 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 import { characters, type CharacterId } from "#/assets/characters";
-import type { StagePart } from "./layout";
+import type { ScenePart } from "./layout";
 import { INK, PAPER } from "./theme";
 
 export type Lane = { character: CharacterId; color: number };
@@ -9,7 +9,7 @@ export type Lane = { character: CharacterId; color: number };
 const CHARACTER_TEXTURE_SIZE = 240;
 
 // レーン・レセプター・キャラ。レーンとレセプターは 1 枚の Graphics にまとめ、リサイズのたびに描き直す。
-export async function createField(lanes: readonly Lane[]): Promise<StagePart> {
+export async function createField(lanes: readonly Lane[]): Promise<ScenePart> {
   const textures = await Promise.all(
     lanes.map((lane) =>
       Assets.load<Texture>({

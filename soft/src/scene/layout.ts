@@ -18,8 +18,8 @@ export type StageLayout = {
   receptorY: number;
 };
 
-/** ステージを構成する描画物。view をステージに載せ、配置が変わるたびに draw を呼ぶ。 */
-export type StagePart = {
+/** シーンを構成する描画物。view をシーンに載せ、配置が変わるたびに draw を呼ぶ。 */
+export type ScenePart = {
   view: Container;
   draw: (layout: StageLayout) => void;
 };

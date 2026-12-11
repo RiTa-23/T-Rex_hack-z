@@ -3,7 +3,7 @@ import { createBackground } from "./background";
 import { createField, type Lane } from "./field";
 import { computeLayout } from "./layout";
 
-export type Renderer = {
+export type Scene = {
   /** ステージに載せる描画物。 */
   view: Container;
   /** 画面の大きさに合わせて配置し直す。 */
@@ -19,7 +19,7 @@ const LANES: readonly Lane[] = [
 ];
 
 // プレイ画面の描画全体。Application は持たず、渡された大きさに合わせて描くだけ。
-export async function createRenderer(): Promise<Renderer> {
+export async function createScene(): Promise<Scene> {
   // 奥から順に重ねる。
   const parts = await Promise.all([createBackground(), createField(LANES)]);
   const view = new Container();
