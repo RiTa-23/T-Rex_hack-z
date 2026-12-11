@@ -91,35 +91,37 @@ class Effect extends Container {
 
   /** ratio まで進んだときの姿にする。判定が出た瞬間が 0、消えるときが 1。 */
   apply(ratio: number) {
-    applyRing(this.#ring, this.#style, ratio);
-    applyDots(this.#dots, this.#style, ratio);
-    applyWord(this.#word, this.#style, ratio);
+    this.#applyRing(ratio);
+    this.#applyDots(ratio);
+    this.#applyWord(ratio);
   }
-}
 
-// 輪を、レセプターから広がりながら薄くなる途中の姿にする。
-function applyRing(ring: Graphics, style: GradeStyle, ratio: number) {
-  ring.scale.set(lerp(0.9, style.ringScale, easeOut(ratio)));
-  ring.alpha = 1 - ratio;
-}
-
-// つぶを、レセプターから散りながら小さくなる途中の姿にする。
-function applyDots(dots: Graphics[], style: GradeStyle, ratio: number) {
-  const distance = lerp(LANE.receptor.radius * 0.5, style.spread, easeOut(ratio));
-  for (const [index, dot] of dots.entries()) {
-    // 真上から始めて、ぐるりと等間隔に散らす。
-    const angle = (index / dots.length) * Math.PI * 2 - Math.PI / 2;
-    dot.position.set(Math.cos(angle) * distance, Math.sin(angle) * distance);
-    dot.scale.set(1 - ratio * 0.7);
-    dot.alpha = Math.min(1, (1 - ratio) * 2.5);
+  // 輪を、レセプターから広がりながら薄くなる途中の姿にする。
+  #applyRing(ratio: number) {
+    this.#ring.scale.set(lerp(0.9, this.#style.ringScale, easeOut(ratio)));
+    this.#ring.alpha = 1 - ratio;
   }
-}
 
-// ことばを、ふくらんで出てから浮き上がって消える途中の姿にする。
-function applyWord(word: Text, style: GradeStyle, ratio: number) {
-  word.y = JUDGE_EFFECT.word.y - style.rise * easeOut(ratio);
-  word.scale.set(pop(ratio, JUDGE_EFFECT.word.pop.from, JUDGE_EFFECT.word.pop.until));
-  word.alpha = Math.min(1, ratio / 0.08, (1 - ratio) / 0.35);
+  // つぶを、レセプターから散りながら小さくなる途中の姿にする。
+  #applyDots(ratio: number) {
+    const dots = this.#dots;
+    const distance = lerp(LANE.receptor.radius * 0.5, this.#style.spread, easeOut(ratio));
+    for (const [index, dot] of dots.entries()) {
+      // 真上から始めて、ぐるりと等間隔に散らす。
+      const angle = (index / dots.length) * Math.PI * 2 - Math.PI / 2;
+      dot.position.set(Math.cos(angle) * distance, Math.sin(angle) * distance);
+      dot.scale.set(1 - ratio * 0.7);
+      dot.alpha = Math.min(1, (1 - ratio) * 2.5);
+    }
+  }
+
+  // ことばを、ふくらんで出てから浮き上がって消える途中の姿にする。
+  #applyWord(ratio: number) {
+    const word = this.#word;
+    word.y = JUDGE_EFFECT.word.y - this.#style.rise * easeOut(ratio);
+    word.scale.set(pop(ratio, JUDGE_EFFECT.word.pop.from, JUDGE_EFFECT.word.pop.until));
+    word.alpha = Math.min(1, ratio / 0.08, (1 - ratio) / 0.35);
+  }
 }
 
 function createWord(text: string, color: number) {

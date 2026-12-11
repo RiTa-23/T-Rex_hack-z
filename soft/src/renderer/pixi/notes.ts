@@ -22,6 +22,9 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
   return view;
 }
 
+// 落ちる速さ (px/ms)。レーンの上端からレセプターまでを、ちょうど APPROACH_MS で進む。
+const SPEED = (LANE.receptor.y - LANE.top) / APPROACH_MS;
+
 // ノーツ 1 つぶん。
 class Note extends Graphics {
   constructor(shape: GraphicsContext) {
@@ -31,8 +34,11 @@ class Note extends Graphics {
 
   /** 叩く時刻まで remainingMs のときの姿にする。過ぎていたら負。0 のときレセプターの位置にいる。 */
   apply(remainingMs: number) {
-    this.y = noteY(remainingMs);
-    this.alpha = noteAlpha(remainingMs);
+    this.y = LANE.receptor.y - remainingMs * SPEED;
+
+    const fadeIn = (APPROACH_MS - remainingMs) / NOTE.fadeInMs;
+    const fadeOut = 1 + remainingMs / NOTE.fadeOutMs;
+    this.alpha = Math.min(1, fadeIn, fadeOut);
   }
 }
 
@@ -49,17 +55,4 @@ function notesOnLane({ now, notes }: ReadonlyPlayState, part: Part) {
   return notes
     .between(now - NOTE.fadeOutMs, now + APPROACH_MS)
     .filter((note) => note.value === part.id);
-}
-
-// 落ちる速さ (px/ms)。レーンの上端からレセプターまでを、ちょうど APPROACH_MS で進む。
-const SPEED = (LANE.receptor.y - LANE.top) / APPROACH_MS;
-
-function noteY(remainingMs: number) {
-  return LANE.receptor.y - remainingMs * SPEED;
-}
-
-function noteAlpha(remainingMs: number) {
-  const fadeIn = (APPROACH_MS - remainingMs) / NOTE.fadeInMs;
-  const fadeOut = 1 + remainingMs / NOTE.fadeOutMs;
-  return Math.min(1, fadeIn, fadeOut);
 }
