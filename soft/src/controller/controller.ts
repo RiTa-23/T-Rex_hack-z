@@ -25,17 +25,24 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   });
 
   const clock = createClock();
+  const input = createInput(clock);
   const sound = createSound();
   // 画面のタップも入力の 1 つとして Input に流す。
-  const scene = await createScene(app.renderer, (part) => input.hit(part));
-  // 叩かれたら、そのパートの音を鳴らしてキャラを跳ねさせる。
-  const input = createInput(clock, (part, time) => {
-    sound.play(part);
-    scene.hop(part, time);
-  });
-
+  const scene = await createScene(app.renderer, input.hit);
   app.stage.addChild(scene.view);
-  app.ticker.add(() => scene.update(clock.elapsed()));
+
+  // 毎フレーム、前のフレームからいままでに叩かれた記録を Timeline から読み、
+  // そのパートの音を鳴らしてキャラを跳ねさせる。
+  let readUntil = clock.elapsed();
+  app.ticker.add(() => {
+    const now = clock.elapsed();
+    for (const { time, value: part } of input.timeline.between(readUntil, now)) {
+      sound.play(part);
+      scene.hop(part, time);
+    }
+    readUntil = now;
+    scene.update(now);
+  });
 
   return {
     mount: (target) => target.appendChild(app.canvas),
