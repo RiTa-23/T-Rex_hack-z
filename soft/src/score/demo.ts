@@ -1,5 +1,5 @@
 import type { CharacterId } from "#/config";
-import type { ITimelineEntry } from "#/timeline/timeline";
+import { Timeline, type ITimelineEntry } from "#/timeline/timeline";
 
 // 仮の固定譜面。4 人が 1 つずつ楽器を持つ合奏を想定した、オリジナルのループ。
 // BPM 120・4/4 拍子・8 小節。1 拍 = 0.5 秒、1 小節 = 2 秒。
@@ -41,3 +41,14 @@ export const demoScore: Record<CharacterId, ScoreEntry[]> = {
   castanets: hits("castanets"),
   triangle: hits("triangle"),
 };
+
+// 全パートを 1 本にまとめた譜面。上の表は秒で書いてあるので、ここでミリ秒に直す。
+export function createDemoScore(): Timeline<CharacterId> {
+  const score = new Timeline<CharacterId>();
+  score.add(
+    Object.values(demoScore).flatMap((entries) =>
+      entries.map(({ time, value }) => ({ time: time * 1000, value })),
+    ),
+  );
+  return score;
+}
