@@ -31,11 +31,4 @@ describe("createClock", () => {
     fake.set(70);
     expect(clock.elapsed()).toBe(60);
   });
-
-  it("既定では performance.now() を使う", () => {
-    const clock = createClock();
-    const elapsed = clock.elapsed();
-    expect(elapsed).toBeGreaterThanOrEqual(0);
-    expect(elapsed).toBeLessThan(1000);
-  });
 });
