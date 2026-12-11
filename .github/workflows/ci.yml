@@ -1,0 +1,30 @@
+name: CI
+
+# soft/ のフォーマット・lint・型検査とビルドを機械検証する。
+# パスで絞らない: 絞ると対象外の変更だけの PR でチェックが付かず、通ったのか未実行なのか区別できない。
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  soft:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: soft
+    steps:
+      - uses: actions/checkout@v7
+
+      # Vite+ のバージョンは soft/package.json (catalog) が正。Node と pnpm も vp が揃える。
+      - uses: voidzero-dev/setup-vp@v1.22.1
+        with:
+          working-directory: soft
+          cache: true
+          run-install: true
+
+      - name: Check (format / lint / types)
+        run: vp check
+
+      - name: Build
+        run: vp build
