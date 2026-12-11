@@ -29,7 +29,7 @@ git branch --show-current && git rev-parse origin/main
 - 現在のブランチの HEAD が `origin/main` と同一、または既に main へマージ済み
   (= このブランチでの作業は完了しており、新しい変更は別の作業単位)
 
-新しい作業は [CLAUDE.md](../../../CLAUDE.md) の「作業の流れ」どおりワークツリーで始める:
+新しい作業は [AGENTS.md](../../../AGENTS.md) の「作業の流れ」どおりワークツリーで始める:
 
 ```bash
 git fetch origin

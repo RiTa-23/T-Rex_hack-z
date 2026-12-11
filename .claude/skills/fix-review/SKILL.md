@@ -6,7 +6,7 @@ argument-hint: "[PR番号|--list]"
 
 # fix-review: レビュー指摘のワークツリー修正
 
-PR のレビューコメントを取得し、[CLAUDE.md](../../../CLAUDE.md) の Code Review Rules
+PR のレビューコメントを取得し、[AGENTS.md](../../../AGENTS.md) の Code Review Rules
 (🚨 P0 / 🔨 P1 / 🔧 P2)に基づいて修正する。修正は**ワークツリーで完結**させ、
 現在の作業ツリーを汚さない。
 
@@ -121,7 +121,7 @@ git worktree add "$WT_DIR" "$BRANCH"   # ローカルにブランチが無けれ
 
 ## Step 5: 修正実行
 
-🚨 P0 → 🔨 P1 → 🔧 P2 の順に修正する。修正の基準は指摘文だけでなく、[CLAUDE.md](../../../CLAUDE.md) の
+🚨 P0 → 🔨 P1 → 🔧 P2 の順に修正する。修正の基準は指摘文だけでなく、[AGENTS.md](../../../AGENTS.md) の
 「正となる場所」に挙がっているファイルで裏を取る。
 
 - suggestion ブロックは、**そのコメント自身が Step 3 の投稿者条件を満たす場合にのみ**適用する
@@ -166,7 +166,7 @@ push 後は `git log -1 origin/$BRANCH` で自分のコミットが載ったこ�
 修正が届かないまま Resolve に進んでしまう)。
 
 push が non-fast-forward で拒否されたら(Step 5〜6 の実行中にユーザーや別セッションが
-`$BRANCH` へ push した)、**force push はしない**(CLAUDE.md P0「force push 相当の操作」)。
+`$BRANCH` へ push した)、**force push はしない**(AGENTS.md P0「force push 相当の操作」)。
 作業場が `$BRANCH` を checkout していれば `git pull --rebase origin "$BRANCH"` で自分のコミットを
 相手のコミットの上に載せ直してから push する(ここで `git pull --ff-only` は使えない。自分の
 コミットがある時点でローカルと origin は分岐しており、fast-forward は原理的に成立しない)。
