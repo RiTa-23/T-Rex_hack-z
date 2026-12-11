@@ -1,24 +1,22 @@
-import { GOOD_WINDOW_MS, type PartId } from "#/config";
+import { JUDGE_WINDOW_MS, type PartId } from "#/config";
 import type { ITimelineEntry, Timeline } from "#/timeline/timeline";
 
-/** 判定の良し悪し。いまは Good だけ。 */
-export type Grade = "good";
+export type Grade = "perfect" | "good" | "miss";
 
-/** 取れたノーツ 1 つぶんの判定。 */
+/** ノーツ 1 つぶんの判定。 */
 export type Judge = { part: PartId; grade: Grade };
 
+type JudgeState = { notes: Timeline<PartId>; judges: Timeline<Judge> };
+
 // 打鍵 1 つを判定する。
-// 同じパートのまだ取られていないノーツのうち、叩いた時刻に一番近いものが GOOD_WINDOW_MS の中にあれば、
-// notes から抜いて judges に Good を記録する。抜いてしまうので、1 つのノーツが 2 回取られることはない。
-export function judge(
-  { notes, judges }: { notes: Timeline<PartId>; judges: Timeline<Judge> },
-  part: PartId,
-  time: number,
-): void {
+// 同じパートのまだ判定されていないノーツのうち、叩いた時刻に一番近いものを notes から抜いて、
+// ずれに応じた判定を judges に記録する。抜いてしまうので、1 つのノーツが 2 回判定されることはない。
+// 探すのは前後 JUDGE_WINDOW_MS.miss まで。その中にノーツがなければ何も記録しない (空打ちは Miss にしない)。
+export function judgeHit({ notes, judges }: JudgeState, part: PartId, time: number): void {
   const distance = (note: ITimelineEntry<PartId>) => Math.abs(note.time - time);
 
   const nearest = notes
-    .between(time - GOOD_WINDOW_MS, time + GOOD_WINDOW_MS)
+    .between(time - JUDGE_WINDOW_MS.miss, time + JUDGE_WINDOW_MS.miss)
     .filter((note) => note.value === part)
     // 同じ近さなら、先に来たほうを取る。
     .reduce<ITimelineEntry<PartId> | undefined>(
@@ -28,5 +26,25 @@ export function judge(
   if (!nearest) return;
 
   notes.remove(nearest);
-  judges.add({ time, value: { part, grade: "good" } });
+  judges.add({ time, value: { part, grade: gradeOf(distance(nearest)) } });
+}
+
+function gradeOf(distance: number): Grade {
+  if (distance <= JUDGE_WINDOW_MS.perfect) return "perfect";
+  if (distance <= JUDGE_WINDOW_MS.good) return "good";
+  return "miss";
+}
+
+// 叩かれないまま、now の時点でもう叩けなくなったノーツを Miss にする。
+// notes から抜いて、叩けなくなった時刻 (ノーツの時刻 + JUDGE_WINDOW_MS.miss) で judges に記録する。
+// 呼ぶ間隔が空いても、記録される時刻は変わらない。
+export function judgePassed({ notes, judges }: JudgeState, now: number): void {
+  const passed = notes.between(-Infinity, now - JUDGE_WINDOW_MS.miss);
+  notes.remove(passed);
+  judges.add(
+    passed.map((note) => ({
+      time: note.time + JUDGE_WINDOW_MS.miss,
+      value: { part: note.value, grade: "miss" },
+    })),
+  );
 }
