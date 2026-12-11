@@ -14,7 +14,6 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const app = new Application();
   await app.init({
     resizeTo: host,
-    // 不透明な canvas にする (透過だとブラウザ側の合成が余分にかかる)。
     background: 0xfbf3df,
     antialias: true,
     autoDensity: true,
