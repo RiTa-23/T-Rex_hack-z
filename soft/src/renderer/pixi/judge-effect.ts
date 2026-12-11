@@ -1,7 +1,8 @@
 import { Container, Graphics, GraphicsContext, Text } from "pixi.js";
 import { COLORS, JUDGE_EFFECT, LANE, OUTLINE_WIDTH, PART, TEXTURES, type Part } from "#/config";
-import type { Grade } from "#/controller/judge";
+import type { Grade, Judge } from "#/controller/judge";
 import type { ReadonlyPlayState } from "#/play-store";
+import type { ITimelineEntry } from "#/timeline/timeline";
 import { easeOut, lerp, pop } from "./easing";
 import { createPool, type IPoolItem } from "./pool";
 
@@ -21,18 +22,23 @@ export function createJudgeEffect(part: Part, state: ReadonlyPlayState) {
     takeEffects: createPool(() => addEffect(view, part, style, shapes)),
   }));
 
-  view.onRender = () => {
-    const judges = judgesOnScreen(state, part);
-    for (const { grade, takeEffects } of kinds) {
-      const ofGrade = judges.filter((judge) => judge.value.grade === grade);
-      const effects = takeEffects(ofGrade.length);
-      for (const [index, judge] of ofGrade.entries()) {
-        effects[index].apply((state.now - judge.time) / JUDGE_EFFECT.durationMs);
-      }
-    }
-  };
+  view.onRender = () => applyEffects(kinds, judgesOnScreen(state, part), state.now);
 
   return view;
+}
+
+/** 判定の種類 1 つぶんの演出の出どころ。 */
+type Kind = { grade: string; takeEffects: (count: number) => IEffect[] };
+
+// 判定 1 つにつき、その種類の演出を 1 つ割り当てて、判定からの経過に合わせた姿にする。
+function applyEffects(kinds: Kind[], judges: ITimelineEntry<Judge>[], now: number) {
+  for (const { grade, takeEffects } of kinds) {
+    const ofGrade = judges.filter((judge) => judge.value.grade === grade);
+    const effects = takeEffects(ofGrade.length);
+    for (const [index, judge] of ofGrade.entries()) {
+      effects[index].apply((now - judge.time) / JUDGE_EFFECT.durationMs);
+    }
+  }
 }
 
 // このパートの判定のうち、いま演出の途中のもの。
