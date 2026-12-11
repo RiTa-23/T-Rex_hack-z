@@ -62,7 +62,7 @@ git push -u origin "$(git branch --show-current)"
 各セクションを Step 4 の分析結果で埋めて body ファイルを作る。
 
 - タイトル: コミットと同じ型プレフィックス + 日本語要約 (変更全体を 1 行で)。
-  **Squash merge でこのタイトルが main のコミットメッセージになる**
+  **Squash merge でこのタイトルが main のコミットの題になる**
 - 動作確認のチェックリストは、実際に確認したものだけ `[x]` にする
 - **関連 Issue 欄**: PR がその Issue の作業を完了させるなら `Closes #N` と書く
   (マージ時に Issue が自動クローズされる)。参照のみは `#N`
