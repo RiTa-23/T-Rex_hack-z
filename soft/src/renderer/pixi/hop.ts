@@ -1,9 +1,13 @@
 import { HOP, type CharacterId } from "#/config";
-import type { Timeline } from "#/timeline/timeline";
+import type { ReadonlyTimeline } from "#/timeline/timeline";
 
 // そのパートのキャラが now の時点でどれだけ浮いているか。0 が地面、1 がてっぺん。
 // 最後に叩かれてからの経過だけで決まる。跳ねている途中で叩かれたら、そこから跳ね直す。
-export function hopHeight(hits: Timeline<CharacterId>, part: CharacterId, now: number): number {
+export function hopHeight(
+  hits: ReadonlyTimeline<CharacterId>,
+  part: CharacterId,
+  now: number,
+): number {
   const lastHit = hits
     .between(now - HOP.duration, now)
     .filter((hit) => hit.value === part)
