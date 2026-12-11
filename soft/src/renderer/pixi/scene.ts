@@ -1,5 +1,5 @@
 import { Container, type Renderer } from "pixi.js";
-import type { ReadonlyPlayState } from "#/play-store";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createBackground } from "./background";
 import { createParts } from "./parts";
 

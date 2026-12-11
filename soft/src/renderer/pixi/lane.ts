@@ -1,6 +1,6 @@
 import { Container, Graphics } from "pixi.js";
 import { COLORS, LANE, OUTLINE_WIDTH, PART, type Part } from "#/config";
-import type { ReadonlyPlayState } from "#/play-store";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createNotes } from "./notes";
 
 const HEIGHT = LANE.bottom - LANE.top;

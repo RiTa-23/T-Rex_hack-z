@@ -6,7 +6,7 @@ import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
 import { createDemoScore } from "#/score/demo";
-import { createPlayStore } from "#/play-store";
+import { createPlayStore } from "#/play-store/play-store";
 import { Timeline, toTimeline } from "#/timeline/timeline";
 
 export type Controller = {
