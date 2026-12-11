@@ -5,11 +5,11 @@ import type { ReadonlyPlayState } from "#/play-store";
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
 // 描かれるたびに state を読んで、自分のパートの譜面のうち今見えるぶんを並べ直す。
 export function createNotes(part: Part, state: ReadonlyPlayState) {
-  const container = new Container();
-  const takeNotes = createNotePool(container, createNoteShape(part.color));
+  const view = new Container();
+  const takeNotes = createNotePool(view, createNoteShape(part.color));
 
-  container.onRender = () => {
-    const times = noteTimesInView(state, part);
+  view.onRender = () => {
+    const times = activeNoteTimes(state, part);
     for (const [index, note] of takeNotes(times.length).entries()) {
       const remainingMs = times[index] - state.now;
       note.y = noteY(remainingMs);
@@ -17,19 +17,19 @@ export function createNotes(part: Part, state: ReadonlyPlayState) {
     }
   };
 
-  return container;
+  return view;
 }
 
 // 毎フレーム作り直さないよう、一度作ったノーツを取っておいて使い回す。
 // 返す関数は、count 個のノーツを見える状態で返し、残りは隠す。
-function createNotePool(parent: Container, shape: GraphicsContext) {
+function createNotePool(view: Container, shape: GraphicsContext) {
   const pool: Graphics[] = [];
-  parent.on("destroyed", () => shape.destroy());
+  view.on("destroyed", () => shape.destroy());
 
   const createNote = () => {
     const note = new Graphics(shape);
     note.x = PART.width / 2;
-    return parent.addChild(note);
+    return view.addChild(note);
   };
 
   return (count: number) => {
@@ -52,7 +52,7 @@ function createNoteShape(color: number) {
 
 // このパートの譜面のうち、いまレーンに出ているノーツの叩く時刻。
 // 叩く時刻の APPROACH_MS 前に現れ、過ぎてから NOTE.fadeOutMs で消える。
-function noteTimesInView({ now, score }: ReadonlyPlayState, part: Part): number[] {
+function activeNoteTimes({ now, score }: ReadonlyPlayState, part: Part): number[] {
   return score
     .between(now - NOTE.fadeOutMs, now + APPROACH_MS)
     .filter((note) => note.value === part.id)
