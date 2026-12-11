@@ -1,8 +1,11 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
-import { COLORS } from "#/config";
+import { COLORS, type CharacterId } from "#/config";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
+import { demoScore } from "#/score/demo";
+import { Timeline } from "#/timeline/timeline";
+import { createPlayStore } from "#/play-store";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -22,11 +25,22 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
-  app.stage.addChild(await createScene(app.renderer));
 
   const clock = createClock();
-  // いまは叩かれた記録を Timeline に積むだけ。まだどこからも読んでいない。
   const input = createInput(clock);
+
+  // demoScore は秒で書かれているので、ミリ秒に直して載せる。
+  const score = new Timeline<CharacterId>();
+  score.add(
+    Object.values(demoScore).flatMap((entries) =>
+      entries.map(({ time, value }) => ({ time: time * 1000, value })),
+    ),
+  );
+
+  // 毎フレーム playStore の時刻を進める。state はまだどこからも読んでいない。
+  const playStore = createPlayStore({ hits: input.timeline, score });
+  app.ticker.add(() => playStore.update(clock.elapsed()));
+  app.stage.addChild(await createScene(app.renderer));
 
   return {
     mount: (target) => target.appendChild(app.canvas),

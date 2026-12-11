@@ -65,6 +65,9 @@ export class Timeline<T> {
   }
 }
 
+/** 読むだけの Timeline。add / remove は呼べない。 */
+export type ReadonlyTimeline<T> = Pick<Timeline<T>, "entries" | "between">;
+
 function toArray<T>(value: T[] | T): T[] {
   return Array.isArray(value) ? value : [value];
 }
