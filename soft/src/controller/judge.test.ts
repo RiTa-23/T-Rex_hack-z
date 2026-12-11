@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { JUDGE_WINDOW_MS, type PartId } from "#/config";
-import { judge, judgeMisses, type Judge } from "#/controller/judge";
+import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
 import { Timeline, toTimeline, type ITimelineEntry } from "#/timeline/timeline";
 
 const setup = (...entries: ITimelineEntry<PartId>[]) => {
@@ -14,10 +14,10 @@ const setup = (...entries: ITimelineEntry<PartId>[]) => {
   };
 };
 
-describe("judge", () => {
+describe("judgeHit", () => {
   it("ぴったり叩いたノーツは消え、叩いた時刻で Perfect が記録される", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
-    judge(state, "taiko", 1000);
+    judgeHit(state, "taiko", 1000);
     expect(noteTimes()).toEqual([]);
     expect(judges.entries).toEqual([{ time: 1000, value: { part: "taiko", grade: "perfect" } }]);
   });
@@ -29,10 +29,10 @@ describe("judge", () => {
       { time: 3000, value: "taiko" },
       { time: 4000, value: "taiko" },
     );
-    judge(state, "taiko", 1000 - JUDGE_WINDOW_MS.perfect);
-    judge(state, "taiko", 2000 + JUDGE_WINDOW_MS.perfect);
-    judge(state, "taiko", 3000 - JUDGE_WINDOW_MS.perfect - 1);
-    judge(state, "taiko", 4000 + JUDGE_WINDOW_MS.perfect + 1);
+    judgeHit(state, "taiko", 1000 - JUDGE_WINDOW_MS.perfect);
+    judgeHit(state, "taiko", 2000 + JUDGE_WINDOW_MS.perfect);
+    judgeHit(state, "taiko", 3000 - JUDGE_WINDOW_MS.perfect - 1);
+    judgeHit(state, "taiko", 4000 + JUDGE_WINDOW_MS.perfect + 1);
     expect(judges.entries.map((entry) => entry.value.grade)).toEqual([
       "perfect",
       "perfect",
@@ -46,8 +46,8 @@ describe("judge", () => {
       { time: 1000, value: "taiko" },
       { time: 2000, value: "taiko" },
     );
-    judge(state, "taiko", 1000 - JUDGE_WINDOW_MS.good + 1);
-    judge(state, "taiko", 2000 + JUDGE_WINDOW_MS.good - 1);
+    judgeHit(state, "taiko", 1000 - JUDGE_WINDOW_MS.good + 1);
+    judgeHit(state, "taiko", 2000 + JUDGE_WINDOW_MS.good - 1);
     expect(noteTimes()).toEqual([]);
     expect(judges.entries.map((entry) => entry.time)).toEqual([
       1000 - JUDGE_WINDOW_MS.good + 1,
@@ -68,7 +68,7 @@ describe("judge", () => {
       3000 + JUDGE_WINDOW_MS.good + 1,
       4000 + JUDGE_WINDOW_MS.miss - 1,
     ];
-    for (const time of times) judge(state, "taiko", time);
+    for (const time of times) judgeHit(state, "taiko", time);
     expect(noteTimes()).toEqual([]);
     expect(judges.entries).toEqual(
       times.map((time) => ({ time, value: { part: "taiko", grade: "miss" } })),
@@ -77,8 +77,8 @@ describe("judge", () => {
 
   it("Miss の幅の外で叩いても取れず、何も記録されない", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
-    judge(state, "taiko", 1000 - JUDGE_WINDOW_MS.miss - 1);
-    judge(state, "taiko", 1000 + JUDGE_WINDOW_MS.miss + 1);
+    judgeHit(state, "taiko", 1000 - JUDGE_WINDOW_MS.miss - 1);
+    judgeHit(state, "taiko", 1000 + JUDGE_WINDOW_MS.miss + 1);
     expect(noteTimes()).toEqual([1000]);
     expect(judges.entries).toEqual([]);
   });
@@ -88,7 +88,7 @@ describe("judge", () => {
       { time: 1000, value: "taiko" },
       { time: 1300, value: "taiko" },
     );
-    judge(state, "taiko", 1000 + JUDGE_WINDOW_MS.good + 10);
+    judgeHit(state, "taiko", 1000 + JUDGE_WINDOW_MS.good + 10);
     expect(noteTimes()).toEqual([1300]);
     expect(judges.entries.map((entry) => entry.value.grade)).toEqual(["miss"]);
   });
@@ -98,14 +98,14 @@ describe("judge", () => {
       { time: 1000, value: "taiko" },
       { time: 1250, value: "taiko" },
     );
-    judge(state, "taiko", 1000 + JUDGE_WINDOW_MS.good - 10);
+    judgeHit(state, "taiko", 1000 + JUDGE_WINDOW_MS.good - 10);
     expect(noteTimes()).toEqual([1250]);
     expect(judges.entries.map((entry) => entry.value.grade)).toEqual(["good"]);
   });
 
   it("別のパートのノーツは取れない", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
-    judge(state, "handbell", 1000);
+    judgeHit(state, "handbell", 1000);
     expect(noteTimes()).toEqual([1000]);
     expect(judges.entries).toEqual([]);
   });
@@ -115,7 +115,7 @@ describe("judge", () => {
       { time: 1000, value: "taiko" },
       { time: 1100, value: "taiko" },
     );
-    judge(state, "taiko", 1080);
+    judgeHit(state, "taiko", 1080);
     expect(noteTimes()).toEqual([1000]);
   });
 
@@ -124,7 +124,7 @@ describe("judge", () => {
       { time: 1000, value: "taiko" },
       { time: 1100, value: "taiko" },
     );
-    judge(state, "taiko", 1050);
+    judgeHit(state, "taiko", 1050);
     expect(noteTimes()).toEqual([1100]);
   });
 
@@ -133,18 +133,18 @@ describe("judge", () => {
       { time: 1000, value: "taiko" },
       { time: 1050, value: "taiko" },
     );
-    judge(state, "taiko", 1000);
+    judgeHit(state, "taiko", 1000);
     expect(noteTimes()).toEqual([1050]);
-    judge(state, "taiko", 1010);
+    judgeHit(state, "taiko", 1010);
     expect(noteTimes()).toEqual([]);
     expect(judges.entries).toHaveLength(2);
   });
 });
 
-describe("judgeMisses", () => {
+describe("judgePassed", () => {
   it("Miss の幅を過ぎたノーツは消え、叩けなくなった時刻で Miss が記録される", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
-    judgeMisses(state, 1000 + JUDGE_WINDOW_MS.miss + 30);
+    judgePassed(state, 1000 + JUDGE_WINDOW_MS.miss + 30);
     expect(noteTimes()).toEqual([]);
     expect(judges.entries).toEqual([
       { time: 1000 + JUDGE_WINDOW_MS.miss, value: { part: "taiko", grade: "miss" } },
@@ -153,7 +153,7 @@ describe("judgeMisses", () => {
 
   it("まだ叩けるノーツは Miss にならない", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
-    judgeMisses(state, 1000 + JUDGE_WINDOW_MS.miss);
+    judgePassed(state, 1000 + JUDGE_WINDOW_MS.miss);
     expect(noteTimes()).toEqual([1000]);
     expect(judges.entries).toEqual([]);
   });
@@ -163,9 +163,9 @@ describe("judgeMisses", () => {
       { time: 1000, value: "taiko" },
       { time: 1000, value: "handbell" },
     );
-    judge(state, "taiko", 1000);
-    judgeMisses(state, 2000);
-    judgeMisses(state, 3000);
+    judgeHit(state, "taiko", 1000);
+    judgePassed(state, 2000);
+    judgePassed(state, 3000);
     expect(judges.entries.map((entry) => entry.value)).toEqual([
       { part: "taiko", grade: "perfect" },
       { part: "handbell", grade: "miss" },

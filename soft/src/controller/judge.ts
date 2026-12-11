@@ -12,7 +12,7 @@ type JudgeState = { notes: Timeline<PartId>; judges: Timeline<Judge> };
 // 同じパートのまだ判定されていないノーツのうち、叩いた時刻に一番近いものを notes から抜いて、
 // ずれに応じた判定を judges に記録する。抜いてしまうので、1 つのノーツが 2 回判定されることはない。
 // 探すのは前後 JUDGE_WINDOW_MS.miss まで。その中にノーツがなければ何も記録しない (空打ちは Miss にしない)。
-export function judge({ notes, judges }: JudgeState, part: PartId, time: number): void {
+export function judgeHit({ notes, judges }: JudgeState, part: PartId, time: number): void {
   const distance = (note: ITimelineEntry<PartId>) => Math.abs(note.time - time);
 
   const nearest = notes
@@ -38,7 +38,7 @@ function gradeOf(distance: number): Grade {
 // 叩かれないまま、now の時点でもう叩けなくなったノーツを Miss にする。
 // notes から抜いて、叩けなくなった時刻 (ノーツの時刻 + JUDGE_WINDOW_MS.miss) で judges に記録する。
 // 呼ぶ間隔が空いても、記録される時刻は変わらない。
-export function judgeMisses({ notes, judges }: JudgeState, now: number): void {
+export function judgePassed({ notes, judges }: JudgeState, now: number): void {
   const missed = notes.between(-Infinity, now - JUDGE_WINDOW_MS.miss);
   notes.remove(missed);
   judges.add(
