@@ -8,6 +8,11 @@
 
 あくまで推奨なので、やりたいようにやりましょう。
 
+# 時間の単位
+時刻と長さの単位は**ミリ秒**で統一する。Timeline の `time` も、譜面も、Clock もミリ秒。
+ブラウザ (`performance.now()`、入力イベントの `timeStamp`) も PixiJS の ticker もミリ秒なので、そのまま使える。
+秒で受け取るもの (Web Audio / Tone.js) には、渡す場所で秒に直す。整数には丸めない。
+
 # Module
 主に以下のModuleに分けて開発する
 - Input
@@ -36,12 +41,7 @@ flowchart LR
   end
 ```
 
-## 時間
-時刻と長さの単位は**ミリ秒**で統一する。Timeline の `time` も、譜面も、Clock もミリ秒。
-ブラウザ (`performance.now()`、入力イベントの `timeStamp`) も PixiJS の ticker もミリ秒なので、そのまま使える。
-秒で受け取るもの (Web Audio / Tone.js) には、渡す場所で秒に直す。整数には丸めない。
-
-### Clock
+## Clock
 - `performance.now()` で計算。
   - とりあえず音楽流さないので `AudioContext.currentTime` は却下
   - `Date.now()` は精度でも安定性でも劣るし、ほかの API 系も全部これなんで `performance.now()`。
