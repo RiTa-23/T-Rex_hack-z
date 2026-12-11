@@ -42,10 +42,10 @@ flowchart LR
 ```
 
 ## Clock
-- `performance.now()` で計算。
-  - とりあえず音楽流さないので `AudioContext.currentTime` は却下
-  - `Date.now()` は精度でも安定性でも劣るし、ほかの API 系も全部これなんで `performance.now()`。
-- ゲーム内のグローバル時間として Controller 初期化時に一つだけ作る (現状はまだつないでない)
+- performance.now()で計算。
+  - とりあえず音楽流さないので`AudioContext.currentTime`は却下
+  - 精度でも安定性でも劣るらしいしほかのAPI系も全部これなんで`performance.now()`。
+- ゲーム内のグローバル時間としてController初期化時に一つだけ作る(現状は
 - 初期化時からの差分だけを返す。
 
 ## Timeline
