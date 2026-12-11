@@ -2,6 +2,7 @@ import { Container, Graphics, GraphicsContext, Text } from "pixi.js";
 import { COLORS, JUDGE_EFFECT, LANE, OUTLINE_WIDTH, PART, TEXTURES, type Part } from "#/config";
 import type { Grade } from "#/controller/judge";
 import type { ReadonlyPlayState } from "#/play-store";
+import { easeOut, easeOutBack, lerp } from "./math";
 
 type GradeStyle = (typeof JUDGE_EFFECT.grades)[Grade];
 
@@ -133,20 +134,8 @@ function createWord(text: string, color: number) {
   return word;
 }
 
-function lerp(from: number, to: number, ratio: number) {
-  return from + (to - from) * ratio;
-}
-
-// はじめ速く、だんだんゆっくり。
-function easeOut(ratio: number) {
-  return 1 - (1 - ratio) ** 3;
-}
-
 // 小さいところから少し行きすぎるまでふくらんで、元の大きさに落ち着く。
 function popScale(ratio: number) {
   const POP = 0.25;
-  if (ratio >= POP) return 1;
-  const t = ratio / POP;
-  const overshoot = 1.7;
-  return 0.6 + 0.4 * (1 + (overshoot + 1) * (t - 1) ** 3 + overshoot * (t - 1) ** 2);
+  return lerp(0.6, 1, easeOutBack(Math.min(1, ratio / POP)));
 }
