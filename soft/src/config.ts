@@ -57,13 +57,7 @@ export const PERFECT_WINDOW_MS = 50;
 export const GOOD_WINDOW_MS = 120;
 
 /** レーンを落ちてくるノーツ。 */
-export const NOTE = {
-  radius: 45,
-  /** 現れた瞬間にぱっと出ないよう、透明からこの時間をかけて濃くする。 */
-  fadeInMs: 120,
-  /** 叩く時刻を過ぎてから、この時間をかけて薄くなって消える。Miss になる瞬間にちょうど消えきる。 */
-  fadeOutMs: GOOD_WINDOW_MS,
-} as const;
+export const NOTE = { radius: 45 } as const;
 
 /** レーンの真下に立つキャラ。bottom は足元の高さ。 */
 export const CHARACTER = {
