@@ -1,3 +1,5 @@
+import type { Container } from "pixi.js";
+
 // 画面サイズから決まる配置。背景とフィールドの両方がこれを見て描く。
 export type StageLayout = {
   width: number;
@@ -14,6 +16,12 @@ export type StageLayout = {
   laneBottom: number;
   receptorRadius: number;
   receptorY: number;
+};
+
+/** シーンを構成する描画物。view をシーンに載せ、配置が変わるたびに draw を呼ぶ。 */
+export type ScenePart = {
+  view: Container;
+  draw: (layout: StageLayout) => void;
 };
 
 // レーン幅を 1 としたときの、レーン間・左右の余白。
