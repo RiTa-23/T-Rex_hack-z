@@ -25,8 +25,8 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   app.stage.addChild(await createScene(app.renderer));
 
   const clock = createClock();
-  // いまは叩かれた記録を Timeline に積むだけ。叩かれたときの反応はまだない。
-  const input = createInput(clock, () => {});
+  // いまは叩かれた記録を Timeline に積むだけ。まだどこからも読んでいない。
+  const input = createInput(clock);
 
   return {
     mount: (target) => target.appendChild(app.canvas),

@@ -11,21 +11,17 @@ export type Input = {
   destroy: () => void;
 };
 
-// 入力の受け口。どこから来た入力も hit に集め、Timeline に記録してから onHit で知らせる。
+// 入力の受け口。どこから来た入力も hit に集め、Timeline に記録する。記録するだけで、知らせはしない。
+// 叩かれたことを使う側は Timeline を読む。
 // いまはハードの代わりにキーボードを聞く。キーとパートの対応は config の PARTS。
 export function createInput(
   clock: Clock,
-  onHit: (part: CharacterId, time: number) => void,
   target: Pick<EventTarget, "addEventListener" | "removeEventListener"> = window,
 ): Input {
   const timeline = new Timeline<CharacterId>();
   const partByKey = new Map(PARTS.map((part) => [part.key, part.character]));
 
-  const hit = (part: CharacterId) => {
-    const time = clock.elapsed();
-    timeline.add({ time, value: part });
-    onHit(part, time);
-  };
+  const hit = (part: CharacterId) => timeline.add({ time: clock.elapsed(), value: part });
 
   const onKeyDown = (event: Event) => {
     const { code, repeat } = event as KeyboardEvent;
