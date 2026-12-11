@@ -1,6 +1,5 @@
-import { Application, Text } from "pixi.js";
+import { Application } from "pixi.js";
 import { COLORS } from "#/config";
-import { createClock } from "#/clock/clock";
 import { createScene } from "#/renderer/scene";
 
 export type Controller = {
@@ -22,20 +21,6 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     resolution: window.devicePixelRatio,
   });
   app.stage.addChild(await createScene(app.renderer));
-
-  // グローバル時間。1 フレームに 1 回だけここで読み、使う側にはその値を渡す
-  // (各所がそれぞれ読むと、同じフレームの中で時刻がずれる)。
-  const clock = createClock();
-
-  // 仮: 時間が進んでいることを確かめるための表示。使う相手ができたら消す。
-  const debugTime = new Text({ style: { fill: COLORS.ink, fontSize: 24 } });
-  debugTime.position.set(16, 12);
-  app.stage.addChild(debugTime);
-
-  app.ticker.add(() => {
-    const time = clock.elapsed();
-    debugTime.text = `${Math.floor(time)} ms`;
-  });
 
   return {
     mount: (target) => target.appendChild(app.canvas),
