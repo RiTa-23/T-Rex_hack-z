@@ -1,27 +1,11 @@
 # AGENTS.md
 
-AI エージェントがこのリポジトリで作業するときの基準。Claude Code は [CLAUDE.md](CLAUDE.md) 経由でこのファイルを読み込む。
-
 ## リポジトリ概要
 
 ハックツハッカソン ティラノカップのチームリポジトリ。ハードウェアと連動する Web ゲームを作る。
 
 - `hard/` — ハードウェア側 (ファームウェア・回路など)
 - `soft/` — Web アプリ。TanStack Start (React) を Cloudflare Workers にデプロイする
-
-## 正となる場所
-
-事実は正の 1 箇所にだけ書く。他ではリンクのみ (要約の再記述もしない)。
-
-| 対象                           | 正                                                                         |
-| ------------------------------ | -------------------------------------------------------------------------- |
-| 作業の流れ・レビュー基準       | このファイル                                                               |
-| `soft/` のセットアップ・コマンド | [soft/README.md](soft/README.md)                                           |
-| lint・フォーマットの設定       | [soft/vite.config.ts](soft/vite.config.ts)                                 |
-| Cloudflare Workers の設定      | [soft/wrangler.jsonc](soft/wrangler.jsonc)                                 |
-| 依存とそのバージョン           | [soft/package.json](soft/package.json)                                     |
-| チーム共有スキル               | [.claude/skills/](.claude/skills/)                                         |
-| タスク                         | [GitHub Issues](https://github.com/RiTa-23/T-Rex_hack-z/issues)            |
 
 ## 作業の流れ (固定)
 
@@ -58,15 +42,6 @@ AI エージェントがこのリポジトリで作業するときの基準。Cl
 - `src/` 内の import は `#/` エイリアスを使う (`#/components/Foo`)。
 - ESLint / Prettier / Biome は入れない。
 
-## 予定している技術 (未導入)
-
-依存だけ入っていて、コードはまだない。使い始めるときに構成を決める。
-
-- ルーム管理・接続確立: Durable Objects + partyserver (WebSocket)
-- プレイ中の通信: WebRTC
-- 描画: PixiJS
-- 状態管理: Zustand
-
 ## Code Review Rules
 
 AI と人間のレビュー共通の基準。指摘は `{絵文字} 結論を一行で` → 理由・修正案 の形式で、重要度の絵文字を先頭に付ける。
@@ -86,7 +61,6 @@ AI と人間のレビュー共通の基準。指摘は `{絵文字} 結論を一
 
 - ロジックエラー
 - このファイルの「soft/ の決まりごと」への違反 (自動生成ファイルの手編集、`vite` からの直接 import など)
-- 正となる場所との重複記述 (**この PR が新たに追加した重複に限る**)
 
 ### P2 (推奨)
 
