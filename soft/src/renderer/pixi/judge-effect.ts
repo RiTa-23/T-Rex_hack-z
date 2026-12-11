@@ -4,7 +4,7 @@ import type { Grade, Judge } from "#/controller/judge";
 import type { ReadonlyPlayState } from "#/play-store";
 import type { ITimelineEntry } from "#/timeline/timeline";
 import { easeOut, lerp, pop } from "./easing";
-import { createPool, type IPoolItem } from "./pool";
+import { createPool } from "./pool";
 
 type GradeStyle = (typeof JUDGE_EFFECT.grades)[Grade];
 
@@ -19,7 +19,7 @@ export function createJudgeEffect(part: Part, state: ReadonlyPlayState) {
   // 判定の種類ごとに形が違うので、使い回しも種類ごとに分ける。
   const kinds = Object.entries(JUDGE_EFFECT.grades).map(([grade, style]) => ({
     grade,
-    takeEffects: createPool(() => addEffect(view, part, style, shapes)),
+    takeEffects: createPool(() => view.addChild(new Effect(part, style, shapes))),
   }));
 
   view.onRender = () => applyEffects(kinds, judgesOnScreen(state, part), state.now);
@@ -28,7 +28,7 @@ export function createJudgeEffect(part: Part, state: ReadonlyPlayState) {
 }
 
 /** 判定の種類 1 つぶんの演出の出どころ。 */
-type Kind = { grade: string; takeEffects: (count: number) => IEffect[] };
+type Kind = { grade: string; takeEffects: (count: number) => Effect[] };
 
 // 判定 1 つにつき、その種類の演出を 1 つ割り当てて、判定からの経過に合わせた姿にする。
 function applyEffects(kinds: Kind[], judges: ITimelineEntry<Judge>[], now: number) {
@@ -69,29 +69,32 @@ function createShapes(color: number): Shapes {
   };
 }
 
-interface IEffect extends IPoolItem {
+// 演出 1 つぶん。輪とつぶと、ことば。
+class Effect extends Container {
+  readonly #style: GradeStyle;
+  readonly #ring: Graphics;
+  readonly #dots: Graphics[];
+  readonly #word: Text;
+
+  constructor(part: Part, style: GradeStyle, shapes: Shapes) {
+    super();
+    this.#style = style;
+    this.#ring = new Graphics(shapes.ring);
+    this.#ring.visible = style.ringScale > 0;
+    this.#dots = Array.from({ length: style.dots }, () => new Graphics(shapes.dot));
+    this.#word = createWord(style.word, part.color);
+
+    const burst = new Container({ children: [this.#ring, ...this.#dots] });
+    burst.position.set(PART.width / 2, LANE.receptor.y);
+    this.addChild(burst, this.#word);
+  }
+
   /** ratio まで進んだときの姿にする。判定が出た瞬間が 0、消えるときが 1。 */
-  apply: (ratio: number) => void;
-}
-
-function addEffect(parent: Container, part: Part, style: GradeStyle, shapes: Shapes): IEffect {
-  const ring = new Graphics(shapes.ring);
-  ring.visible = style.ringScale > 0;
-  const dots = Array.from({ length: style.dots }, () => new Graphics(shapes.dot));
-  const burst = new Container({ children: [ring, ...dots] });
-  burst.position.set(PART.width / 2, LANE.receptor.y);
-
-  const word = createWord(style.word, part.color);
-  const view = parent.addChild(new Container({ children: [burst, word] }));
-
-  return {
-    view,
-    apply: (ratio) => {
-      applyRing(ring, style, ratio);
-      applyDots(dots, style, ratio);
-      applyWord(word, style, ratio);
-    },
-  };
+  apply(ratio: number) {
+    applyRing(this.#ring, this.#style, ratio);
+    applyDots(this.#dots, this.#style, ratio);
+    applyWord(this.#word, this.#style, ratio);
+  }
 }
 
 // 輪を、レセプターから広がりながら薄くなる途中の姿にする。
