@@ -34,12 +34,14 @@ describe("createReader", () => {
     expect(values(read(21))).toEqual(["a"]);
   });
 
-  it("読み位置は reader ごとに別", () => {
+  it("こまめに読む reader がいても、たまに読む reader は取りこぼさない", () => {
     const timeline = new Timeline<string>();
+    const often = createReader(timeline);
+    const rarely = createReader(timeline);
     timeline.add({ time: 10, value: "a" });
-    const first = createReader(timeline);
-    const second = createReader(timeline);
-    expect(values(first(20))).toEqual(["a"]);
-    expect(values(second(20))).toEqual(["a"]);
+    expect(values(often(20))).toEqual(["a"]);
+    timeline.add({ time: 30, value: "b" });
+    expect(values(often(40))).toEqual(["b"]);
+    expect(values(rarely(40))).toEqual(["a", "b"]);
   });
 });
