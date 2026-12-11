@@ -38,7 +38,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   );
 
   // 毎フレーム playStore の時刻を進める。state はまだどこからも読んでいない。
-  const playStore = createPlayStore({ hits: input.timeline, score });
+  const playStore = createPlayStore({ now: clock.elapsed(), hits: input.timeline, score });
   app.ticker.add(() => playStore.update(clock.elapsed()));
   app.stage.addChild(await createScene(app.renderer));
 

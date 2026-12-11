@@ -13,9 +13,7 @@ export type ReadonlyPlayState = {
   readonly score: ReadonlyTimeline<CharacterId>;
 };
 
-export function createPlayStore(sources: Omit<PlayState, "now">) {
-  const state: PlayState = { now: Number.NEGATIVE_INFINITY, ...sources };
-
+export function createPlayStore(state: PlayState) {
   return {
     state: state as ReadonlyPlayState,
     update: (now: number) => {
