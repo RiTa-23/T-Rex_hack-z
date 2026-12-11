@@ -11,6 +11,10 @@ on:
     branches: [main]
     paths: *paths
 
+# CI はコードを読んで検査するだけなので、トークンは読み取り専用にする。
+permissions:
+  contents: read
+
 jobs:
   soft:
     runs-on: ubuntu-latest
