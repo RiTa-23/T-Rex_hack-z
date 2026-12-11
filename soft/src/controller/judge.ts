@@ -39,10 +39,10 @@ function gradeOf(distance: number): Grade {
 // notes から抜いて、叩けなくなった時刻 (ノーツの時刻 + JUDGE_WINDOW_MS.miss) で judges に記録する。
 // 呼ぶ間隔が空いても、記録される時刻は変わらない。
 export function judgePassed({ notes, judges }: JudgeState, now: number): void {
-  const missed = notes.between(-Infinity, now - JUDGE_WINDOW_MS.miss);
-  notes.remove(missed);
+  const passed = notes.between(-Infinity, now - JUDGE_WINDOW_MS.miss);
+  notes.remove(passed);
   judges.add(
-    missed.map((note) => ({
+    passed.map((note) => ({
       time: note.time + JUDGE_WINDOW_MS.miss,
       value: { part: note.value, grade: "miss" },
     })),
