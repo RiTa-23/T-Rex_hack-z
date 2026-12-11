@@ -3,7 +3,7 @@ import { createReader } from "#/timeline/reader";
 import type { Timeline } from "#/timeline/timeline";
 
 type Reactor = {
-  hop: (part: CharacterId, time: number) => void;
+  hit: (part: CharacterId, time: number) => void;
   update: (time: number) => void;
 };
 
@@ -13,7 +13,7 @@ export function createHitReaction(hits: Timeline<CharacterId>, scene: Reactor) {
 
   return {
     update: (now: number) => {
-      for (const hit of readHits(now)) scene.hop(hit.value, hit.time);
+      for (const hit of readHits(now)) scene.hit(hit.value, hit.time);
       scene.update(now);
     },
   };
