@@ -1,9 +1,9 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
 import { COLORS } from "#/config";
+import { createHitReaction } from "#/controller/hit-reaction";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
-import { createReader } from "#/timeline/reader";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -30,10 +30,10 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  const readHits = createReader(input.timeline);
+  const hitReaction = createHitReaction(input.timeline);
   app.ticker.add(() => {
     const now = clock.elapsed();
-    for (const hit of readHits(now)) scene.hop(hit.value, hit.time);
+    for (const hit of hitReaction.newHits(now)) scene.hop(hit.value, hit.time);
     scene.update(now);
   });
 
