@@ -25,9 +25,14 @@ export const COLORS = {
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
 
-/** 画面に出す文字の書体。手前ほど優先し、入っていなければ次を使う。 */
-export const FONT_FAMILY =
-  '"Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", sans-serif';
+/**
+ * 画面に出す文字の書体。name は同梱している「じゆうちょうフォント」で、src/assets/fonts に置いてある。
+ * 入っているのは、かな・英数字・記号だけ。漢字を出すなら、フォントファイルを作り直す。
+ */
+export const FONT = { name: "Jiyucho" } as const;
+
+/** 手前ほど優先する。同梱の書体を読み込めなかったときと、入っていない字は、次の書体で出す。 */
+export const FONT_FAMILY = `"${FONT.name}", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", sans-serif`;
 
 /**
  * SVG をテクスチャにするときの大きさ。
