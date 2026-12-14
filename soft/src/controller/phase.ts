@@ -3,7 +3,7 @@ import type { IReadonlyTimeline, ITimelineEntry } from "#/timeline/timeline";
 /** ゲームの段階。いつから始まったかを Timeline に記録する。 */
 export type Phase = "playing";
 
-/** 何も記録されていないとき (叩かれて始まるのを待っているとき) の段階。 */
+/** 何も記録されていないとき (全パートの準備がそろって始まるのを待っているとき) の段階。 */
 export type PhaseOrWaiting = Phase | "waiting";
 
 // now の時点でいちばん新しい段階の記録。まだ何も始まっていなければ undefined。

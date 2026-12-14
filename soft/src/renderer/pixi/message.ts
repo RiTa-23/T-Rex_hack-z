@@ -12,7 +12,7 @@ export function createMessages(renderer: Renderer, state: ReadonlyPlayState) {
   return view;
 }
 
-// 叩かれて始まるのを待っているあいだの案内。待っているあいだはゆっくり揺れ、始まったら消える。
+// 全パートの準備がそろうのを待っているあいだの案内。待っているあいだはゆっくり揺れ、始まったら消える。
 // 姿は state の時刻と段階の記録だけで決まるので、こちらでは何も覚えない。
 function createStartMessage(state: ReadonlyPlayState) {
   const view = createPanel(MESSAGE.start.text);

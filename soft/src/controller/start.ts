@@ -9,7 +9,8 @@ type StartState = {
   phases: Timeline<Phase>;
 };
 
-// 叩かれた時刻 time でゲームを始める。始まるのを待っているときだけ始め、それ以外は何もしない。
+// 時刻 time でゲームを始める。time は、全パートの準備をそろえた打鍵の時刻。
+// 始まるのを待っているときだけ始め、それ以外は何もしない。
 // 時計は止めずに 1 本のまま使い、譜面のほうを time からずらして置く。
 // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭は time から APPROACH_MS だけ後ろにする。
 export function startGame({ score, notes, phases }: StartState, time: number): void {

@@ -3,6 +3,7 @@ import { createClock } from "#/clock/clock";
 import { COLORS, type PartId } from "#/config";
 import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
+import { isAllReady } from "#/controller/ready";
 import { startGame } from "#/controller/start";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
@@ -32,25 +33,28 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  // 譜面はまだ入れない。どれかのパートが叩かれたら startGame が入れる。
+  // 譜面はまだ入れない。全パートの準備ができたら startGame が入れる。
   const score = new Timeline<PartId>();
   const notes = new Timeline<PartId>();
   const judges = new Timeline<Judge>();
   const phases = new Timeline<Phase>();
+  const hits = input.timeline;
 
   const sound = createSound();
   input.onHit((part, time) => {
     // 始まる前でも音は鳴らす。叩くと鳴ることが、そのまま遊び方の案内になる。
     sound.play(part);
     judgeHit({ notes, judges }, part, time);
+    // 叩かれたパートは準備ができたとみなす。この打鍵で全パートがそろったら始める。
+    // Input は記録してから知らせるので、いまの打鍵も hits に入っている。
     // 判定のあとに始めるので、始めるきっかけになった打鍵は判定されない。
-    startGame({ score, notes, phases }, time);
+    if (isAllReady({ hits, phases }, time)) startGame({ score, notes, phases }, time);
   });
 
   // 毎フレーム、描画の前に state を進める。描画側は state を読むだけ。
   const playStore = createPlayStore({
     now: clock.elapsed(),
-    hits: input.timeline,
+    hits,
     score,
     notes,
     judges,
