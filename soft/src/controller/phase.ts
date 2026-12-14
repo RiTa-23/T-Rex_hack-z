@@ -13,9 +13,28 @@ export function currentPhase(
   phases: IReadonlyTimeline<Phase>,
   now: number,
 ): ITimelineEntry<Phase> | undefined {
+  return findLatest(phases, now, () => true);
+}
+
+// now の時点までのうち、段階 value に入ったいちばん新しい記録。なければ undefined。
+// いまの段階が value のあとに進んでいても返すので、value に入ってからの経過を測れる。
+export function latestPhaseOf(
+  phases: IReadonlyTimeline<Phase>,
+  value: Phase,
+  now: number,
+): ITimelineEntry<Phase> | undefined {
+  return findLatest(phases, now, (entry) => entry.value === value);
+}
+
+function findLatest(
+  phases: IReadonlyTimeline<Phase>,
+  now: number,
+  match: (entry: ITimelineEntry<Phase>) => boolean,
+): ITimelineEntry<Phase> | undefined {
   const { entries } = phases;
   for (let index = entries.length - 1; index >= 0; index--) {
-    if (entries[index].time <= now) return entries[index];
+    const entry = entries[index];
+    if (entry.time <= now && match(entry)) return entry;
   }
   return undefined;
 }

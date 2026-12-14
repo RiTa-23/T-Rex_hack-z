@@ -10,7 +10,7 @@ import {
   TEXTURES,
   type Part,
 } from "#/config";
-import { currentPhase } from "#/controller/phase";
+import { latestPhaseOf } from "#/controller/phase";
 import { readyTimes } from "#/controller/ready";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { pop } from "./easing";
@@ -26,11 +26,12 @@ export function createReadyMark(part: Part, state: ReadonlyPlayState) {
 
 function applyMark(view: Container, part: Part, state: ReadonlyPlayState) {
   const { now, phases } = state;
-  const phase = currentPhase(phases, now);
+  const countdown = latestPhaseOf(phases, "countdown", now);
 
   // カウントダウンが始まったあと。全パートの準備ができているので、どの印も出たまま札と同じ長さで消える。
-  if (phase) {
-    const ratio = Math.min(1, (now - phase.time) / MESSAGE.start.fadeMs);
+  // 演奏が始まっても、消え始めはカウントダウンの始まりのまま変えない。
+  if (countdown) {
+    const ratio = Math.min(1, (now - countdown.time) / MESSAGE.start.fadeMs);
     view.visible = ratio < 1;
     view.alpha = 1 - ratio;
     view.scale.set(1);

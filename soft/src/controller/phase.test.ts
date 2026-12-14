@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { currentPhase, phaseAt, type Phase } from "#/controller/phase";
+import { currentPhase, latestPhaseOf, phaseAt, type Phase } from "#/controller/phase";
 import { Timeline } from "#/timeline/timeline";
 
 describe("phaseAt", () => {
@@ -38,5 +38,19 @@ describe("currentPhase", () => {
     expect(currentPhase(phases, 500)).toBeUndefined();
     expect(currentPhase(phases, 2000)).toBe(first);
     expect(currentPhase(phases, 3000)).toBe(second);
+  });
+});
+
+describe("latestPhaseOf", () => {
+  it("いまの段階が先に進んでいても、指定した段階に入った記録を返す", () => {
+    const phases = new Timeline<Phase>();
+    const countdown = { time: 1000, value: "countdown" as const };
+    const playing = { time: 3400, value: "playing" as const };
+    phases.add([countdown, playing]);
+    expect(latestPhaseOf(phases, "countdown", 999)).toBeUndefined();
+    expect(latestPhaseOf(phases, "countdown", 1000)).toBe(countdown);
+    expect(latestPhaseOf(phases, "countdown", 5000)).toBe(countdown);
+    expect(latestPhaseOf(phases, "playing", 3399)).toBeUndefined();
+    expect(latestPhaseOf(phases, "playing", 5000)).toBe(playing);
   });
 });

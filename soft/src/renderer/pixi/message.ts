@@ -1,6 +1,6 @@
 import { Container, Graphics, Text, type Renderer } from "pixi.js";
 import { COLORS, FONT_FAMILY, MESSAGE, OUTLINE_WIDTH, TEXTURES } from "#/config";
-import { currentPhase } from "#/controller/phase";
+import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCountdown } from "./countdown";
 import { easeOut } from "./easing";
@@ -26,9 +26,10 @@ function applyStart(view: Container, { now, phases }: ReadonlyPlayState) {
   const { bob, fadeMs } = MESSAGE.start;
   view.y = MESSAGE.y + Math.sin((now / bob.periodMs) * Math.PI * 2) * bob.height;
 
-  const phase = currentPhase(phases, now);
   // カウントダウンが始まってからの消え具合。待っているあいだは 0、消えきったら 1。
-  const ratio = phase ? Math.min(1, (now - phase.time) / fadeMs) : 0;
+  // 演奏が始まっても、消え始めはカウントダウンの始まりのまま変えない。
+  const countdown = latestPhaseOf(phases, "countdown", now);
+  const ratio = countdown ? Math.min(1, (now - countdown.time) / fadeMs) : 0;
   view.visible = ratio < 1;
   view.alpha = 1 - ratio;
   // 消えながら少しふくらむ。

@@ -1,6 +1,6 @@
 import { Container, Text } from "pixi.js";
-import { COLORS, COUNTDOWN, COUNTDOWN_MS, FONT_FAMILY, MESSAGE, TEXTURES } from "#/config";
-import { currentPhase, type Phase } from "#/controller/phase";
+import { COLORS, COUNTDOWN, FONT_FAMILY, MESSAGE, TEXTURES } from "#/config";
+import { latestPhaseOf, type Phase } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import type { IReadonlyTimeline } from "#/timeline/timeline";
 import { pop } from "./easing";
@@ -32,11 +32,11 @@ function applyCountdown(words: Text[], { now, phases }: ReadonlyPlayState) {
 // now の時点で出していることばの番号と、そのことばを出している時間のうちどこまで進んだか (0 から 1)。
 // 何も出していなければ undefined。
 function countdownStep(phases: IReadonlyTimeline<Phase>, now: number) {
-  const phase = currentPhase(phases, now);
-  if (!phase) return undefined;
+  const countdown = latestPhaseOf(phases, "countdown", now);
+  if (!countdown) return undefined;
 
-  // カウントダウンを始めてからのミリ秒。演奏はカウントダウンを始めてから COUNTDOWN_MS 後に始まる。
-  const since = now - phase.time + (phase.value === "playing" ? COUNTDOWN_MS : 0);
+  // カウントダウンを始めてからのミリ秒。最後のことばは演奏が始まってから出る。
+  const since = now - countdown.time;
   const index = Math.floor(since / COUNTDOWN.stepMs);
   if (index >= COUNTDOWN.words.length) return undefined;
   return { index, ratio: (since - index * COUNTDOWN.stepMs) / COUNTDOWN.stepMs };
