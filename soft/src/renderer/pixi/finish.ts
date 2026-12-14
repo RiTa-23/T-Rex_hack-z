@@ -2,7 +2,7 @@ import { Text } from "pixi.js";
 import { COLORS, COUNTDOWN, FINISH, FONT_FAMILY, MESSAGE, TEXTURES } from "#/config";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { pop } from "./easing";
+import { pop } from "#/renderer/pixi/easing";
 
 // 曲が終わったことを知らせることば。曲が終わったら画面の中央にふくらんで出て、そのあとは出したまま揺れる。
 // 姿は state の時刻と段階の記録だけで決まるので、こちらでは何も覚えない。
