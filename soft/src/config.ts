@@ -6,8 +6,8 @@ import triangle from "#/assets/characters/triangle.svg";
 // プレイ画面の設定。数値や色を変えたいときは、まずここを見る。
 // 座標と大きさはすべて、下の SCREEN (FullHD) の上での px。時間はミリ秒。
 //
-// 並びは「画面全体 → パート → タイミング → レーン → ノーツ → 判定の演出 → キャラ」。
-// レーン以降は画面の上から下の順。
+// 並びは「画面全体 → パート → タイミング → レーン → ノーツ → 判定の演出 → キャラ → 案内の文字」。
+// レーンからキャラまでは画面の上から下の順。案内の文字はそれらすべての手前に重ねる。
 
 // ============================================================
 // 画面全体
@@ -24,6 +24,10 @@ export const COLORS = {
 
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
+
+/** 画面に出す文字の書体。手前ほど優先し、入っていなければ次を使う。 */
+export const FONT_FAMILY =
+  '"Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", sans-serif';
 
 /**
  * SVG をテクスチャにするときの大きさ。
@@ -111,7 +115,6 @@ export const JUDGE_EFFECT = {
   /** 判定のことば。y は出た瞬間の中心の高さ。 */
   word: {
     y: 540,
-    fontFamily: '"Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", sans-serif',
     fontSize: 46,
     outlineWidth: 10,
     /** 出た瞬間のふくらみ。from の大きさから始め、演出全体のうち until の割合までにふくらみきる。 */
@@ -148,4 +151,58 @@ export const HOP = {
   stretch: 0.1,
   /** てっぺんで影が小さくなる割合。 */
   shadowShrink: 0.3,
+} as const;
+
+// ============================================================
+// 案内の文字
+// ============================================================
+
+/**
+ * 画面の中央に出す案内。紙色の札に、こげ茶の文字で書く。
+ * x と y は札の中心。レーンに重なっても読めるよう、札で下を隠す。
+ */
+export const MESSAGE = {
+  x: SCREEN.width / 2,
+  y: 330,
+  fontSize: 56,
+  /** 札の、文字のまわりの余白と角の丸み。 */
+  panel: { paddingX: 64, paddingY: 32, radius: 48 },
+  /** 全パートの準備がそろうのを待っているあいだの案内。 */
+  start: {
+    text: "みんなで がっきを たたいて じゅんびしよう!",
+    /** ゆっくり上下に揺れる。height は片側の振れ幅、periodMs は 1 往復のミリ秒。 */
+    bob: { height: 10, periodMs: 1600 },
+    /** 始まってから消えきるまでのミリ秒。準備ができた印も同じ長さで消える。 */
+    fadeMs: 400,
+  },
+} as const;
+
+/**
+ * 始まるのを待っているあいだ、叩かれて準備ができたパートのレセプターに出す印。
+ * レセプターの内側の輪をパートの色で塗り、その上にことばを書く。
+ */
+/**
+ * 全パートの準備がそろってから始まるまでの合図。words を stepMs ごとに 1 つずつ、画面の中央に出す。
+ * 最後のことばを出した瞬間に演奏が始まり、ノーツが落ち始める。
+ */
+export const COUNTDOWN = {
+  words: ["3", "2", "1", "スタート!"],
+  stepMs: 800,
+  /** 数字と最後のことばの文字の大きさ。 */
+  fontSize: { count: 220, last: 150 },
+  outlineWidth: 18,
+  /** 出た瞬間は大きく、ratio が until に届いたところで縮みきる。ratio は 1 つのことばを出している時間に対する割合。 */
+  pop: { from: 1.8, until: 0.35 },
+  /** 1 つのことばを出している時間のうち、この割合を過ぎたら薄くなり始める。 */
+  fadeFrom: 0.65,
+} as const;
+
+/** カウントダウンを始めてから演奏が始まるまでのミリ秒。最後のことば以外の数だけ待つ。 */
+export const COUNTDOWN_MS = COUNTDOWN.stepMs * (COUNTDOWN.words.length - 1);
+
+export const READY_MARK = {
+  word: "OK!",
+  fontSize: 40,
+  /** 出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
+  pop: { from: 0.4, popMs: 300 },
 } as const;

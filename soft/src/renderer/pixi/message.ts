@@ -1,0 +1,65 @@
+import { Container, Graphics, Text, type Renderer } from "pixi.js";
+import { COLORS, FONT_FAMILY, MESSAGE, OUTLINE_WIDTH, TEXTURES } from "#/config";
+import { latestPhaseOf } from "#/controller/phase";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
+import { createCountdown } from "./countdown";
+import { easeOut } from "./easing";
+import { fitToScreen } from "./fit";
+
+// 案内の文字の層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
+// 準備を待つあいだの札と、始まる合図を出す。札は合図が始まると消える。
+export function createMessages(renderer: Renderer, state: ReadonlyPlayState) {
+  const view = new Container({ children: [createStartMessage(state), createCountdown(state)] });
+  fitToScreen(view, renderer);
+  return view;
+}
+
+// 全パートの準備がそろうのを待っているあいだの案内。待っているあいだはゆっくり揺れ、始まったら消える。
+// 姿は state の時刻と段階の記録だけで決まるので、こちらでは何も覚えない。
+function createStartMessage(state: ReadonlyPlayState) {
+  const view = createPanel(MESSAGE.start.text);
+  view.onRender = () => applyStart(view, state);
+  return view;
+}
+
+function applyStart(view: Container, { now, phases }: ReadonlyPlayState) {
+  const { bob, fadeMs } = MESSAGE.start;
+  view.y = MESSAGE.y + Math.sin((now / bob.periodMs) * Math.PI * 2) * bob.height;
+
+  // カウントダウンが始まってからの消え具合。待っているあいだは 0、消えきったら 1。
+  // 演奏が始まっても、消え始めはカウントダウンの始まりのまま変えない。
+  const countdown = latestPhaseOf(phases, "countdown", now);
+  const ratio = countdown ? Math.min(1, (now - countdown.time) / fadeMs) : 0;
+  view.visible = ratio < 1;
+  view.alpha = 1 - ratio;
+  // 消えながら少しふくらむ。
+  view.scale.set(1 + 0.15 * easeOut(ratio));
+}
+
+// 紙色の札に、こげ茶の文字を書いたもの。札の中心が原点。
+function createPanel(text: string) {
+  const word = new Text({
+    text,
+    style: {
+      fontFamily: FONT_FAMILY,
+      fontSize: MESSAGE.fontSize,
+      fontWeight: "bold",
+      fill: COLORS.ink,
+    },
+    // 全体を拡大して表示してもぼやけないようにする。
+    resolution: TEXTURES.resolution,
+  });
+  word.anchor.set(0.5);
+
+  const { paddingX, paddingY, radius } = MESSAGE.panel;
+  const width = word.width + paddingX * 2;
+  const height = word.height + paddingY * 2;
+  const panel = new Graphics()
+    .roundRect(-width / 2, -height / 2, width, height, radius)
+    .fill({ color: COLORS.paper })
+    .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
+
+  const view = new Container({ children: [panel, word] });
+  view.x = MESSAGE.x;
+  return view;
+}

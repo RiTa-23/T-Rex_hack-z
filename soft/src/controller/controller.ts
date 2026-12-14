@@ -1,13 +1,15 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
-import { APPROACH_MS, COLORS } from "#/config";
+import { COLORS, type PartId } from "#/config";
 import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
+import type { Phase } from "#/controller/phase";
+import { isAllReady } from "#/controller/ready";
+import { startGame } from "#/controller/start";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
 import { createSound } from "#/renderer/sound/sound";
-import { createDemoScore } from "#/score/demo";
 import { createPlayStore } from "#/play-store/play-store";
-import { Timeline, toTimeline } from "#/timeline/timeline";
+import { Timeline } from "#/timeline/timeline";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -31,24 +33,32 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const clock = createClock();
   const input = createInput(clock);
 
-  // 最初のノーツもレーンの上端から落ちてくるよう、曲の頭を APPROACH_MS だけ後ろに置く。
-  const score = createDemoScore(APPROACH_MS);
-  const notes = toTimeline(score.entries);
+  // 譜面はまだ入れない。全パートの準備ができたら startGame が入れる。
+  const score = new Timeline<PartId>();
+  const notes = new Timeline<PartId>();
   const judges = new Timeline<Judge>();
+  const phases = new Timeline<Phase>();
+  const hits = input.timeline;
 
   const sound = createSound();
   input.onHit((part, time) => {
+    // 始まる前でも音は鳴らす。叩くと鳴ることが、そのまま遊び方の案内になる。
     sound.play(part);
     judgeHit({ notes, judges }, part, time);
+    // 叩かれたパートは準備ができたとみなす。この打鍵で全パートがそろったら始める。
+    // Input は記録してから知らせるので、いまの打鍵も hits に入っている。
+    // 判定のあとに始めるので、始めるきっかけになった打鍵は判定されない。
+    if (isAllReady({ hits, phases }, time)) startGame({ score, notes, phases }, time);
   });
 
   // 毎フレーム、描画の前に state を進める。描画側は state を読むだけ。
   const playStore = createPlayStore({
     now: clock.elapsed(),
-    hits: input.timeline,
+    hits,
     score,
     notes,
     judges,
+    phases,
   });
   app.ticker.add(() => {
     const now = clock.elapsed();
