@@ -16,7 +16,7 @@ import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { pop } from "./easing";
 
 // 準備ができたパートの印。レセプターに重ねる。左上を原点に、パート 1 つぶんの幅で描く。
-// 待っているあいだは、準備ができた時刻からふくらんで出る。始まったら案内と一緒に消える。
+// 待っているあいだは、準備ができた時刻からふくらんで出る。カウントダウンが始まったら札と一緒に消える。
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
 export function createReadyMark(part: Part, state: ReadonlyPlayState) {
   const view = createMark(part.color);
@@ -28,7 +28,7 @@ function applyMark(view: Container, part: Part, state: ReadonlyPlayState) {
   const { now, phases } = state;
   const phase = currentPhase(phases, now);
 
-  // 始まったあと。全パートの準備ができているので、どの印も出たまま案内と同じ長さで消える。
+  // カウントダウンが始まったあと。全パートの準備ができているので、どの印も出たまま札と同じ長さで消える。
   if (phase) {
     const ratio = Math.min(1, (now - phase.time) / MESSAGE.start.fadeMs);
     view.visible = ratio < 1;

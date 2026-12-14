@@ -15,12 +15,24 @@ describe("phaseAt", () => {
     expect(phaseAt(phases, 1000)).toBe("playing");
     expect(phaseAt(phases, 5000)).toBe("playing");
   });
+
+  it("カウントダウンの記録のあと、演奏の記録の時刻から演奏中になる", () => {
+    const phases = new Timeline<Phase>();
+    phases.add([
+      { time: 1000, value: "countdown" },
+      { time: 3400, value: "playing" },
+    ]);
+    expect(phaseAt(phases, 999)).toBe("waiting");
+    expect(phaseAt(phases, 1000)).toBe("countdown");
+    expect(phaseAt(phases, 3399)).toBe("countdown");
+    expect(phaseAt(phases, 3400)).toBe("playing");
+  });
 });
 
 describe("currentPhase", () => {
   it("now までのうち、いちばん新しい記録を返す", () => {
     const phases = new Timeline<Phase>();
-    const first = { time: 1000, value: "playing" as const };
+    const first = { time: 1000, value: "countdown" as const };
     const second = { time: 3000, value: "playing" as const };
     phases.add([first, second]);
     expect(currentPhase(phases, 500)).toBeUndefined();

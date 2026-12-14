@@ -1,7 +1,8 @@
 import type { IReadonlyTimeline, ITimelineEntry } from "#/timeline/timeline";
 
 /** ゲームの段階。いつから始まったかを Timeline に記録する。 */
-export type Phase = "playing";
+// countdown は全パートの準備がそろってから始まるまでの合図、playing は演奏中。
+export type Phase = "countdown" | "playing";
 
 /** 何も記録されていないとき (全パートの準備がそろって始まるのを待っているとき) の段階。 */
 export type PhaseOrWaiting = Phase | "waiting";

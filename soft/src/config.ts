@@ -181,6 +181,25 @@ export const MESSAGE = {
  * 始まるのを待っているあいだ、叩かれて準備ができたパートのレセプターに出す印。
  * レセプターの内側の輪をパートの色で塗り、その上にことばを書く。
  */
+/**
+ * 全パートの準備がそろってから始まるまでの合図。words を stepMs ごとに 1 つずつ、画面の中央に出す。
+ * 最後のことばを出した瞬間に演奏が始まり、ノーツが落ち始める。
+ */
+export const COUNTDOWN = {
+  words: ["3", "2", "1", "スタート!"],
+  stepMs: 800,
+  /** 数字と最後のことばの文字の大きさ。 */
+  fontSize: { count: 220, last: 150 },
+  outlineWidth: 18,
+  /** 出た瞬間は大きく、ratio が until に届いたところで縮みきる。ratio は 1 つのことばを出している時間に対する割合。 */
+  pop: { from: 1.8, until: 0.35 },
+  /** 1 つのことばを出している時間のうち、この割合を過ぎたら薄くなり始める。 */
+  fadeFrom: 0.65,
+} as const;
+
+/** カウントダウンを始めてから演奏が始まるまでのミリ秒。最後のことば以外の数だけ待つ。 */
+export const COUNTDOWN_MS = COUNTDOWN.stepMs * (COUNTDOWN.words.length - 1);
+
 export const READY_MARK = {
   word: "OK!",
   fontSize: 40,

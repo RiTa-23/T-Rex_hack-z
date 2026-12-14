@@ -2,12 +2,14 @@ import { Container, Graphics, Text, type Renderer } from "pixi.js";
 import { COLORS, FONT_FAMILY, MESSAGE, OUTLINE_WIDTH, TEXTURES } from "#/config";
 import { currentPhase } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
+import { createCountdown } from "./countdown";
 import { easeOut } from "./easing";
 import { fitToScreen } from "./fit";
 
 // 案内の文字の層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
+// 準備を待つあいだの札と、始まる合図を出す。札は合図が始まると消える。
 export function createMessages(renderer: Renderer, state: ReadonlyPlayState) {
-  const view = new Container({ children: [createStartMessage(state)] });
+  const view = new Container({ children: [createStartMessage(state), createCountdown(state)] });
   fitToScreen(view, renderer);
   return view;
 }
@@ -25,7 +27,7 @@ function applyStart(view: Container, { now, phases }: ReadonlyPlayState) {
   view.y = MESSAGE.y + Math.sin((now / bob.periodMs) * Math.PI * 2) * bob.height;
 
   const phase = currentPhase(phases, now);
-  // 始まってからの消え具合。待っているあいだは 0、消えきったら 1。
+  // カウントダウンが始まってからの消え具合。待っているあいだは 0、消えきったら 1。
   const ratio = phase ? Math.min(1, (now - phase.time) / fadeMs) : 0;
   view.visible = ratio < 1;
   view.alpha = 1 - ratio;
