@@ -1,5 +1,6 @@
 import * as Tone from "tone";
 import type { PartId } from "#/config";
+import { nextStartTime } from "#/renderer/sound/start-time";
 
 type Instrument = {
   /** time は AudioContext の時刻 (秒)。 */
@@ -16,13 +17,18 @@ export function createSound() {
     castanets: createCastanets(output),
     triangle: createTriangle(output),
   };
+  // 楽器ごとに、最後に鳴らした時刻。
+  const lastStartTimes: Partial<Record<PartId, number>> = {};
 
   return {
     play: (part: PartId) => {
       // ブラウザは操作の中でしか音を出せる状態にできないので、ここで起こす。
       if (Tone.getContext().state !== "running") void Tone.start();
       // Tone.js は既定で 0.1 秒先に予約する。それを待たずに鳴らす。
-      instruments[part].play(Tone.immediate());
+      // 同じ楽器を同じ時刻に 2 回鳴らすと例外になるので、前の音より後ろの時刻にする。
+      const time = nextStartTime(Tone.immediate(), lastStartTimes[part]);
+      lastStartTimes[part] = time;
+      instruments[part].play(time);
     },
     destroy: () => {
       for (const instrument of Object.values(instruments)) instrument.destroy();
