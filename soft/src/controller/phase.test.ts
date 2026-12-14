@@ -27,6 +27,17 @@ describe("phaseAt", () => {
     expect(phaseAt(phases, 3399)).toBe("countdown");
     expect(phaseAt(phases, 3400)).toBe("playing");
   });
+
+  it("終わりの記録の時刻から、曲が終わったあとになる", () => {
+    const phases = new Timeline<Phase>();
+    phases.add([
+      { time: 1000, value: "countdown" },
+      { time: 3400, value: "playing" },
+      { time: 20000, value: "finished" },
+    ]);
+    expect(phaseAt(phases, 19999)).toBe("playing");
+    expect(phaseAt(phases, 20000)).toBe("finished");
+  });
 });
 
 describe("currentPhase", () => {
