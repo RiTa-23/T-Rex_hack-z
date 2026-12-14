@@ -25,10 +25,7 @@ export const COLORS = {
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
 
-/**
- * 画面に出す文字の書体。name は同梱している「じゆうちょうフォント」で、src/assets/fonts に置いてある。
- * 入っているのは、かな・英数字・記号だけ。漢字を出すなら、フォントファイルを作り直す。
- */
+/** 画面に出す文字の書体。name は同梱している「じゆうちょうフォント」で、src/assets/fonts に置いてある。 */
 export const FONT = { name: "Jiyucho" } as const;
 
 /** 手前ほど優先する。同梱の書体を読み込めなかったときと、入っていない字は、次の書体で出す。 */

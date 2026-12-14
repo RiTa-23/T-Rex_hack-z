@@ -1,5 +1,5 @@
 import { FONT } from "#/config";
-import jiyucho from "#/assets/fonts/jiyucho-kana.woff2";
+import jiyucho from "#/assets/fonts/jiyucho.woff2";
 
 let loading: Promise<void> | undefined;
 
