@@ -1,5 +1,6 @@
 import type { PartId } from "#/config";
 import type { Judge } from "#/controller/judge";
+import type { Phase } from "#/controller/phase";
 import type { IReadonlyTimeline, Timeline } from "#/timeline/timeline";
 
 export type PlayState = {
@@ -7,12 +8,14 @@ export type PlayState = {
   now: number;
   /** 叩かれたパートの記録。判定に関係なく、叩かれたぶんがすべて入る。time は叩かれた時刻。 */
   hits: Timeline<PartId>;
-  /** 譜面。time は叩くべき時刻。 */
-  score: IReadonlyTimeline<PartId>;
+  /** 譜面。time は叩くべき時刻。ゲームが始まるまでは空で、始まったときに入る。 */
+  score: Timeline<PartId>;
   /** score のうち、まだ判定されていないノーツ。 */
   notes: Timeline<PartId>;
   /** ノーツごとの判定の記録。time は叩かれた時刻。叩かれなかった Miss は、そのノーツが叩けなくなった時刻。 */
   judges: Timeline<Judge>;
+  /** ゲームの段階の記録。time はその段階に入った時刻。空なら、始まるのを待っている。 */
+  phases: Timeline<Phase>;
 };
 
 export type ReadonlyPlayState = {
@@ -21,6 +24,7 @@ export type ReadonlyPlayState = {
   readonly score: IReadonlyTimeline<PartId>;
   readonly notes: IReadonlyTimeline<PartId>;
   readonly judges: IReadonlyTimeline<Judge>;
+  readonly phases: IReadonlyTimeline<Phase>;
 };
 
 export function createPlayStore(state: PlayState) {
