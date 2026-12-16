@@ -21,6 +21,12 @@ vp dev        # http://localhost:3000
 | `vp build`      | 本番ビルド                                          |
 | `vp run deploy` | ビルドして Cloudflare Workers にデプロイ            |
 
+## デプロイ
+
+本番の URL は https://t-rex-hack-z.rita-tifrt.workers.dev 。`soft/` の変更が `main` に入ると、CI の検査とビルドが通ったあとに自動でデプロイされる。
+
+デプロイには GitHub の Secrets に登録した `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を使う。
+
 ## ディレクトリ
 
 - `src/routes/` — 画面 (ファイルベースルーティング)

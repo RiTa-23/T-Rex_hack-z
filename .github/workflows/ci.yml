@@ -1,7 +1,7 @@
 name: CI
 
-# soft/ のフォーマット・lint・型検査とビルドを機械検証する。
-# 中身が soft/ の検査だけなので、soft/ とこのファイル自身が変わったときだけ起動する。
+# soft/ のフォーマット・lint・型検査とビルドを機械検証し、main に入った変更は Cloudflare Workers にデプロイする。
+# 扱うのが soft/ だけなので、soft/ とこのファイル自身が変わったときだけ起動する。
 on:
   pull_request:
     paths: &paths
@@ -11,7 +11,7 @@ on:
     branches: [main]
     paths: *paths
 
-# CI はコードを読んで検査するだけなので、トークンは読み取り専用にする。
+# GitHub に対してはコードを読むだけなので、GitHub のトークンは読み取り専用にする。
 permissions:
   contents: read
 
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # Vite+ のバージョンは soft/package.json (catalog) が正。Node と pnpm も vp が揃える。
-      - uses: voidzero-dev/setup-vp@v1.22.1
+      - uses: voidzero-dev/setup-vp@v1.23.1
         with:
           working-directory: soft
           cache: true
@@ -36,3 +36,30 @@ jobs:
 
       - name: Build
         run: vp build
+
+  deploy:
+    # 検査に通った main だけを出す。PR では動かさない。
+    needs: soft
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # 続けてマージされても、デプロイは 1 つずつ行う。途中で打ち切らない。
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: soft
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: voidzero-dev/setup-vp@v1.23.1
+        with:
+          working-directory: soft
+          cache: true
+          run-install: true
+
+      - name: Deploy to Cloudflare Workers
+        run: vp run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
