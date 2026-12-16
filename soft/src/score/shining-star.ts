@@ -11,8 +11,10 @@ type Section = { name: string; bars: Record<PartId, string[]> };
 const BPM = 158;
 /** 1 小節に入る 8 分音符の数。 */
 export const STEPS_PER_BAR = 8;
+/** 1 拍のミリ秒。 */
+export const BEAT_MS = 60_000 / BPM;
 /** 8 分音符 1 つぶんのミリ秒。 */
-const STEP_MS = 60_000 / BPM / 2;
+const STEP_MS = BEAT_MS / 2;
 /** 曲のファイルの頭から、最初の小節の頭までのミリ秒。曲に合わせて譜面全体をずらすときは、ここを変える。 */
 const FIRST_BAR_MS = 776;
 
