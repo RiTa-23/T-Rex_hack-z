@@ -13,6 +13,8 @@ import { CHEER } from "#/config";
 function connect(room: string, role: CheerRole): PartySocket {
   return new PartySocket({
     host: window.location.host,
+    // 省くと、192.168. などの宛先では ws になる。HTTPS で開いたページからは ws につなげない。
+    protocol: window.location.protocol === "https:" ? "wss" : "ws",
     party: CHEER_PARTY,
     room,
     query: { role },
