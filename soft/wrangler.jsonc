@@ -3,5 +3,10 @@
   "name": "t-rex-hack-z",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@tanstack/react-start/server-entry",
+  "main": "src/server.ts",
+  // 応援の部屋。クラスは src/cheer/room.ts。
+  "durable_objects": {
+    "bindings": [{ "name": "CheerRoom", "class_name": "CheerRoom" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CheerRoom"] }],
 }
