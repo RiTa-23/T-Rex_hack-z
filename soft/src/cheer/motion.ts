@@ -24,10 +24,10 @@ export function watchRotation(
 ): () => void {
   const onMotion = (event: Event) => {
     const { rotationRate, timeStamp } = event as DeviceMotionEvent;
-    if (rotationRate?.alpha == null) return;
-    const { alpha, beta, gamma } = rotationRate;
+    const axes = [rotationRate?.alpha, rotationRate?.beta, rotationRate?.gamma];
+    if (axes.every((axis) => axis == null)) return;
     // 持ち方や振る向きによらないよう、3 つの軸をまとめた速さにする。
-    listener(Math.hypot(alpha, beta ?? 0, gamma ?? 0), timeStamp);
+    listener(Math.hypot(...axes.map((axis) => axis ?? 0)), timeStamp);
   };
   target.addEventListener("devicemotion", onMotion);
   return () => target.removeEventListener("devicemotion", onMotion);

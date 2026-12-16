@@ -8,8 +8,10 @@ export function keepAwake(): () => void {
     if (document.visibilityState !== "visible") return;
     try {
       const next = await navigator.wakeLock.request("screen");
-      if (stopped) await next.release();
-      else lock = next;
+      // 前の許可を待つあいだに取り直すと 2 つになるので、古いほうは解除する。
+      const unused = stopped ? next : lock;
+      if (!stopped) lock = next;
+      await unused?.release();
     } catch {
       // 消えてしまうだけで応援はできるので、そのまま続ける。
     }

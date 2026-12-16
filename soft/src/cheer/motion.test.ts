@@ -18,6 +18,12 @@ describe("watchRotation", () => {
     expect(speeds).toEqual([70]);
   });
 
+  it("一部の軸の値がなくても、残りの軸で知らせる", () => {
+    const { speeds, move } = setup();
+    move({ alpha: null, beta: 200, gamma: 0 });
+    expect(speeds).toEqual([200]);
+  });
+
   it("ジャイロの値が入っていなければ知らせない", () => {
     const { speeds, move } = setup();
     move(null);
