@@ -1,4 +1,6 @@
 import { Application } from "pixi.js";
+import { connectScreen } from "#/cheer/connect";
+import type { CheerTally } from "#/cheer/protocol";
 import { createClock } from "#/clock/clock";
 import { COLORS, CUE_LATE_MS, type PartId } from "#/config";
 import { cuesBetween } from "#/controller/cue";
@@ -11,6 +13,7 @@ import { createScene } from "#/renderer/pixi/scene";
 import { createMusic } from "#/renderer/sound/music";
 import { createSound } from "#/renderer/sound/sound";
 import { createPlayStore } from "#/play-store/play-store";
+import { BEAT_MS } from "#/score/shining-star";
 import { Timeline } from "#/timeline/timeline";
 
 export type Controller = {
@@ -22,7 +25,8 @@ export type Controller = {
 // プレイ画面の制御。Application (canvas・ループ) はここが持ち、Scene には描くものだけを任せる。
 // pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
 // ここでは準備だけ行い、canvas を画面に出すのは mount。
-export async function createController(host: HTMLElement): Promise<Controller> {
+// room は、会場の応援を受け取る部屋の名前。
+export async function createController(host: HTMLElement, room: string): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
   const musicLoading = createMusic();
@@ -43,6 +47,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   const notes = new Timeline<PartId>();
   const judges = new Timeline<Judge>();
   const phases = new Timeline<Phase>();
+  const cheers = new Timeline<CheerTally>();
   const hits = input.timeline;
 
   const sound = createSound();
@@ -64,6 +69,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     notes,
     judges,
     phases,
+    cheers,
   });
   app.ticker.add(() => {
     const now = clock.elapsed();
@@ -76,10 +82,16 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   });
   app.stage.addChild(await createScene(app.renderer, playStore.state));
 
+  // つながらなくても、応援なしでそのまま遊べる。
+  const disconnect = connectScreen(room, BEAT_MS, (tally) =>
+    cheers.add({ time: clock.elapsed(), value: tally }),
+  );
+
   return {
     mount: (target) => target.appendChild(app.canvas),
     unmount: () => {
       input.stop();
+      disconnect();
       sound.destroy();
       music.destroy();
       app.destroy(true, { children: true });

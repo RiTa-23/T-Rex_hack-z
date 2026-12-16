@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { connectAudience } from "#/cheer/connect";
 import { requestMotion, watchRotation } from "#/cheer/motion";
 import { isInRhythm } from "#/cheer/rhythm";
+import { readRoom, roomName, type RoomSearch } from "#/cheer/room-name";
 import { createSwingDetector } from "#/cheer/swing";
 import { keepAwake } from "#/cheer/wake-lock";
 import { CHEER, COLORS, FONT_FAMILY, PARTS } from "#/config";
@@ -10,7 +12,10 @@ import { BEAT_MS } from "#/score/shining-star";
 export const Route = createFileRoute("/cheer")({
   component: Cheer,
   // /cheer?debug で開くと、センサーの値を画面に出す。実機で CHEER の数値を決めるときに使う。
-  validateSearch: (search): { debug?: true } => ("debug" in search ? { debug: true } : {}),
+  validateSearch: (search): RoomSearch & { debug?: true } => ({
+    ...readRoom(search),
+    ...("debug" in search ? { debug: true } : {}),
+  }),
 });
 
 const INK = cssColor(COLORS.ink);
@@ -18,7 +23,7 @@ const PAPER = cssColor(COLORS.paper);
 
 // 観客がスマホで開く応援の画面。始めると画面全体がペンライトになる。
 function Cheer() {
-  const { debug } = Route.useSearch();
+  const search = Route.useSearch();
   // 始めるまでは undefined。motion はセンサーを使えるか。
   const [started, setStarted] = useState<{ motion: boolean; color: string }>();
 
@@ -35,7 +40,7 @@ function Cheer() {
       style={{ backgroundColor: started ? INK : PAPER, color: INK, fontFamily: FONT_FAMILY }}
     >
       {started ? (
-        <Penlight {...started} debug={debug} />
+        <Penlight {...started} room={roomName(search)} debug={search.debug} />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-8 p-6">
           <h1 className="text-3xl leading-relaxed font-bold">
@@ -57,9 +62,9 @@ function Cheer() {
   );
 }
 
-type PenlightProps = { motion: boolean; color: string; debug?: boolean };
+type PenlightProps = { motion: boolean; color: string; room: string; debug?: boolean };
 
-function Penlight({ motion, color, debug }: PenlightProps) {
+function Penlight({ motion, color, room, debug }: PenlightProps) {
   const lightRef = useRef<HTMLDivElement>(null);
   const debugRef = useRef<HTMLParagraphElement>(null);
   const swingRef = useRef<(time: number) => void>(undefined);
@@ -71,6 +76,11 @@ function Penlight({ motion, color, debug }: PenlightProps) {
 
   useEffect(() => {
     let times: number[] = [];
+    // ゲーム画面から届くまでと、つながらないときは、いまの曲の長さを使う。
+    let beatMs = BEAT_MS;
+    const connection = connectAudience(room, (next) => {
+      beatMs = next;
+    });
     let resting: ReturnType<typeof setTimeout> | undefined;
 
     const swing = (time: number) => {
@@ -78,12 +88,15 @@ function Penlight({ motion, color, debug }: PenlightProps) {
       lightRef.current?.animate([{ opacity: 1 }, { opacity: rest }], fadeMs);
       // 判定では 2 つ前の振りまで比べるので、見る数より 2 つ多く残す。
       times = [...times, time].slice(-(CHEER.rhythm.swings + 2));
-      setInRhythm(isInRhythm(times, BEAT_MS));
+      const matched = isInRhythm(times, beatMs);
+      setInRhythm(matched);
+      connection.report(matched ? "rhythm" : "swing");
       clearTimeout(resting);
       resting = setTimeout(() => {
         times = [];
         setInRhythm(false);
-      }, BEAT_MS * CHEER.rhythm.restBeats);
+        connection.report("rest");
+      }, beatMs * CHEER.rhythm.restBeats);
     };
     swingRef.current = swing;
 
@@ -91,6 +104,7 @@ function Penlight({ motion, color, debug }: PenlightProps) {
     return () => {
       clearTimeout(resting);
       stopWatching?.();
+      connection.close();
     };
 
     function watchMotion() {
@@ -111,7 +125,7 @@ function Penlight({ motion, color, debug }: PenlightProps) {
         stop();
       };
     }
-  }, [motion]);
+  }, [motion, room]);
 
   return (
     <div
