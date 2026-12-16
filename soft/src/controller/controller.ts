@@ -1,6 +1,7 @@
 import { Application } from "pixi.js";
 import { createClock } from "#/clock/clock";
-import { COLORS, type PartId } from "#/config";
+import { COLORS, CUE_LATE_MS, type PartId } from "#/config";
+import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
 import { isAllReady } from "#/controller/ready";
@@ -63,6 +64,9 @@ export async function createController(host: HTMLElement): Promise<Controller> {
   app.ticker.add(() => {
     const now = clock.elapsed();
     judgePassed({ notes, judges }, now);
+    // タブが裏に回っていたあいだのぶんは、戻ったときにまとめて鳴らさない。
+    const from = Math.max(playStore.state.now, now - CUE_LATE_MS);
+    for (const cue of cuesBetween(phases, from, now)) sound.playCue(cue.value);
     playStore.update(now);
   });
   app.stage.addChild(await createScene(app.renderer, playStore.state));

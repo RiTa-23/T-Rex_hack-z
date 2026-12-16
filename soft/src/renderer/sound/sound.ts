@@ -1,5 +1,7 @@
 import * as Tone from "tone";
 import type { PartId } from "#/config";
+import type { Cue } from "#/controller/cue";
+import { createCueSound } from "#/renderer/sound/cue-sound";
 import { nextStartTime } from "#/renderer/sound/start-time";
 
 type Instrument = {
@@ -17,6 +19,7 @@ export function createSound() {
     castanets: createCastanets(output),
     triangle: createTriangle(output),
   };
+  const cueSound = createCueSound(output);
   // 楽器ごとに、最後に鳴らした時刻。
   const lastStartTimes: Partial<Record<PartId, number>> = {};
 
@@ -30,8 +33,14 @@ export function createSound() {
       lastStartTimes[part] = time;
       instruments[part].play(time);
     },
+    playCue: (cue: Cue) => {
+      // 音を出せる状態にするのは打鍵のほう。まだなら、あとからまとめて鳴らないように何もしない。
+      if (Tone.getContext().state !== "running") return;
+      cueSound.play(cue, Tone.immediate());
+    },
     destroy: () => {
       for (const instrument of Object.values(instruments)) instrument.destroy();
+      cueSound.destroy();
       output.dispose();
     },
   };
