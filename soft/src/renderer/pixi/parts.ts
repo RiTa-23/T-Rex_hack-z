@@ -2,6 +2,7 @@ import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCharacter } from "./character";
+import { createCombo } from "./combo";
 import { fitToScreen } from "./fit";
 import { createJudgeEffect } from "./judge-effect";
 import { createLane } from "./lane";
@@ -13,9 +14,10 @@ async function createPart(part: Part, state: ReadonlyPlayState) {
   const readyMark = createReadyMark(part, state);
   const judgeEffect = createJudgeEffect(part, state);
   const character = await createCharacter(part, state);
+  const combo = createCombo(part, state);
 
   // 準備の印はレセプターに重ねる。判定の演出は、落ちてくるノーツより手前に出す。
-  return new Container({ children: [lane, readyMark, judgeEffect, character] });
+  return new Container({ children: [lane, readyMark, judgeEffect, character, combo] });
 }
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。

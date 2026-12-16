@@ -33,14 +33,16 @@ describe("startGame", () => {
     expect(notes.entries.every((note, index) => note === score.entries[index])).toBe(true);
   });
 
-  it("叩いた時刻からカウントダウンし、COUNTDOWN_MS 後に演奏を始め、最後のノーツのあとで終わる記録を残す", () => {
+  it("叩いた時刻からカウントダウンし、COUNTDOWN_MS 後に演奏を始め、最後のノーツのあとで終わってリザルトへ進む記録を残す", () => {
     const { state, score, phases } = setup();
     startGame(state, 5000);
     const lastNote = score.entries.at(-1)!.time;
+    const finishedAt = lastNote + JUDGE_WINDOW_MS.miss + FINISH.delayMs;
     expect(phases.entries).toEqual([
       { time: 5000, value: "countdown" },
       { time: 5000 + COUNTDOWN_MS, value: "playing" },
-      { time: lastNote + JUDGE_WINDOW_MS.miss + FINISH.delayMs, value: "finished" },
+      { time: finishedAt, value: "finished" },
+      { time: finishedAt + FINISH.holdMs, value: "result" },
     ]);
   });
 
@@ -50,7 +52,7 @@ describe("startGame", () => {
     const length = score.entries.length;
     startGame(state, 5000 + COUNTDOWN_MS / 2);
     expect(score.entries.length).toBe(length);
-    expect(phases.entries.length).toBe(3);
+    expect(phases.entries.length).toBe(4);
   });
 
   it("演奏が始まったあとに叩いても、やり直さない", () => {
@@ -59,7 +61,7 @@ describe("startGame", () => {
     const length = score.entries.length;
     startGame(state, 5000 + COUNTDOWN_MS + 1000);
     expect(score.entries.length).toBe(length);
-    expect(phases.entries.length).toBe(3);
+    expect(phases.entries.length).toBe(4);
   });
 
   it("曲が終わったあとに叩いても、やり直さない", () => {
@@ -68,6 +70,6 @@ describe("startGame", () => {
     const length = score.entries.length;
     startGame(state, phases.entries.at(-1)!.time + 1000);
     expect(score.entries.length).toBe(length);
-    expect(phases.entries.length).toBe(3);
+    expect(phases.entries.length).toBe(4);
   });
 });
