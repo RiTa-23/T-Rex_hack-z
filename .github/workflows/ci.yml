@@ -15,6 +15,12 @@ on:
 permissions:
   contents: read
 
+# main では、検査からデプロイまでを 1 回ずつ、始まった順に行う。デプロイだけを順番待ちにすると、
+# 検査の速さしだいで古い変更があとからデプロイされる。PR は実行ごとに別の組にして、待たせない。
+concurrency:
+  group: ci-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   soft:
     runs-on: ubuntu-latest
@@ -42,10 +48,6 @@ jobs:
     needs: soft
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # 続けてマージされても、デプロイは 1 つずつ行う。途中で打ち切らない。
-    concurrency:
-      group: deploy
-      cancel-in-progress: false
     defaults:
       run:
         working-directory: soft
