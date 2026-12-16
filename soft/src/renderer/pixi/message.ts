@@ -4,12 +4,15 @@ import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCountdown } from "./countdown";
 import { easeOut } from "./easing";
+import { createFinish } from "#/renderer/pixi/finish";
 import { fitToScreen } from "./fit";
 
 // 案内の文字の層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-// 準備を待つあいだの札と、始まる合図を出す。札は合図が始まると消える。
+// 準備を待つあいだの札と、始まる合図と、曲が終わった知らせを出す。札は合図が始まると消える。
 export function createMessages(renderer: Renderer, state: ReadonlyPlayState) {
-  const view = new Container({ children: [createStartMessage(state), createCountdown(state)] });
+  const view = new Container({
+    children: [createStartMessage(state), createCountdown(state), createFinish(state)],
+  });
   fitToScreen(view, renderer);
   return view;
 }

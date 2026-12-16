@@ -202,6 +202,20 @@ export const COUNTDOWN = {
 /** カウントダウンを始めてから演奏が始まるまでのミリ秒。最後のことば以外の数だけ待つ。 */
 export const COUNTDOWN_MS = COUNTDOWN.stepMs * (COUNTDOWN.words.length - 1);
 
+/**
+ * 曲が終わったことを知らせることば。最後のノーツが叩けなくなってから delayMs 後に、画面の中央に出して出したままにする。
+ */
+export const FINISH = {
+  word: "おしまい!",
+  /** 最後のノーツが叩けなくなってから出すまでのミリ秒。最後の判定の演出が消えるのを待つ。 */
+  delayMs: 1000,
+  fontSize: 150,
+  /** 出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
+  pop: { from: 1.8, popMs: 500 },
+  /** 出たあと、ゆっくり上下に揺れる。height は片側の振れ幅、periodMs は 1 往復のミリ秒。 */
+  bob: { height: 10, periodMs: 1600 },
+} as const;
+
 export const READY_MARK = {
   word: "OK!",
   fontSize: 40,
