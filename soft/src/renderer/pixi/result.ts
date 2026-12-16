@@ -3,8 +3,8 @@ import { COLORS, MESSAGE, OUTLINE_WIDTH, PARTS, RESULT, TEAM_POINTS, type Part }
 import { latestPhaseOf } from "#/controller/phase";
 import { bestParts, teamPoints } from "#/controller/points";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { pop } from "./easing";
-import { createInkText, createOutlinedText } from "./text";
+import { pop } from "#/renderer/pixi/easing";
+import { createInkText, createOutlinedText } from "#/renderer/pixi/text";
 
 // リザルト。「おしまい!」のあとに、チーム全体の点数と、いちばん上手く叩けたパートだけを出す。
 // パートごとの点数や順位は、あえて出さない。

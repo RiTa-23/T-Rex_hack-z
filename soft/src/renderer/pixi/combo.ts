@@ -3,8 +3,8 @@ import { COMBO, PART, POINTS, type Part } from "#/config";
 import { phaseAt } from "#/controller/phase";
 import { tallyPart } from "#/controller/points";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { pop } from "./easing";
-import { createOutlinedText } from "./text";
+import { pop } from "#/renderer/pixi/easing";
+import { createOutlinedText } from "#/renderer/pixi/text";
 
 // いま続いているコンボの数。キャラの足元に出す。左上を原点に、パート 1 つぶんの幅で描く。
 // 数が増えるたびにふくらみ、ボーナスが上がる節目では大きくふくらむ。途切れたら消える。

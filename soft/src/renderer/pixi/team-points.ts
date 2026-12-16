@@ -3,7 +3,7 @@ import { MESSAGE, TEAM_POINTS } from "#/config";
 import { phaseAt } from "#/controller/phase";
 import { teamPoints } from "#/controller/points";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { createOutlinedText } from "./text";
+import { createOutlinedText } from "#/renderer/pixi/text";
 
 // 演奏中に画面の上に出す、チーム全体の点数。パートごとの点数は、あえて出さない。
 // 演奏が始まったら出し、リザルトが出たら、同じ点数をそちらに任せて消える。

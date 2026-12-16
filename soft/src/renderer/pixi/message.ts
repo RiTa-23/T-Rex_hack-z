@@ -6,8 +6,8 @@ import { createCountdown } from "./countdown";
 import { easeOut } from "./easing";
 import { createFinish } from "#/renderer/pixi/finish";
 import { fitToScreen } from "./fit";
-import { createResult } from "./result";
-import { createTeamPoints } from "./team-points";
+import { createResult } from "#/renderer/pixi/result";
+import { createTeamPoints } from "#/renderer/pixi/team-points";
 
 // 案内の文字の層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
 // 準備を待つあいだの札、始まる合図、演奏中のチームの点数、曲が終わった知らせ、リザルトを出す。

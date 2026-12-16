@@ -2,7 +2,7 @@ import { Container, type Renderer } from "pixi.js";
 import { PART, PARTS, SCREEN, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCharacter } from "./character";
-import { createCombo } from "./combo";
+import { createCombo } from "#/renderer/pixi/combo";
 import { fitToScreen } from "./fit";
 import { createJudgeEffect } from "./judge-effect";
 import { createLane } from "./lane";
