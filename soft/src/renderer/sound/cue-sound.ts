@@ -7,22 +7,26 @@ type Note = { pitch: string; at: number; length: number };
 const chord = (pitches: string[], at: number, length: number): Note[] =>
   pitches.map((pitch) => ({ pitch, at, length }));
 
-// きっかけごとの節まわし。楽器の音とぶつからないよう、どれもハ長調の和音の音だけで作る。
+// きっかけごとの節まわし。楽器の音とぶつからないよう、どれも曲と同じ変ニ長調の、主和音の音だけで作る。
 const MELODIES: Record<Cue, Note[]> = {
   // 「ポン」。
-  count: [{ pitch: "G4", at: 0, length: 0.12 }],
+  count: [{ pitch: "G#4", at: 0, length: 0.12 }],
   // 数字より高い和音で「ポーン!」。
-  start: chord(["C5", "E5", "G5", "C6"], 0, 0.45),
+  start: chord(["C#5", "F5", "G#5", "C#6"], 0, 0.45),
   // 「ジャ・ジャ・ジャーン!」。ことばがふくらみきるころに伸ばす和音へ届く。
   finish: [
-    ...chord(["E4", "G4"], 0, 0.1),
-    ...chord(["G4", "C5"], 0.15, 0.1),
-    ...chord(["C4", "G4", "C5", "E5"], 0.3, 0.9),
+    ...chord(["F4", "G#4"], 0, 0.1),
+    ...chord(["G#4", "C#5"], 0.15, 0.1),
+    ...chord(["C#4", "G#4", "C#5", "F5"], 0.3, 0.9),
   ],
   // 札がふくらむのに合わせて「タラララン」と駆け上がり、点数をたたえる和音で終わる。
   result: [
-    ...["C5", "E5", "G5", "C6"].map((pitch, index) => ({ pitch, at: index * 0.09, length: 0.1 })),
-    ...chord(["C5", "G5", "E6"], 0.45, 1.1),
+    ...["C#5", "F5", "G#5", "C#6"].map((pitch, index) => ({
+      pitch,
+      at: index * 0.09,
+      length: 0.1,
+    })),
+    ...chord(["C#5", "G#5", "F6"], 0.45, 1.1),
   ],
 };
 
