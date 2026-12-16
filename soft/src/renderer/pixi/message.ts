@@ -1,5 +1,5 @@
 import { Container, Graphics, Text, type Renderer } from "pixi.js";
-import { COLORS, FONT_FAMILY, MESSAGE, OUTLINE_WIDTH, TEXTURES } from "#/config";
+import { COLORS, FONT_FAMILY, MESSAGE, MUSIC, OUTLINE_WIDTH, TEXTURES } from "#/config";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCountdown } from "./countdown";
@@ -8,6 +8,7 @@ import { createFinish } from "#/renderer/pixi/finish";
 import { fitToScreen } from "./fit";
 import { createResult } from "#/renderer/pixi/result";
 import { createTeamPoints } from "#/renderer/pixi/team-points";
+import { createOutlinedText } from "#/renderer/pixi/text";
 
 // 案内の文字の層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
 // 準備を待つあいだの札、始まる合図、演奏中のチームの点数、曲が終わった知らせ、リザルトを出す。
@@ -29,6 +30,10 @@ export function createMessages(renderer: Renderer, state: ReadonlyPlayState) {
 // 姿は state の時刻と段階の記録だけで決まるので、こちらでは何も覚えない。
 function createStartMessage(state: ReadonlyPlayState) {
   const view = createPanel(MESSAGE.start.text);
+  const credit = createOutlinedText(MESSAGE.start.credit);
+  credit.text = MUSIC.credit;
+  credit.y = MESSAGE.start.credit.gap;
+  view.addChild(credit);
   view.onRender = () => applyStart(view, state);
   return view;
 }

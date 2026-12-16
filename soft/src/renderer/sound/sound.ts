@@ -60,7 +60,7 @@ function createTaiko(output: Tone.ToneAudioNode): Instrument {
   };
 }
 
-// 倍音がきれいに並ばない FM の音を、長く響かせる。
+// 倍音がきれいに並ばない FM の音を、長く響かせる。高さは曲 (変ニ長調) の和音になじむ音にする。
 function createHandbell(output: Tone.ToneAudioNode): Instrument {
   const synth = new Tone.FMSynth({
     harmonicity: 3.01,
@@ -71,7 +71,7 @@ function createHandbell(output: Tone.ToneAudioNode): Instrument {
   }).connect(output);
 
   return {
-    play: (time) => synth.triggerAttackRelease("E5", 0.8, time),
+    play: (time) => synth.triggerAttackRelease("G#5", 0.8, time),
     destroy: () => synth.dispose(),
   };
 }
@@ -105,7 +105,7 @@ function createTriangle(output: Tone.ToneAudioNode): Instrument {
   }).connect(output);
 
   return {
-    play: (time) => synth.triggerAttackRelease("A6", 1.2, time),
+    play: (time) => synth.triggerAttackRelease("G#6", 1.2, time),
     destroy: () => synth.dispose(),
   };
 }

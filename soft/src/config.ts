@@ -67,6 +67,19 @@ export const PART = { width: 200, gap: 90 } as const;
 /** ノーツがレーンの上端に現れてから、叩く時刻にレセプターへ届くまでの時間。遊び心地はこの値で決まる。 */
 export const APPROACH_MS = 1500;
 
+/** プレイ中に流す曲。頭は演奏が始まる時刻にそろえる。譜面は src/score/shining-star.ts。 */
+export const MUSIC = {
+  credit: "きょく: シャイニングスター (音楽：魔王魂)",
+  /** 音の大きさ。楽器の音が埋もれないよう、元の曲 (1) より小さくする。 */
+  volume: 0.32,
+  /** 「おしまい!」が出るまでのこのミリ秒で、だんだん小さくして消す。 */
+  fadeOutMs: 1500,
+  /** 曲が譜面より遅れて聞こえるときに、早く流し始めるミリ秒。ブラウザが知らせる遅れは、これとは別に自動で打ち消す。 */
+  advanceMs: 0,
+  /** 流し始める時刻の何ミリ秒前から予約するか。 */
+  scheduleAheadMs: 1000,
+} as const;
+
 /** 合図や知らせの効果音を、これより遅れたら鳴らさないミリ秒。 */
 export const CUE_LATE_MS = 500;
 
@@ -213,6 +226,8 @@ export const MESSAGE = {
     text: "みんなで がっきを たたいて じゅんびしよう!",
     /** ゆっくり上下に揺れる。height は片側の振れ幅、periodMs は 1 往復のミリ秒。 */
     bob: { height: 10, periodMs: 1600 },
+    /** 札の下に小さく書く、曲の名前と作者。gap は札の中心からの距離。 */
+    credit: { gap: 110, fontSize: 32, outlineWidth: 8 },
     /** 始まってから消えきるまでのミリ秒。準備ができた印も同じ長さで消える。 */
     fadeMs: 400,
   },
@@ -247,8 +262,8 @@ export const COUNTDOWN_MS = COUNTDOWN.stepMs * (COUNTDOWN.words.length - 1);
  */
 export const FINISH = {
   word: "おしまい!",
-  /** 最後のノーツが叩けなくなってから出すまでのミリ秒。最後の判定の演出が消えるのを待つ。 */
-  delayMs: 1000,
+  /** 最後のノーツが叩けなくなってから出すまでのミリ秒。最後の判定の演出と、曲が消えるのを待つ。 */
+  delayMs: 1700,
   /** 出してからリザルトに替わるまでのミリ秒。 */
   holdMs: 2500,
   fontSize: 150,
