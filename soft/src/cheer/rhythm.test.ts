@@ -13,12 +13,29 @@ describe("isInRhythm", () => {
     expect(isInRhythm(timesFrom(760, 760, 760, 760), BEAT)).toBe(true);
   });
 
+  it("戻しの速さが行きと違っても、往復が拍に合っていれば合っている", () => {
+    // 2 拍で往復し、戻したあとに止まる。
+    expect(isInRhythm(timesFrom(217, 543, 217, 543), BEAT)).toBe(true);
+    // 1 拍で往復する。
+    expect(isInRhythm(timesFrom(190, 190, 190, 190), BEAT)).toBe(true);
+    expect(isInRhythm(timesFrom(150, 230, 150, 230), BEAT)).toBe(true);
+  });
+
+  it("戻しが検出されたりされなかったりしても合っている", () => {
+    expect(isInRhythm(timesFrom(250, 510, 760, 250, 510), BEAT)).toBe(true);
+  });
+
+  it("往復が拍に合っていなければ、戻しの速さが違っても合っていない", () => {
+    expect(isInRhythm(timesFrom(250, 816, 250, 816), BEAT)).toBe(false);
+    expect(isInRhythm(timesFrom(260, 260, 260, 260), BEAT)).toBe(false);
+  });
+
   it("少しのばらつきは合っているとみなす", () => {
     expect(isInRhythm(timesFrom(330, 430, 350, 400), BEAT)).toBe(true);
   });
 
   it("速すぎる・あいだの速さ・遅すぎるのは合っていない", () => {
-    for (const interval of [200, 530, 1100]) {
+    for (const interval of [100, 530, 1100]) {
       expect(isInRhythm(timesFrom(interval, interval, interval, interval), BEAT)).toBe(false);
     }
   });

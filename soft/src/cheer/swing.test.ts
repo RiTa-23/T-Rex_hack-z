@@ -44,10 +44,17 @@ describe("createSwingDetector", () => {
     expect(times).toHaveLength(10);
   });
 
-  it("速すぎる震えは間引く", () => {
+  it("小刻みに振っても、間引かずに数える", () => {
+    // 間引くと、実際より遅く振ったように見えて、テンポに合っているとみなされてしまう。
+    for (const [index, time] of swingTimes(200, 30, 2000).entries()) {
+      expect(Math.abs(time - index * 100)).toBeLessThan(30);
+    }
+  });
+
+  it("人が振るには速すぎる震えは間引く", () => {
     const times = swingTimes(120, 20, 2000);
     for (const [index, time] of times.slice(1).entries()) {
-      expect(time - times[index]).toBeGreaterThanOrEqual(150);
+      expect(time - times[index]).toBeGreaterThanOrEqual(80);
     }
   });
 });

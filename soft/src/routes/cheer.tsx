@@ -76,7 +76,8 @@ function Penlight({ motion, color, debug }: PenlightProps) {
     const swing = (time: number) => {
       const { rest, fadeMs } = CHEER.light;
       lightRef.current?.animate([{ opacity: 1 }, { opacity: rest }], fadeMs);
-      times = [...times, time].slice(-(CHEER.rhythm.intervals + 1));
+      // 判定では 2 つ前の振りまで比べるので、見る数より 2 つ多く残す。
+      times = [...times, time].slice(-(CHEER.rhythm.swings + 2));
       setInRhythm(isInRhythm(times, BEAT_MS));
       clearTimeout(resting);
       resting = setTimeout(() => {
