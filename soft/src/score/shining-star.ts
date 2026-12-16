@@ -16,7 +16,7 @@ export const BEAT_MS = 60_000 / BPM;
 /** 8 分音符 1 つぶんのミリ秒。 */
 const STEP_MS = BEAT_MS / 2;
 /** 曲のファイルの頭から、最初の小節の頭までのミリ秒。曲に合わせて譜面全体をずらすときは、ここを変える。 */
-const FIRST_BAR_MS = 776;
+export const FIRST_BAR_MS = 776;
 
 export const sections: Section[] = [
   {
