@@ -8,6 +8,7 @@ import { isAllReady } from "#/controller/ready";
 import { startGame } from "#/controller/start";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
+import { createMusic } from "#/renderer/sound/music";
 import { createSound } from "#/renderer/sound/sound";
 import { createPlayStore } from "#/play-store/play-store";
 import { Timeline } from "#/timeline/timeline";
@@ -23,6 +24,8 @@ export type Controller = {
 // ここでは準備だけ行い、canvas を画面に出すのは mount。
 export async function createController(host: HTMLElement): Promise<Controller> {
   const app = new Application();
+  // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
+  const musicLoading = createMusic();
   await app.init({
     resizeTo: host,
     background: COLORS.paper,
@@ -30,6 +33,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
+  const music = await musicLoading;
 
   const clock = createClock();
   const input = createInput(clock);
@@ -67,6 +71,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     // タブが裏に回っていたあいだのぶんは、戻ったときにまとめて鳴らさない。
     const from = Math.max(playStore.state.now, now - CUE_LATE_MS);
     for (const cue of cuesBetween(phases, from, now)) sound.playCue(cue.value);
+    music.update(phases, now);
     playStore.update(now);
   });
   app.stage.addChild(await createScene(app.renderer, playStore.state));
@@ -76,6 +81,7 @@ export async function createController(host: HTMLElement): Promise<Controller> {
     unmount: () => {
       input.stop();
       sound.destroy();
+      music.destroy();
       app.destroy(true, { children: true });
     },
   };
