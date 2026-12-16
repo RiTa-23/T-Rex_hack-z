@@ -19,32 +19,30 @@ export type CheerTally = {
   swinging: number;
   /** そのうち、曲のテンポに合わせて振っている人。 */
   inRhythm: number;
+  /** 1 人 1 文字で、参加した順に並べたもの。曲のテンポに合わせて振っている人は 1、ほかは 0。 */
+  lights: string;
 };
 
 /** 1 人ぶんの、最後に届いた応援のようす。at は届いた時刻 (ミリ秒)。 */
 export type CheerReport = { level: CheerLevel; at: number };
 
-// 参加している人ぶんの報告を集計する。まだ何も届いていない人は undefined か null で渡す。
+// 参加している人ぶんの報告を、渡された順に集計する。まだ何も届いていない人は undefined か null で渡す。
 // 長く届いていない報告は、振っていないものとみなす。つながったまま電波が切れたスマホが、
 // 振っている人として残り続けないようにするため。
 export function tallyCheers(
   reports: Iterable<CheerReport | null | undefined>,
   now: number,
 ): CheerTally {
-  const tally: CheerTally = { audience: 0, swinging: 0, inRhythm: 0 };
+  const tally: CheerTally = { audience: 0, swinging: 0, inRhythm: 0, lights: "" };
   for (const report of reports) {
     tally.audience += 1;
-    if (!report || report.level === "rest" || now - report.at > CHEER.send.expireMs) continue;
-    tally.swinging += 1;
-    if (report.level === "rhythm") tally.inRhythm += 1;
+    const fresh = report && now - report.at <= CHEER.send.expireMs;
+    const level = fresh ? report.level : "rest";
+    if (level !== "rest") tally.swinging += 1;
+    if (level === "rhythm") tally.inRhythm += 1;
+    tally.lights += level === "rhythm" ? "1" : "0";
   }
   return tally;
-}
-
-/** 応援の量。振っている人のうち、曲のテンポに合っている人の割合。誰も振っていなければ 0。 */
-// 参加している人数で割ると、見ているだけの人が増えるほど不利になるので、振っている人で割る。
-export function cheerRatio({ swinging, inRhythm }: CheerTally): number {
-  return swinging === 0 ? 0 : inRhythm / swinging;
 }
 
 // 届いた文字列を読む。誰でもつなげるので、決めた形でなければ undefined にして捨てる。
@@ -61,9 +59,10 @@ export function parseBeat(message: unknown): number | undefined {
 }
 
 export function parseTally(message: unknown): CheerTally | undefined {
-  const { audience, swinging, inRhythm } = parse(message) ?? {};
+  const { audience, swinging, inRhythm, lights } = parse(message) ?? {};
   if (!isCount(audience) || !isCount(swinging) || !isCount(inRhythm)) return undefined;
-  return { audience, swinging, inRhythm };
+  if (typeof lights !== "string" || lights.length !== audience) return undefined;
+  return { audience, swinging, inRhythm, lights };
 }
 
 function isCount(value: unknown): value is number {

@@ -16,10 +16,11 @@ import { createOutlinedText } from "#/renderer/pixi/text";
 export function createMessages(renderer: Renderer, state: ReadonlyPlayState) {
   const view = new Container({
     children: [
+      // 人数が多いと丸が案内の札まで広がるので、札の後ろに置く。
+      createCheerMeter(state),
       createStartMessage(state),
       createCountdown(state),
       createTeamPoints(state),
-      createCheerMeter(state),
       createFinish(state),
       createResult(state),
     ],

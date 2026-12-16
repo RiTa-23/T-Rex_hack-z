@@ -9,6 +9,8 @@ import {
 import { CHEER } from "#/config";
 
 type ScreenState = { beatMs: number };
+/** joinedAt は参加した時刻 (ミリ秒)。丸を参加した順に並べるために使う。 */
+type AudienceState = CheerReport & { joinedAt: number };
 
 // 応援の部屋。Cloudflare の Durable Object として動き、1 部屋につき 1 つできる。
 // スマホから届いた応援を集計してゲーム画面に送り、ゲーム画面から届いた 1 拍の長さをスマホに配る。
@@ -26,8 +28,10 @@ export class CheerRoom extends Server {
   }
 
   onConnect(connection: Connection) {
-    // 途中から参加した人にも、いまの 1 拍の長さを教える。
     if (isAudience(connection)) {
+      const now = Date.now();
+      connection.setState({ level: "rest", at: now, joinedAt: now } satisfies AudienceState);
+      // 途中から参加した人にも、いまの 1 拍の長さを教える。
       for (const screen of this.getConnections<ScreenState>("screen")) {
         if (screen.state) connection.send(JSON.stringify({ beatMs: screen.state.beatMs }));
       }
@@ -39,7 +43,9 @@ export class CheerRoom extends Server {
     if (isAudience(connection)) {
       const level = parseLevel(message);
       if (!level) return;
-      connection.setState({ level, at: Date.now() } satisfies CheerReport);
+      const now = Date.now();
+      const joinedAt = (connection as Connection<AudienceState>).state?.joinedAt ?? now;
+      connection.setState({ level, at: now, joinedAt } satisfies AudienceState);
       this.#sendTallySoon();
       return;
     }
@@ -67,10 +73,11 @@ export class CheerRoom extends Server {
   }
 
   #sendTally() {
+    // 接続の並ぶ順は決まっていないので、参加した順にそろえる。そろえないと、丸の場所が入れ替わる。
     const reports = Array.from(
-      this.getConnections<CheerReport>("audience"),
+      this.getConnections<AudienceState>("audience"),
       (connection) => connection.state,
-    );
+    ).sort((a, b) => (a?.joinedAt ?? 0) - (b?.joinedAt ?? 0));
     const tally = tallyCheers(reports, Date.now());
     for (const screen of this.getConnections("screen")) screen.send(JSON.stringify(tally));
     // 振っている人がいるあいだは、電波が切れて古くなった報告を落とすために数え直し続ける。

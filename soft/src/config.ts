@@ -108,13 +108,38 @@ export const TEAM_POINTS = {
   outlineWidth: 10,
 } as const;
 
-/** 会場の応援。参加している人数と、その下に応援の量の棒を、画面の右上に出す。x は中心。 */
+/** 会場の応援でたまるゲージ。演奏中だけたまり、減らない。 */
+export const CHEER_GAUGE = {
+  /** 振っている人が全員テンポに合っているとき、空から満タンになるまでのミリ秒。 */
+  fullMs: 20_000,
+  /** テンポに合っていない振りがたまる速さ。合っているときを 1 とした割合。 */
+  offbeatRate: 0.3,
+  /** 次の集計が届かないとき、同じようすが続いているとみなすミリ秒。集計の間隔 (CHEER.send.tallyMs) より長くする。 */
+  holdMs: 3000,
+} as const;
+
+/** 会場の応援の表示。画面の右上に、上から人数・ゲージ・1 人 1 つの丸を出す。x は中心。中の y はここの y から測る。 */
 export const CHEER_METER = {
   x: 1660,
   y: 60,
   label: { text: "おうえん", unit: "にん", fontSize: 44, outlineWidth: 10 },
-  /** y は人数の文字の中心から棒の上端まで。moveMs は、量が変わったときに棒が動ききるまでのミリ秒。 */
-  bar: { width: 280, height: 32, y: 38, color: 0xf2a39b, moveMs: 600 },
+  /** y は棒の上端。 */
+  gauge: { width: 280, height: 32, y: 38, color: 0xf2a39b },
+  /**
+   * 応援している人の丸。y・width・height は並べる枠で、収まらなくなったら丸を小さくする。
+   * pitch は隣の丸までの間隔、radius は半径、glow は光っている丸のまわりの明かり (半径の何倍か)。
+   */
+  lights: {
+    y: 96,
+    width: 280,
+    height: 560,
+    pitch: 56,
+    radius: 19,
+    outline: 4,
+    on: 0xffd23f,
+    off: { color: 0x8c8078, alpha: 0.45 },
+    glow: { scale: 1.45, alpha: 0.45 },
+  },
 } as const;
 
 // ============================================================
