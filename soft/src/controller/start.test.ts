@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { APPROACH_MS, COUNTDOWN_MS, FINISH, JUDGE_WINDOW_MS, type PartId } from "#/config";
+import { COUNTDOWN_MS, FINISH, JUDGE_WINDOW_MS, type PartId } from "#/config";
 import type { Phase } from "#/controller/phase";
 import { startGame } from "#/controller/start";
-import { createDemoScore } from "#/score/demo";
+import { createScore } from "#/score/shining-star";
 import { Timeline } from "#/timeline/timeline";
 
 const setup = () => {
@@ -18,11 +18,11 @@ const setup = () => {
 const times = (timeline: Timeline<PartId>) => timeline.entries.map((entry) => entry.time);
 
 describe("startGame", () => {
-  it("カウントダウンのあと、さらに APPROACH_MS 後ろを曲の頭として、譜面を score と notes に入れる", () => {
+  it("カウントダウンが終わるときを曲の頭として、譜面を score と notes に入れる", () => {
     const { state, score, notes } = setup();
     startGame(state, 5000);
-    const head = 5000 + COUNTDOWN_MS + APPROACH_MS;
-    const expected = createDemoScore(head).entries.map((entry) => entry.time);
+    const head = 5000 + COUNTDOWN_MS;
+    const expected = createScore(head).entries.map((entry) => entry.time);
     expect(times(score)).toEqual(expected);
     expect(times(notes)).toEqual(expected);
   });
