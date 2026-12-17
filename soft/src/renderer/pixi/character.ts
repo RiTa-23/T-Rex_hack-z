@@ -62,9 +62,10 @@ function applyHop(sprite: Sprite, shadow: Graphics, ratio: number) {
   const height = 4 * ratio * (1 - ratio);
   sprite.y = CHARACTER.bottom - HOP.height * height;
   // 浮いているあいだ、縦に伸びて横に細くなる。
-  sprite.setSize(
-    CHARACTER.size * (1 - (HOP.stretch / 2) * height),
-    CHARACTER.size * (1 + HOP.stretch * height),
-  );
+  // 浮いているあいだ、すこし大きくなる。
+  const size = CHARACTER.size * (1 + HOP.grow * height);
+  sprite.setSize(size * (1 - (HOP.stretch / 2) * height), size * (1 + HOP.stretch * height));
+  // 浮いているあいだ、足元を軸に傾く。
+  sprite.angle = HOP.tilt * height;
   shadow.scale.set(1 - HOP.shadowShrink * height);
 }
