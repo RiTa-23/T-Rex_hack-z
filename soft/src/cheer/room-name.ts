@@ -38,7 +38,7 @@ function randomChars(chars: string, length: number): string {
 
 /** 観客がスマホで開くページの URL。 */
 export function cheerUrl(origin: string, room: string): string {
-  // ルーターと同じ方法で URL にする。1e0001 のように数として読める名前だけが "" で囲まれ、
+  // ルーターと同じ方法で URL にする。1e0001 や true のように JSON として読める名前だけが "" で囲まれ、
   // スマホでも同じ文字列として読める。ほかの名前はそのまま入るので、QR は細かくならない。
   return `${origin}/cheer${defaultStringifySearch({ room })}`;
 }
