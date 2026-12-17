@@ -21,6 +21,17 @@ vp dev        # http://localhost:3000
 | `vp build`      | 本番ビルド                                          |
 | `vp run deploy` | ビルドして Cloudflare Workers にデプロイ            |
 
+## 会場からの応援
+
+観客はスマホで `/cheer` を開き、振って応援する。`/play` の右上に、参加人数、振るほどたまるゲージ、1 人 1 つの丸が出る。曲のテンポに合わせて振れている人は、丸が光り、草原にペンライトが現れる。
+
+`/play` と `/cheer` は、何も指定しなければ同じ部屋に入る。開発中はほかの人の画面と混ざらないように部屋を分ける。
+
+- `/play?room=<名前>` と `/cheer?room=<名前>` を、同じ名前で開く
+- 名前に使えるのは半角の英数字と `_` と `-` で、32 文字まで
+
+スマホのセンサーは HTTPS か localhost でしか使えない。センサーが使えなければ、タップでの応援に切り替わる。
+
 ## デプロイ
 
 本番の URL は https://t-rex-hack-z.rita-tifrt.workers.dev 。`soft/` の変更が `main` に入ると、CI の検査とビルドが通ったあとに自動でデプロイされる。
@@ -30,4 +41,5 @@ vp dev        # http://localhost:3000
 ## ディレクトリ
 
 - `src/routes/` — 画面 (ファイルベースルーティング)
+- `src/server.ts` — Workers の入口。応援の通信を Durable Object に渡し、それ以外は画面を返す
 - `wrangler.jsonc` — Cloudflare Workers の設定
