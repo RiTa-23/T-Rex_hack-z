@@ -14,8 +14,12 @@ import triangle from "#/assets/characters/triangle.svg";
 // 画面全体
 // ============================================================
 
-/** 設計上の画面。実際の画面には、縦がぴったり収まるように拡大縮小し、横は中央に置く。 */
-export const SCREEN = { width: 1920, height: 1080 } as const;
+/**
+ * 設計上の画面。実際の画面には、縦がぴったり収まるように拡大縮小し、横は中央に置く。
+ * 中央から safeWidth までの幅は、どんな画面でも切れない。16:10 で見える幅と同じで、これより縦に長い画面では全体を縮める。
+ * 切れて困るものは、この幅の中に置く。
+ */
+export const SCREEN = { width: 1920, height: 1080, safeWidth: 1728 } as const;
 
 /** 絵本ふうの配色。紙の生成り色と、キャラ SVG の線と同じこげ茶。 */
 export const COLORS = {
@@ -173,7 +177,8 @@ export const JOIN_CODE = {
 export const CHEER_METER = {
   x: 1660,
   y: 60,
-  label: { text: "おうえん", unit: "にん", fontSize: 44, outlineWidth: 10 },
+  /** 人数の桁が増えて maxWidth を超えたら、文字を縮めて収める。 */
+  label: { text: "おうえん", unit: "にん", fontSize: 44, outlineWidth: 10, maxWidth: 300 },
   /** y は棒の上端。 */
   gauge: { width: 280, height: 32, y: 38, color: 0xf2a39b },
   /**

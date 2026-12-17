@@ -36,6 +36,7 @@ export function createCheerMeter(state: ReadonlyPlayState) {
     view.visible = audience > 0 && phaseAt(state.phases, state.now) !== "result";
     if (!view.visible) return;
     count.text = `${label.text} ${audience}${label.unit}`;
+    count.scale.set(Math.min(1, label.maxWidth / count.getLocalBounds().width));
     powered.visible = currentPower(state) !== undefined;
     mask.scale.x = cheerGauge(state);
   };

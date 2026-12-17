@@ -35,9 +35,9 @@ export function createPowerWord(state: ReadonlyPlayState) {
 /** 出ているあいだ、背景を金色に染めて星を昇らせる。背景のすぐ手前に置く。 */
 export function createPowerGlow(renderer: Renderer, state: ReadonlyPlayState) {
   const { color, alpha, fadeMs, stars } = CHEER_POWER.glow;
-  // 横長の画面では設計上の画面より外まで見えるので、左右に広く塗る。
+  // 横長の画面では左右が、縦に長い画面では上が、設計上の画面より外まで見えるので、広く塗る。
   const tint = new Graphics()
-    .rect(-SCREEN.width, 0, SCREEN.width * 3, SCREEN.height)
+    .rect(-SCREEN.width, -SCREEN.height * 2, SCREEN.width * 3, SCREEN.height * 3)
     .fill({ color, alpha });
   const points = Array.from({ length: stars.count }, () =>
     new Graphics()
