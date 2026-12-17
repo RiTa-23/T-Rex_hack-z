@@ -6,19 +6,28 @@ import type { ReadonlyPlayState } from "#/play-store/play-store";
 const CENTER_X = PART.width / 2;
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
-// 描かれるたびに state を読んで、自分のパートが叩かれていたら跳ねる。
+// 描かれるたびに state を読んで、自分のパートが叩かれていたら、叩いたときの絵になって跳ねる。
 export async function createCharacter(part: Part, state: ReadonlyPlayState) {
-  const texture = await Assets.load<Texture>({
-    src: part.image,
-    data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
-  });
+  const [texture, hitTexture] = await Promise.all([part.image, part.hitImage].map(loadTexture));
   const shadow = createShadow();
   const sprite = createSprite(texture);
 
   const view = new Container({ children: [shadow, sprite] });
-  view.onRender = () => applyHop(sprite, shadow, hopRatio(state, part.id));
+  view.onRender = () => {
+    const ratio = hopRatio(state, part.id);
+    // 跳ねているあいだだけ叩いたときの絵にし、着地したら元の絵に戻す。
+    sprite.texture = ratio < 1 ? hitTexture : texture;
+    applyHop(sprite, shadow, ratio);
+  };
 
   return view;
+}
+
+function loadTexture(src: string) {
+  return Assets.load<Texture>({
+    src,
+    data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
+  });
 }
 
 function createShadow() {
@@ -53,9 +62,10 @@ function applyHop(sprite: Sprite, shadow: Graphics, ratio: number) {
   const height = 4 * ratio * (1 - ratio);
   sprite.y = CHARACTER.bottom - HOP.height * height;
   // 浮いているあいだ、縦に伸びて横に細くなる。
-  sprite.setSize(
-    CHARACTER.size * (1 - (HOP.stretch / 2) * height),
-    CHARACTER.size * (1 + HOP.stretch * height),
-  );
+  // 浮いているあいだ、すこし大きくなる。
+  const size = CHARACTER.size * (1 + HOP.grow * height);
+  sprite.setSize(size * (1 - (HOP.stretch / 2) * height), size * (1 + HOP.stretch * height));
+  // 浮いているあいだ、足元を軸に傾く。
+  sprite.angle = HOP.tilt * height;
   shadow.scale.set(1 - HOP.shadowShrink * height);
 }

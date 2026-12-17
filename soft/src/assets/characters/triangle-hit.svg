@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="トライアングルのキャラクター (叩いたとき)">
+  <g stroke="#3b2a2a" stroke-linejoin="round" fill-rule="evenodd">
+    <path d="M90.8 34.7 L91.1 33.2 L91.9 31.9 L94.3 30.8 L95.9 30.9 L97.2 31.6 L98.2 32.8 L98.6 34.3 L98.6 64.6 L97.5 67.0 L95.1 68.1 L93.6 68.0 L92.2 67.3 L91.2 66.1 L90.8 64.6 Z" fill="#3b2a2a" stroke-width="4" />
+    <path d="M177.4 220.9 L94.7 77.7 L18.0 210.5 L16.0 212.3 L13.4 212.8 L10.8 212.1 L8.6 209.7 L8.0 207.1 L8.7 204.5 L89.9 63.9 L92.3 61.7 L94.4 61.1 L96.6 61.5 L98.1 62.3 L99.5 63.9 L191.8 223.7 L192.5 225.8 L192.1 228.5 L190.1 231.0 L187.0 232.0 L27.1 232.0 L24.0 231.1 L22.2 229.1 L21.5 226.5 L22.2 223.9 L24.0 221.9 L26.5 221.0 Z" fill="#cfd8e3" stroke-width="4" />
+  </g>
+<path d="M177.9 121.4 L161.5 125.0 L168.0 140.4 L153.9 131.4 L147.6 146.9 L144.0 130.5 L128.6 137.0 L137.6 122.9 L122.1 116.6 L138.5 113.0 L132.0 97.6 L146.1 106.6 L152.4 91.1 L156.0 107.5 L171.4 101.0 L162.4 115.1 Z" fill="#f8d648" stroke="#3b2a2a" stroke-width="3.5" stroke-linejoin="round"/>
+  <g stroke="#3b2a2a" stroke-linejoin="round" fill-rule="evenodd">
+    <g transform="translate(-18 20) rotate(-50 221 162)">
+    <path d="M225.6 81.0 L226.8 78.8 L229.1 78.1 L231.3 79.3 L232.0 81.6 L222.1 177.6 L221.0 179.7 L218.6 180.4 L216.5 179.3 L215.8 176.9 Z" fill="#cfd8e3" stroke-width="4" />
+    <path d="M213.3 177.7 L217.5 143.0 L218.7 141.2 L220.6 140.0 L222.7 139.6 L224.9 140.1 L226.3 141.0 L227.7 142.7 L228.3 144.8 L224.5 178.5 L222.9 181.3 L221.0 182.5 L219.4 182.9 L217.2 182.6 L215.3 181.6 L213.9 179.8 Z" fill="#3b2a2a" stroke-width="4" />
+    </g>
+  </g>
+  <g transform="translate(94.7 173.7) rotate(0) translate(0 0) scale(0.9)"><path d="M-25 -12 L-12 -3 L-25 6" fill="none" stroke="#3b2a2a" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 -12 L12 -3 L25 6" fill="none" stroke="#3b2a2a" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-11 17 H11 Q11 33 0 33 Q-11 33 -11 17 Z" fill="#e8766b" stroke="#3b2a2a" stroke-width="4.5" stroke-linejoin="round"/></g><path d="M136.1 84.7 L130.1 69.9 M156.4 82.6 L159.2 66.8 M174.8 91.5 L185.5 79.6 M185.6 108.8 L200.9 104.4" fill="none" stroke="#3b2a2a" stroke-width="4.5" stroke-linecap="round"/><path d="M205 51 Q205 62 216 62 Q205 62 205 73 Q205 62 194 62 Q205 62 205 51 Z" fill="#f8d648" stroke="#3b2a2a" stroke-width="3" stroke-linejoin="round"/><path d="M160 32 Q160 40 168 40 Q160 40 160 48 Q160 40 152 40 Q160 40 160 32 Z" fill="#f8d648" stroke="#3b2a2a" stroke-width="3" stroke-linejoin="round"/><path d="M222 111 Q222 118 229 118 Q222 118 222 125 Q222 118 215 118 Q222 118 222 111 Z" fill="#f8d648" stroke="#3b2a2a" stroke-width="3" stroke-linejoin="round"/></svg>

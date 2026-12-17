@@ -1,6 +1,10 @@
+import castanetsHit from "#/assets/characters/castanets-hit.svg";
 import castanets from "#/assets/characters/castanets.svg";
+import handbellHit from "#/assets/characters/handbell-hit.svg";
 import handbell from "#/assets/characters/handbell.svg";
+import taikoHit from "#/assets/characters/taiko-hit.svg";
 import taiko from "#/assets/characters/taiko.svg";
+import triangleHit from "#/assets/characters/triangle-hit.svg";
 import triangle from "#/assets/characters/triangle.svg";
 
 // プレイ画面の設定。数値や色を変えたいときは、まずここを見る。
@@ -47,12 +51,36 @@ export const TEXTURES = {
 // パート
 // ============================================================
 
-/** 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。key は KeyboardEvent.code。 */
+/**
+ * 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。key は KeyboardEvent.code。
+ * hitImage は叩いたときの絵。image と同じ大きさ・同じ位置で描く。
+ */
 export const PARTS = [
-  { id: "taiko", name: "太鼓", image: taiko, color: 0xf2a39b, key: "KeyA" },
-  { id: "handbell", name: "ハンドベル", image: handbell, color: 0xf5d07a, key: "KeyS" },
-  { id: "castanets", name: "カスタネット", image: castanets, color: 0xa9d6a0, key: "KeyD" },
-  { id: "triangle", name: "トライアングル", image: triangle, color: 0x9cc7e6, key: "KeyF" },
+  { id: "taiko", name: "太鼓", image: taiko, hitImage: taikoHit, color: 0xf2a39b, key: "KeyA" },
+  {
+    id: "handbell",
+    name: "ハンドベル",
+    image: handbell,
+    hitImage: handbellHit,
+    color: 0xf5d07a,
+    key: "KeyS",
+  },
+  {
+    id: "castanets",
+    name: "カスタネット",
+    image: castanets,
+    hitImage: castanetsHit,
+    color: 0xa9d6a0,
+    key: "KeyD",
+  },
+  {
+    id: "triangle",
+    name: "トライアングル",
+    image: triangle,
+    hitImage: triangleHit,
+    color: 0x9cc7e6,
+    key: "KeyF",
+  },
 ] as const;
 
 export type Part = (typeof PARTS)[number];
@@ -245,14 +273,18 @@ export const CHARACTER = {
   shadow: { y: 1002, radiusX: 72, radiusY: 12, alpha: 0.12 },
 } as const;
 
-/** 叩かれたときのキャラの跳ね。 */
+/** 叩かれたときのキャラの跳ね。跳ねているあいだは叩いたときの絵になる。 */
 export const HOP = {
   /** てっぺんの高さ。 */
   height: 70,
   /** 跳ねてから着地するまでのミリ秒。 */
   duration: 260,
   /** てっぺんで縦に伸びる割合。 */
-  stretch: 0.1,
+  stretch: 0.03,
+  /** てっぺんで足元を軸に傾く角度 (度)。正で右、負で左。 */
+  tilt: -8,
+  /** てっぺんで全体が大きくなる割合。 */
+  grow: 0.05,
   /** てっぺんで影が小さくなる割合。 */
   shadowShrink: 0.3,
 } as const;
