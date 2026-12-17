@@ -510,3 +510,31 @@ export const CHEER = {
   /** 始めてからこのミリ秒が過ぎてもセンサーの値が来なければ、タップで応援してもらう。 */
   sensorWaitMs: 1000,
 } as const;
+
+// ============================================================
+// 曲を選ぶ画面 (/)
+// ============================================================
+
+/**
+ * 曲を選ぶ画面。楽器を叩いて選ぶ。左はしの楽器で左の曲へ、右はしの楽器で右の曲へ動き、まん中の楽器で決める。
+ * キーボードの ← → Enter と、曲の札のクリックでも選べる。
+ */
+export const SONG_SELECT = {
+  title: "きょくを えらぼう!",
+  prev: "taiko",
+  next: "triangle",
+  decide: ["handbell", "castanets"],
+  /** 曲のテンポ (BPM) が upTo より遅ければ、その label で速さを書く。上から順に見る。 */
+  speeds: [
+    { upTo: 110, label: "ゆっくり" },
+    { upTo: 150, label: "ふつう" },
+    { upTo: Infinity, label: "はやい" },
+  ],
+  /** 選んでいる曲の札の色。 */
+  selectedColor: 0xf5d07a,
+} as const satisfies {
+  prev: PartId;
+  next: PartId;
+  decide: readonly PartId[];
+  [key: string]: unknown;
+};
