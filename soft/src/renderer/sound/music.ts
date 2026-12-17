@@ -1,7 +1,7 @@
-import shiningStar from "#/assets/music/shining-star.mp3";
 import { MUSIC } from "#/config";
 import type { Phase } from "#/controller/phase";
 import { planMusic } from "#/renderer/sound/music-plan";
+import type { Song } from "#/score/chart";
 import type { IReadonlyTimeline } from "#/timeline/timeline";
 
 export type Music = {
@@ -12,11 +12,12 @@ export type Music = {
 
 // プレイ中に流す曲。読み込み終わってから返すので、始めたときに遅れて鳴ることはない。
 // 楽器の音と違って Tone.js は使わない。音が実際に聞こえるまでの遅れ (outputLatency) を知る手段がないため。
-export async function createMusic(): Promise<Music> {
+export async function createMusic(song: Song): Promise<Music> {
   const context = new AudioContext();
-  const volume = new GainNode(context, { gain: MUSIC.volume });
+  const level = MUSIC.volume * song.gain;
+  const volume = new GainNode(context, { gain: level });
   volume.connect(context.destination);
-  const buffer = await load(context);
+  const buffer = await load(context, song.music);
   let scheduled = false;
 
   return {
@@ -36,7 +37,7 @@ export async function createMusic(): Promise<Music> {
       const startAt = context.currentTime + plan.delayMs / 1000;
       const fadeAt = startAt + plan.lengthMs / 1000;
       const endAt = fadeAt + MUSIC.fadeOutMs / 1000;
-      volume.gain.setValueAtTime(MUSIC.volume, fadeAt);
+      volume.gain.setValueAtTime(level, fadeAt);
       volume.gain.linearRampToValueAtTime(0, endAt);
 
       const source = new AudioBufferSourceNode(context, { buffer });
@@ -48,9 +49,9 @@ export async function createMusic(): Promise<Music> {
   };
 }
 
-async function load(context: AudioContext): Promise<AudioBuffer | undefined> {
+async function load(context: AudioContext, url: string): Promise<AudioBuffer | undefined> {
   try {
-    const response = await fetch(shiningStar);
+    const response = await fetch(url);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return await context.decodeAudioData(await response.arrayBuffer());
   } catch (error) {

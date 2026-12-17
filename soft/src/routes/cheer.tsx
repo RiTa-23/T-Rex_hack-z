@@ -7,7 +7,8 @@ import { readRoom, roomName, type RoomSearch } from "#/cheer/room-name";
 import { createSwingDetector } from "#/cheer/swing";
 import { keepAwake } from "#/cheer/wake-lock";
 import { CHEER, COLORS, FONT_FAMILY, PARTS } from "#/config";
-import { BEAT_MS } from "#/score/shining-star";
+import { beatMs } from "#/score/chart";
+import { DEFAULT_SONG } from "#/score/songs";
 
 export const Route = createFileRoute("/cheer")({
   component: Cheer,
@@ -76,10 +77,10 @@ function Penlight({ motion, color, room, debug }: PenlightProps) {
 
   useEffect(() => {
     let times: number[] = [];
-    // ゲーム画面から届くまでと、つながらないときは、いまの曲の長さを使う。
-    let beatMs = BEAT_MS;
+    // ゲーム画面から届くまでと、つながらないときは、曲を指定しないときの曲の長さを使う。
+    let beat = beatMs(DEFAULT_SONG);
     const connection = connectAudience(room, (next) => {
-      beatMs = next;
+      beat = next;
     });
     let resting: ReturnType<typeof setTimeout> | undefined;
 
@@ -88,7 +89,7 @@ function Penlight({ motion, color, room, debug }: PenlightProps) {
       lightRef.current?.animate([{ opacity: 1 }, { opacity: rest }], fadeMs);
       // 判定では 2 つ前の振りまで比べるので、見る数より 2 つ多く残す。
       times = [...times, time].slice(-(CHEER.rhythm.swings + 2));
-      const matched = isInRhythm(times, beatMs);
+      const matched = isInRhythm(times, beat);
       setInRhythm(matched);
       connection.report(matched ? "rhythm" : "swing");
       clearTimeout(resting);
@@ -96,7 +97,7 @@ function Penlight({ motion, color, room, debug }: PenlightProps) {
         times = [];
         setInRhythm(false);
         connection.report("rest");
-      }, beatMs * CHEER.rhythm.restBeats);
+      }, beat * CHEER.rhythm.restBeats);
     };
     swingRef.current = swing;
 
