@@ -2,6 +2,7 @@ import { Container, Graphics, Text, type Renderer } from "pixi.js";
 import { COLORS, FONT_FAMILY, MESSAGE, MUSIC, OUTLINE_WIDTH, TEXTURES } from "#/config";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
+import { createCheerMeter } from "#/renderer/pixi/cheer-meter";
 import { createCountdown } from "./countdown";
 import { easeOut } from "./easing";
 import { createFinish } from "#/renderer/pixi/finish";
@@ -11,10 +12,12 @@ import { createTeamPoints } from "#/renderer/pixi/team-points";
 import { createOutlinedText } from "#/renderer/pixi/text";
 
 // 案内の文字の層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-// 準備を待つあいだの札、始まる合図、演奏中のチームの点数、曲が終わった知らせ、リザルトを出す。
+// 準備を待つあいだの札、始まる合図、演奏中のチームの点数、会場の応援、曲が終わった知らせ、リザルトを出す。
 export function createMessages(renderer: Renderer, state: ReadonlyPlayState) {
   const view = new Container({
     children: [
+      // 人数が多いと丸が案内の札まで広がるので、札の後ろに置く。
+      createCheerMeter(state),
       createStartMessage(state),
       createCountdown(state),
       createTeamPoints(state),
