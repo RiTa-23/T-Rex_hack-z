@@ -29,9 +29,9 @@ export function createJoinCode(state: ReadonlyPlayState, url: string) {
   return view;
 }
 
-// 読み取りに要る余白は、まわりの札の地の色で足りるので付けない。
+// 読み取りには、まわりに 4 マスの余白が要る。QR の一部として空けておき、URL の長さでマスの数が変わっても保つ。
 function drawCode(url: string, size: number) {
-  const { data, size: cells } = encode(url, { ecc: "M", border: 0 });
+  const { data, size: cells } = encode(url, { ecc: "M", border: 4 });
   const cell = size / cells;
   const code = new Graphics();
   for (const [row, line] of data.entries()) {
