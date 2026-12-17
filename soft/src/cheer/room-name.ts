@@ -8,23 +8,30 @@ export function readRoom(search: Record<string, unknown>): RoomSearch {
   return typeof room === "string" && /^[\w-]{1,32}$/.test(room) ? { room } : {};
 }
 
-const ROOM_CHARS = "abcdefghijklmnopqrstuvwxyz0123456789";
-// 36 種類 × 6 文字で約 22 億通り。困るのは同じ時間に遊んでいる画面どうしが被るときだけで、
-// 10 画面が同時に遊んでも被る確率は 5000 万回に 1 回ほど。
+const LETTERS = "abcdefghijklmnopqrstuvwxyz";
+const ROOM_CHARS = `${LETTERS}0123456789`;
+// 26 × 36⁵ で約 15 億通り。困るのは同じ時間に遊んでいる画面どうしが被るときだけで、
+// 10 画面が同時に遊んでも被る確率は 3000 万回に 1 回ほど。
 // 7 文字までなら QR のマスの数が部屋なしの URL と変わらない (本番の URL で 33 マス)。
 const ROOM_LENGTH = 6;
 
 /** 新しい部屋の名前を、ランダムに作る。 */
 export function createRoomName(): string {
-  // 256 は 36 で割り切れないので、偏らないよう 252 (36 の倍数) 以上の値は捨てて引き直す。
-  const limit = 256 - (256 % ROOM_CHARS.length);
-  let name = "";
-  while (name.length < ROOM_LENGTH) {
-    for (const byte of crypto.getRandomValues(new Uint8Array(ROOM_LENGTH))) {
-      if (byte < limit && name.length < ROOM_LENGTH) name += ROOM_CHARS[byte % ROOM_CHARS.length];
+  // 先頭は英字にする。ルーターは ?room= の値を JSON として読めれば読むので、
+  // 1e0001 のような名前だと、QR から開いたスマホでは数の 10 になり、別の部屋に入ってしまう。
+  return randomChars(LETTERS, 1) + randomChars(ROOM_CHARS, ROOM_LENGTH - 1);
+}
+
+function randomChars(chars: string, length: number): string {
+  // 256 は文字の数で割り切れないので、偏らないよう割り切れる範囲を超えた値は捨てて引き直す。
+  const limit = 256 - (256 % chars.length);
+  let result = "";
+  while (result.length < length) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(length))) {
+      if (byte < limit && result.length < length) result += chars[byte % chars.length];
     }
   }
-  return name;
+  return result;
 }
 
 /** 観客がスマホで開くページの URL。 */

@@ -1,12 +1,20 @@
+import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-router";
 import { expect, it } from "vite-plus/test";
 
 import { cheerUrl, createRoomName, readRoom } from "#/cheer/room-name";
 
-it("部屋の名前は、英小文字と数字の 6 文字で、?room= として読める", () => {
-  for (let i = 0; i < 100; i++) {
+it("部屋の名前は、英字で始まる英小文字と数字の 6 文字", () => {
+  for (let i = 0; i < 1000; i++) expect(createRoomName()).toMatch(/^[a-z][a-z0-9]{5}$/);
+});
+
+it("作った部屋の名前は、ゲーム画面の URL でも QR の URL でも、同じ文字列として読める", () => {
+  for (let i = 0; i < 1000; i++) {
     const room = createRoomName();
-    expect(room).toMatch(/^[a-z0-9]{6}$/);
-    expect(readRoom({ room })).toEqual({ room });
+    // ゲーム画面: /play にリダイレクトするときは、ルーターが URL を作る。
+    expect(readRoom(defaultParseSearch(defaultStringifySearch({ room })))).toEqual({ room });
+    // スマホ: QR の URL は cheerUrl が作る。
+    const url = new URL(cheerUrl("https://example.com", room));
+    expect(readRoom(defaultParseSearch(url.search))).toEqual({ room });
   }
 });
 
