@@ -32,7 +32,7 @@ export function cheerPowers(state: CheerState): CheerPower[] {
 // 集計の記録をはじめからたどり、ゲージのたまり具合とおうえんパワーを求める。別には覚えない。
 // あとから届く集計は、届いた時刻より前を変えない。だから一度出たパワーも、それで増えた点数も、あとから消えない。
 //
-// 演奏が始まったときに空から始まり、誰かが振っているあいだたまる。振るのをやめても減らない。
+// 演奏が始まったときに空から始まり、誰かがテンポに合わせて振っているあいだたまる。やめても減らない。
 // 満タンになるとパワーが出てゲージを使いきり、パワーが終わってから、また空からたまる。
 function runGauge({ now, phases, cheers }: CheerState) {
   const powers: CheerPower[] = [];
@@ -64,9 +64,8 @@ function runGauge({ now, phases, cheers }: CheerState) {
   return { filledMs, powers };
 }
 
-// たまる速さ。振っている人が全員テンポに合っていれば 1。
-// 人数の合計ではなく、振っている人の平均にする。3 人でも 300 人でも、同じくらいの時間でたまる。
-function fillRate({ swinging, inRhythm }: CheerTally): number {
-  if (swinging === 0) return 0;
-  return (inRhythm + (swinging - inRhythm) * CHEER_GAUGE.offbeatRate) / swinging;
+// たまる速さ。曲のテンポに合わせて振れている人が 1 人のときを 1 として、人数に比例する。
+// 合っていない人は数えない。加わっても遅くはならない。
+function fillRate({ inRhythm }: CheerTally): number {
+  return Math.min(inRhythm, CHEER_GAUGE.maxPeople);
 }

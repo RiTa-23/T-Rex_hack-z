@@ -74,9 +74,15 @@ describe("teamPoints", () => {
 });
 
 describe("おうえんパワー", () => {
-  const { fullMs } = CHEER_GAUGE;
+  const { maxPeople } = CHEER_GAUGE;
+  const fullMs = CHEER_GAUGE.fullMs / maxPeople;
   const { durationMs, rate } = CHEER_POWER;
-  const tally: CheerTally = { audience: 1, swinging: 1, inRhythm: 1, lights: "1" };
+  const tally: CheerTally = {
+    audience: maxPeople,
+    swinging: maxPeople,
+    inRhythm: maxPeople,
+    lights: "1".repeat(maxPeople),
+  };
   const powered = {
     now: Infinity,
     phases: toTimeline<Phase>([{ time: 0, value: "playing" }]),
