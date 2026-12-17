@@ -1,6 +1,7 @@
 import { Application } from "pixi.js";
 import { connectScreen } from "#/cheer/connect";
 import type { CheerTally } from "#/cheer/protocol";
+import { cheerUrl } from "#/cheer/room-name";
 import { createClock } from "#/clock/clock";
 import { COLORS, CUE_LATE_MS, type PartId } from "#/config";
 import { cuesBetween } from "#/controller/cue";
@@ -80,7 +81,9 @@ export async function createController(host: HTMLElement, room: string): Promise
     music.update(phases, now);
     playStore.update(now);
   });
-  app.stage.addChild(await createScene(app.renderer, playStore.state));
+  app.stage.addChild(
+    await createScene(app.renderer, playStore.state, cheerUrl(window.location.origin, room)),
+  );
 
   // つながらなくても、応援なしでそのまま遊べる。
   const disconnect = connectScreen(room, BEAT_MS, (tally) =>

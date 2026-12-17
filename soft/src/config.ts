@@ -18,8 +18,12 @@ import triangle from "#/assets/characters/triangle.svg";
 // 画面全体
 // ============================================================
 
-/** 設計上の画面。実際の画面には、縦がぴったり収まるように拡大縮小し、横は中央に置く。 */
-export const SCREEN = { width: 1920, height: 1080 } as const;
+/**
+ * 設計上の画面。実際の画面には、縦がぴったり収まるように拡大縮小し、横は中央に置く。
+ * 中央から safeWidth までの幅は、どんな画面でも切れない。16:10 で見える幅と同じで、これより縦に長い画面では全体を縮める。
+ * 切れて困るものは、この幅の中に置く。
+ */
+export const SCREEN = { width: 1920, height: 1080, safeWidth: 1728 } as const;
 
 /** 絵本ふうの配色。紙の生成り色と、キャラ SVG の線と同じこげ茶。 */
 export const COLORS = {
@@ -136,21 +140,76 @@ export const TEAM_POINTS = {
   outlineWidth: 10,
 } as const;
 
-/** 会場の応援でたまるゲージ。演奏中だけたまり、減らない。 */
+/**
+ * 会場の応援でたまるゲージ。演奏中だけたまり、振るのをやめても減らない。満タンになると CHEER_POWER が出る。
+ * たまる速さは、曲のテンポに合わせて振れている人の数に比例する。5 人なら 20 秒、10 人なら 10 秒で満タンになる。
+ */
 export const CHEER_GAUGE = {
-  /** 振っている人が全員テンポに合っているとき、空から満タンになるまでのミリ秒。 */
-  fullMs: 20_000,
-  /** テンポに合っていない振りがたまる速さ。合っているときを 1 とした割合。 */
-  offbeatRate: 0.3,
+  /** テンポに合わせて振れている人が 1 人のとき、空から満タンになるまでのミリ秒。 */
+  fullMs: 100_000,
+  /** 速くなるのはこの人数まで。これより増えても同じ速さでたまる。 */
+  maxPeople: 10,
   /** 次の集計が届かないとき、同じようすが続いているとみなすミリ秒。集計の間隔 (CHEER.send.tallyMs) より長くする。 */
   holdMs: 3000,
+} as const;
+
+/** ゲージが満タンになると出る、おうえんパワー。出ているあいだは、チーム全体の点数の増え方が rate 倍になる。 */
+export const CHEER_POWER = {
+  durationMs: 10_000,
+  rate: 2,
+  /** 出ているあいだのゲージとチームの点数の色。 */
+  color: 0xffd23f,
+  /** 左の脇に出すことば。x と y は中心で、lines の y はそこから測る。ゆっくり上下に揺れる。 */
+  word: {
+    x: 260,
+    y: 210,
+    lines: [
+      { text: "おうえん", y: -84, fontSize: 72, outlineWidth: 14, fill: 0xffd23f },
+      { text: "パワー!", y: 0, fontSize: 72, outlineWidth: 14, fill: 0xffd23f },
+      { text: "スコア 2ばい", y: 76, fontSize: 44, outlineWidth: 10 },
+    ],
+    bob: { height: 8, periodMs: 1600 },
+    pop: { from: 0.4, popMs: 500 },
+  },
+  /** 背景にかける金色と、昇っていく星。riseMs は星が下から上まで昇るミリ秒。 */
+  glow: {
+    color: 0xffe08a,
+    alpha: 0.4,
+    fadeMs: 500,
+    stars: {
+      count: 24,
+      radius: 22,
+      color: 0xffd23f,
+      riseMs: 4000,
+      /** 星が昇る x の区間。ノーツと見間違えないよう、レーンを避ける。 */
+      x: [
+        [20, 395],
+        [655, 685],
+        [945, 975],
+        [1235, 1265],
+        [1525, 1900],
+      ],
+    },
+  },
+} as const;
+
+/** 応援に参加するための QR。紙色の札に、ことばと一緒に書く。x は札の中心、y は札の上端。 */
+export const JOIN_CODE = {
+  x: 260,
+  y: 424,
+  panel: { width: 280, height: 330, radius: 28 },
+  /** QR の一辺。読み取りに要るまわりの余白も含む。 */
+  size: 272,
+  /** y は札の上端から文字の中心まで。 */
+  label: { text: "スマホで おうえん!", y: 36, fontSize: 28 },
 } as const;
 
 /** 会場の応援の表示。画面の右上に、上から人数・ゲージ・1 人 1 つの丸を出す。x は中心。中の y はここの y から測る。 */
 export const CHEER_METER = {
   x: 1660,
   y: 60,
-  label: { text: "おうえん", unit: "にん", fontSize: 44, outlineWidth: 10 },
+  /** 人数の桁が増えて maxWidth を超えたら、文字を縮めて収める。 */
+  label: { text: "おうえん", unit: "にん", fontSize: 44, outlineWidth: 10, maxWidth: 300 },
   /** y は棒の上端。 */
   gauge: { width: 280, height: 32, y: 38, color: 0xf2a39b },
   /**

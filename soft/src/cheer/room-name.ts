@@ -13,3 +13,8 @@ export function readRoom(search: Record<string, unknown>): RoomSearch {
 export function roomName({ room }: RoomSearch): string {
   return room ?? CHEER.defaultRoom;
 }
+
+/** 観客がスマホで開くページの URL。QR を粗くして読み取りやすくするため、決まった部屋なら room を省く。 */
+export function cheerUrl(origin: string, room: string): string {
+  return `${origin}/cheer${room === CHEER.defaultRoom ? "" : `?room=${room}`}`;
+}
