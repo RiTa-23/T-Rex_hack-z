@@ -2,6 +2,7 @@ import { Application } from "pixi.js";
 import { connectScreen } from "#/cheer/connect";
 import type { CheerTally } from "#/cheer/protocol";
 import { cheerUrl } from "#/cheer/room-name";
+import { stageOf } from "#/cheer/stage";
 import { createClock } from "#/clock/clock";
 import { COLORS, CUE_LATE_MS, type PartId } from "#/config";
 import { cuesBetween } from "#/controller/cue";
@@ -72,6 +73,9 @@ export async function createController(host: HTMLElement, room: string): Promise
     phases,
     cheers,
   });
+  // つながらなくても、応援なしでそのまま遊べる。
+  const cheer = connectScreen(room, (tally) => cheers.add({ time: clock.elapsed(), value: tally }));
+
   app.ticker.add(() => {
     const now = clock.elapsed();
     judgePassed({ notes, judges }, now);
@@ -80,21 +84,18 @@ export async function createController(host: HTMLElement, room: string): Promise
     for (const cue of cuesBetween(phases, from, now)) sound.playCue(cue.value);
     music.update(phases, now);
     playStore.update(now);
+    // スマホの演出をそろえるため、進み具合を伝える。送るかどうかは cheer が決める。
+    cheer.report(stageOf(playStore.state, BEAT_MS));
   });
   app.stage.addChild(
     await createScene(app.renderer, playStore.state, cheerUrl(window.location.origin, room)),
-  );
-
-  // つながらなくても、応援なしでそのまま遊べる。
-  const disconnect = connectScreen(room, BEAT_MS, (tally) =>
-    cheers.add({ time: clock.elapsed(), value: tally }),
   );
 
   return {
     mount: (target) => target.appendChild(app.canvas),
     unmount: () => {
       input.stop();
-      disconnect();
+      cheer.close();
       sound.destroy();
       music.destroy();
       app.destroy(true, { children: true });

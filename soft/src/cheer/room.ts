@@ -1,19 +1,24 @@
 import { Server, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
 import {
-  parseBeat,
+  ageStage,
   parseLevel,
+  parsePing,
+  parseStage,
   tallyCheers,
   type CheerReport,
   type CheerRole,
+  type CheerStage,
 } from "#/cheer/protocol";
 import { CHEER } from "#/config";
 
-type ScreenState = { beatMs: number };
+/** ゲーム画面から最後に届いた進み具合と、届いた時刻 (ミリ秒)。 */
+type ScreenState = { stage: CheerStage; at: number };
 /** joinedAt は参加した時刻 (ミリ秒)。丸を参加した順に並べるために使う。 */
 type AudienceState = CheerReport & { joinedAt: number };
 
 // 応援の部屋。Cloudflare の Durable Object として動き、1 部屋につき 1 つできる。
-// スマホから届いた応援を集計してゲーム画面に送り、ゲーム画面から届いた 1 拍の長さをスマホに配る。
+// スマホから届いた応援を集計してゲーム画面に送り、ゲーム画面から届いた進み具合をスマホに配る。
+// ゲーム画面がリザルトまで進んだら、その回の応援はおしまいなので、スマホとの接続を切る。
 //
 // 誰もつながっていない・動きがないあいだは、Cloudflare がこのオブジェクトを眠らせる (hibernate)。
 // 眠るとフィールドの値は消えるので、覚えておくことは接続ごとの state に入れる。
@@ -31,15 +36,23 @@ export class CheerRoom extends Server {
     if (isAudience(connection)) {
       const now = Date.now();
       connection.setState({ level: "rest", at: now, joinedAt: now } satisfies AudienceState);
-      // 途中から参加した人にも、いまの 1 拍の長さを教える。
-      for (const screen of this.getConnections<ScreenState>("screen")) {
-        if (screen.state) connection.send(JSON.stringify({ beatMs: screen.state.beatMs }));
-      }
+      // 途中から参加した人にも、いまの進み具合を教える。
+      const stage = this.#currentStage();
+      connection.send(JSON.stringify({ stage }));
+      // もう終わった回には参加させない。スマホは、おしまいの画面を出して自分からは つなぎ直さない。
+      if (stage?.phase === "result") connection.close(1000, "finished");
     }
     this.#sendTallySoon();
   }
 
   onMessage(connection: Connection, message: WSMessage) {
+    // 往復の時間を測るためのもの。どちらの役目からでも、そのまま送り返す。
+    const ping = parsePing(message);
+    if (ping !== undefined) {
+      connection.send(JSON.stringify({ pong: ping }));
+      return;
+    }
+
     if (isAudience(connection)) {
       const level = parseLevel(message);
       if (!level) return;
@@ -50,16 +63,35 @@ export class CheerRoom extends Server {
       return;
     }
 
-    const beatMs = parseBeat(message);
-    if (beatMs === undefined) return;
-    connection.setState({ beatMs } satisfies ScreenState);
-    for (const audience of this.getConnections("audience")) {
-      audience.send(JSON.stringify({ beatMs }));
-    }
+    const stage = parseStage(message);
+    if (!stage) return;
+    connection.setState({ stage, at: Date.now() } satisfies ScreenState);
+    this.#sendStage(stage);
   }
 
-  onClose() {
+  onClose(connection: Connection) {
+    // ゲーム画面がいなくなったら、残っているゲーム画面の進み具合か、いないことをスマホに伝える。
+    if (!isAudience(connection)) this.#sendStage(this.#currentStage(connection));
     this.#sendTallySoon();
+  }
+
+  // いまの進み具合。ゲーム画面が複数あれば、いちばん最近届いたものを使う。届いてから過ぎたぶんは差し引く。
+  // except は、閉じたばかりで数えない接続。ゲーム画面がいなければ null。
+  #currentStage(except?: Connection): CheerStage | null {
+    let latest: ScreenState | undefined;
+    for (const screen of this.getConnections<ScreenState>("screen")) {
+      if (screen.id === except?.id || !screen.state) continue;
+      if (!latest || screen.state.at > latest.at) latest = screen.state;
+    }
+    return latest ? ageStage(latest.stage, Date.now() - latest.at) : null;
+  }
+
+  #sendStage(stage: CheerStage | null) {
+    const message = JSON.stringify({ stage });
+    for (const audience of this.getConnections("audience")) {
+      audience.send(message);
+      if (stage?.phase === "result") audience.close(1000, "finished");
+    }
   }
 
   // 少し待って、そのあいだに届いたぶんをまとめて集計し、ゲーム画面に 1 回だけ送る。

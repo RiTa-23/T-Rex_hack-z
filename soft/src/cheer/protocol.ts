@@ -1,4 +1,5 @@
 import { CHEER } from "#/config";
+import type { PhaseOrWaiting } from "#/controller/phase";
 
 // スマホ・サーバー・ゲーム画面がやりとりする内容。送る前後の形をここにそろえる。
 
@@ -22,6 +23,34 @@ export type CheerTally = {
   /** 1 人 1 文字で、参加した順に並べたもの。曲のテンポに合わせて振っている人は 1、ほかは 0。 */
   lights: string;
 };
+
+/**
+ * ゲーム画面の進み具合。ゲーム画面が送り、サーバーがスマホに配る。
+ * 時刻は送った瞬間から「あと何ミリ秒か」で表す。端末ごとに時計がずれていても、そのまま使えるようにするため。
+ */
+export type CheerStage = {
+  phase: PhaseOrWaiting;
+  /** 曲の 1 拍の長さ。 */
+  beatMs: number;
+  /** 演奏が始まるまで。始まったあとは負になる。始まるのを待っているあいだは null。 */
+  playInMs: number | null;
+  /** 応援のゲージ。0 が空で 1 が満タン。おうえんパワーが出ているあいだは、残り時間を表す。 */
+  gauge: number;
+  /** おうえんパワーが終わるまで。出ていなければ null。 */
+  powerLeftMs: number | null;
+  /** チーム全体の点数。 */
+  points: number;
+};
+
+/** stage の時刻を、ms ミリ秒だけ後から見たものにする。届くまでにかかった時間を差し引くときに使う。 */
+export function ageStage(stage: CheerStage, ms: number): CheerStage {
+  const powerLeftMs = stage.powerLeftMs === null ? null : stage.powerLeftMs - ms;
+  return {
+    ...stage,
+    playInMs: stage.playInMs === null ? null : stage.playInMs - ms,
+    powerLeftMs: powerLeftMs !== null && powerLeftMs > 0 ? powerLeftMs : null,
+  };
+}
 
 /** 1 人ぶんの、最後に届いた応援のようす。at は届いた時刻 (ミリ秒)。 */
 export type CheerReport = { level: CheerLevel; at: number };
@@ -52,10 +81,39 @@ export function parseLevel(message: unknown): CheerLevel | undefined {
   return level === "rest" || level === "swing" || level === "rhythm" ? level : undefined;
 }
 
-export function parseBeat(message: unknown): number | undefined {
-  const beatMs = parse(message)?.beatMs;
+const PHASES: readonly PhaseOrWaiting[] = ["waiting", "countdown", "playing", "finished", "result"];
+
+/**
+ * ゲーム画面の進み具合を読む。{ stage: null } は「ゲーム画面がつながっていない」で、null を返す。
+ * 決めた形でなければ undefined。
+ */
+export function parseStage(message: unknown): CheerStage | null | undefined {
+  const body = parse(message);
+  if (!body || !("stage" in body)) return undefined;
+  if (body.stage === null) return null;
+  const stage = body.stage as Record<string, unknown> | undefined;
+  if (typeof stage !== "object" || stage === null) return undefined;
+  const { phase, beatMs, playInMs, gauge, powerLeftMs, points } = stage;
   const { min, max } = CHEER.beatRangeMs;
-  return typeof beatMs === "number" && beatMs >= min && beatMs <= max ? beatMs : undefined;
+  if (!PHASES.includes(phase as PhaseOrWaiting)) return undefined;
+  if (!isFinite(beatMs) || beatMs < min || beatMs > max) return undefined;
+  if (playInMs !== null && !isFinite(playInMs)) return undefined;
+  if (!isFinite(gauge) || gauge < 0 || gauge > 1) return undefined;
+  if (powerLeftMs !== null && (!isFinite(powerLeftMs) || powerLeftMs <= 0)) return undefined;
+  if (!isFinite(points) || points < 0) return undefined;
+  return { phase: phase as PhaseOrWaiting, beatMs, playInMs, gauge, powerLeftMs, points };
+}
+
+// 往復の時間を測るためのやりとり。送った側の時刻を入れて送り、相手はそのまま送り返す。
+
+export function parsePing(message: unknown): number | undefined {
+  const ping = parse(message)?.ping;
+  return isFinite(ping) ? ping : undefined;
+}
+
+export function parsePong(message: unknown): number | undefined {
+  const pong = parse(message)?.pong;
+  return isFinite(pong) ? pong : undefined;
 }
 
 export function parseTally(message: unknown): CheerTally | undefined {
@@ -63,6 +121,10 @@ export function parseTally(message: unknown): CheerTally | undefined {
   if (!isCount(audience) || !isCount(swinging) || !isCount(inRhythm)) return undefined;
   if (typeof lights !== "string" || lights.length !== audience) return undefined;
   return { audience, swinging, inRhythm, lights };
+}
+
+function isFinite(value: unknown): value is number {
+  return Number.isFinite(value);
 }
 
 function isCount(value: unknown): value is number {

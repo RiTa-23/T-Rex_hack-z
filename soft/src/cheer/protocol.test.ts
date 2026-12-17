@@ -1,6 +1,25 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { parseBeat, parseLevel, parseTally, tallyCheers, type CheerReport } from "#/cheer/protocol";
+import {
+  ageStage,
+  parseLevel,
+  parsePing,
+  parsePong,
+  parseStage,
+  parseTally,
+  tallyCheers,
+  type CheerReport,
+  type CheerStage,
+} from "#/cheer/protocol";
+
+const stage: CheerStage = {
+  phase: "playing",
+  beatMs: 379.7,
+  playInMs: -2000,
+  gauge: 0.5,
+  powerLeftMs: 3000,
+  points: 120,
+};
 
 describe("tallyCheers", () => {
   it("参加している人、振っている人、テンポに合っている人を数える", () => {
@@ -40,7 +59,10 @@ describe("tallyCheers", () => {
 describe("届いた内容を読む", () => {
   it("決めた形なら読める", () => {
     expect(parseLevel('{"level":"rhythm"}')).toBe("rhythm");
-    expect(parseBeat('{"beatMs":379.7}')).toBe(379.7);
+    expect(parseStage(JSON.stringify({ stage }))).toEqual(stage);
+    expect(parseStage('{"stage":null}')).toBeNull();
+    expect(parsePing('{"ping":12.5}')).toBe(12.5);
+    expect(parsePong('{"pong":12.5}')).toBe(12.5);
     expect(parseTally('{"audience":3,"swinging":2,"inRhythm":1,"lights":"010"}')).toEqual({
       audience: 3,
       swinging: 2,
@@ -60,8 +82,21 @@ describe("届いた内容を読む", () => {
     '{"beatMs":"380"}',
   ])("決めた形でなければ捨てる: %s", (message) => {
     expect(parseLevel(message)).toBeUndefined();
-    expect(parseBeat(message)).toBeUndefined();
+    expect(parseStage(message)).toBeUndefined();
+    expect(parsePing(message)).toBeUndefined();
     expect(parseTally(message)).toBeUndefined();
+  });
+
+  it.each([
+    { phase: "dancing" },
+    { beatMs: 0 },
+    { beatMs: "380" },
+    { playInMs: "soon" },
+    { gauge: 1.5 },
+    { powerLeftMs: 0 },
+    { points: -1 },
+  ])("進み具合が決めた形でなければ捨てる: %o", (broken) => {
+    expect(parseStage(JSON.stringify({ stage: { ...stage, ...broken } }))).toBeUndefined();
   });
 
   it("人数と丸の数が合わなければ捨てる", () => {
@@ -71,5 +106,20 @@ describe("届いた内容を読む", () => {
   it("文字列でないものと、人数が負のものも捨てる", () => {
     expect(parseLevel(new ArrayBuffer(4))).toBeUndefined();
     expect(parseTally('{"audience":-1,"swinging":0,"inRhythm":0,"lights":""}')).toBeUndefined();
+  });
+});
+
+describe("ageStage", () => {
+  it("時刻を、あとから見たものにする", () => {
+    expect(ageStage(stage, 500)).toEqual({ ...stage, playInMs: -2500, powerLeftMs: 2500 });
+  });
+
+  it("おうえんパワーが終わるときを過ぎたら、出ていないことにする", () => {
+    expect(ageStage(stage, 3000).powerLeftMs).toBeNull();
+  });
+
+  it("始まるのを待っているあいだは、時刻がないまま", () => {
+    const waiting: CheerStage = { ...stage, phase: "waiting", playInMs: null, powerLeftMs: null };
+    expect(ageStage(waiting, 500)).toEqual(waiting);
   });
 });
