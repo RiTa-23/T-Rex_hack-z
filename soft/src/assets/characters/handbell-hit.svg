@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="すず (リングベル) のキャラクター (叩いたとき)">
+  <g transform="translate(120 134) rotate(-18) scale(0.8) translate(-120 -122)">
   <g stroke="#3b2a2a" stroke-width="5" stroke-linejoin="round" fill-rule="evenodd">
     <!-- 後ろの列の鈴 -->
     <path d="M9.5 94.0 L9.3 90.5 L9.7 87.0 L10.8 83.7 L12.6 80.6 L14.9 78.0 L17.6 75.9 L20.8 74.3 L24.1 73.4 L27.6 73.2 L31.0 73.7 L32.9 74.4 L36.0 75.9 L38.8 77.9 L41.0 80.6 L42.7 83.6 L43.8 86.9 L44.2 90.3 L43.9 93.8 L42.9 97.2 L41.3 100.3 L39.2 103.1 L36.5 105.4 L33.5 107.1 L30.2 108.1 L26.7 108.5 L23.3 108.2 L19.7 107.0 L16.7 105.4 L14.1 103.2 L11.9 100.4 L10.4 97.3 Z" fill="#dfe4ea" />
@@ -22,4 +23,4 @@
     <path d="M165.4 41.7 L165.6 41.3 L167.8 40.1 L182.2 64.4 L181.9 64.8 L179.7 66.1 Z" fill="#3b2a2a" stroke-width="1.500" />
     <path d="M208.4 101.1 L222.2 76.7 L222.6 76.5 L224.8 77.8 L211.1 102.2 L210.6 102.4 Z" fill="#3b2a2a" stroke-width="1.500" />
   </g>
-  <g transform="translate(120 122) rotate(0) translate(0 0) scale(0.95)"><path d="M-25 -12 L-12 -3 L-25 6" fill="none" stroke="#3b2a2a" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 -12 L12 -3 L25 6" fill="none" stroke="#3b2a2a" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-11 17 H11 Q11 33 0 33 Q-11 33 -11 17 Z" fill="#e8766b" stroke="#3b2a2a" stroke-width="4.5" stroke-linejoin="round"/></g></svg>
+  <g transform="translate(120 122) rotate(0) translate(0 0) scale(0.95)"><path d="M-25 -12 L-12 -3 L-25 6" fill="none" stroke="#3b2a2a" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 -12 L12 -3 L25 6" fill="none" stroke="#3b2a2a" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-11 17 H11 Q11 33 0 33 Q-11 33 -11 17 Z" fill="#e8766b" stroke="#3b2a2a" stroke-width="4.5" stroke-linejoin="round"/></g></g><path d="M189.6 45.0 A113 113 0 0 1 213.7 70.8 M223.2 88.0 A113 113 0 0 1 232.7 141.9 M50.4 223.0 A113 113 0 0 1 26.3 197.2 M16.8 180.0 A113 113 0 0 1 7.3 126.1" fill="none" stroke="#3b2a2a" stroke-width="5" stroke-linecap="round"/></svg>
