@@ -1,0 +1,43 @@
+import { Container, Graphics } from "pixi.js";
+import { encode } from "uqr";
+import { COLORS, JOIN_CODE, OUTLINE_WIDTH } from "#/config";
+import { phaseAt } from "#/controller/phase";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
+import { createInkText } from "#/renderer/pixi/text";
+
+// 観客がスマホで応援に参加するための QR。途中からでも参加できるよう、演奏中も左の脇に出しておく。
+// リザルトが出たら、ほかの演奏中の表示と一緒に消す。
+export function createJoinCode(state: ReadonlyPlayState, url: string) {
+  const { x, y, panel, size, label } = JOIN_CODE;
+  const card = new Graphics()
+    .roundRect(-panel.width / 2, 0, panel.width, panel.height, panel.radius)
+    .fill({ color: COLORS.paper })
+    .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
+
+  const word = createInkText(label.fontSize);
+  word.text = label.text;
+  word.y = label.y;
+
+  const code = drawCode(url, size);
+  code.position.set(-size / 2, panel.height - size - (panel.width - size) / 2);
+
+  const view = new Container({ children: [card, word, code] });
+  view.position.set(x, y);
+  view.onRender = () => {
+    view.visible = phaseAt(state.phases, state.now) !== "result";
+  };
+  return view;
+}
+
+// 読み取りに要る余白は、まわりの札の地の色で足りるので付けない。
+function drawCode(url: string, size: number) {
+  const { data, size: cells } = encode(url, { ecc: "M", border: 0 });
+  const cell = size / cells;
+  const code = new Graphics();
+  for (const [row, line] of data.entries()) {
+    for (const [column, dark] of line.entries()) {
+      if (dark) code.rect(column * cell, row * cell, cell, cell);
+    }
+  }
+  return code.fill({ color: COLORS.ink });
+}

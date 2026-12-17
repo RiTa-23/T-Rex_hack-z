@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type { PartId } from "#/config";
+import type { CheerTally } from "#/cheer/protocol";
+import { CHEER_GAUGE, CHEER_POWER, type PartId } from "#/config";
 import type { Grade, Judge } from "#/controller/judge";
+import type { Phase } from "#/controller/phase";
 import { bestParts, maxPoints, tallyPart, teamPoints } from "#/controller/points";
 import { toTimeline } from "#/timeline/timeline";
 
@@ -17,6 +19,8 @@ const stateOf = (...parts: [PartId, Grade[]][]) => ({
   score: toTimeline(
     parts.flatMap(([part, grades]) => grades.map((_, index) => ({ time: index, value: part }))),
   ),
+  phases: toTimeline<Phase>([]),
+  cheers: toTimeline<CheerTally>([]),
 });
 
 const bestIds = (state: ReturnType<typeof stateOf>) => bestParts(state).map((part) => part.id);
@@ -66,6 +70,44 @@ describe("tallyPart", () => {
 describe("teamPoints", () => {
   it("全パートの点数を足す", () => {
     expect(teamPoints(stateOf(["taiko", ["perfect"]], ["triangle", ["good"]]))).toBe(15);
+  });
+});
+
+describe("おうえんパワー", () => {
+  const { fullMs } = CHEER_GAUGE;
+  const { durationMs, rate } = CHEER_POWER;
+  const tally: CheerTally = { audience: 1, swinging: 1, inRhythm: 1, lights: "1" };
+  const powered = {
+    now: Infinity,
+    phases: toTimeline<Phase>([{ time: 0, value: "playing" }]),
+    cheers: toTimeline(
+      Array.from({ length: fullMs / 1000 }, (_, index) => ({ time: index * 1000, value: tally })),
+    ),
+  };
+  const hitAt = (part: PartId, time: number) => ({
+    time,
+    value: { part, grade: "perfect" } as Judge,
+  });
+
+  it("出ているあいだに叩いたぶんだけ、チームの点数が倍になる", () => {
+    const pointsAt = (time: number) =>
+      teamPoints({ ...powered, judges: toTimeline([hitAt("taiko", time)]) });
+    expect(pointsAt(fullMs - 1)).toBe(10);
+    expect(pointsAt(fullMs)).toBe(10 * rate);
+    expect(pointsAt(fullMs + durationMs - 1)).toBe(10 * rate);
+    expect(pointsAt(fullMs + durationMs)).toBe(10);
+  });
+
+  it("いちばん上手いパートを選ぶときは、倍にしない", () => {
+    const state = {
+      ...powered,
+      judges: toTimeline([hitAt("taiko", 100), hitAt("triangle", fullMs)]),
+      score: toTimeline([
+        { time: 100, value: "taiko" as PartId },
+        { time: fullMs, value: "triangle" as PartId },
+      ]),
+    };
+    expect(bestParts(state).map((part) => part.id)).toEqual(["taiko", "triangle"]);
   });
 });
 
