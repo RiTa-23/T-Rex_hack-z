@@ -15,8 +15,9 @@ on:
 permissions:
   contents: read
 
-# main では、検査からデプロイまでを 1 回ずつ、始まった順に行う。デプロイだけを順番待ちにすると、
+# main では、検査からデプロイまでを同時に 1 つだけ動かす。デプロイだけを順番待ちにすると、
 # 検査の速さしだいで古い変更があとからデプロイされる。PR は実行ごとに別の組にして、待たせない。
+# 待っているあいだに新しい変更が入ったら、待っていた回は飛ばされる。新しいほうに前の変更も含まれるので、それでよい。
 concurrency:
   group: ci-${{ github.event_name == 'push' && github.ref || github.run_id }}
   cancel-in-progress: false
