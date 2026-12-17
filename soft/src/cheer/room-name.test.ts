@@ -37,3 +37,12 @@ it("使えない文字や長すぎる名前は、指定がないものとして�
 it("応援のページの URL は、ゲーム画面と同じ部屋を指す", () => {
   expect(cheerUrl("https://example.com", "ab12cd")).toBe("https://example.com/cheer?room=ab12cd");
 });
+
+it("数として読める名前を指定しても、QR から開いたスマホは同じ部屋に入る", () => {
+  for (const room of ["1e0001", "123456", "9e9999", "1"]) {
+    // ゲーム画面: /play?room=%221e0001%22 のように "" で囲んで指定したとき。
+    expect(readRoom(defaultParseSearch(defaultStringifySearch({ room })))).toEqual({ room });
+    const url = new URL(cheerUrl("https://example.com", room));
+    expect(readRoom(defaultParseSearch(url.search))).toEqual({ room });
+  }
+});

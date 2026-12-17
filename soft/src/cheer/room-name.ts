@@ -1,3 +1,5 @@
+import { defaultStringifySearch } from "@tanstack/react-router";
+
 // 応援の部屋の名前。ゲーム画面 (/play) ごとに別の部屋を作り、QR でスマホを同じ部屋に呼ぶ。
 // 部屋が同じだと、スマホの応援がその部屋につながっているすべてのゲーム画面に届いてしまう。
 export type RoomSearch = { room?: string };
@@ -36,5 +38,7 @@ function randomChars(chars: string, length: number): string {
 
 /** 観客がスマホで開くページの URL。 */
 export function cheerUrl(origin: string, room: string): string {
-  return `${origin}/cheer?room=${room}`;
+  // ルーターと同じ方法で URL にする。1e0001 のように数として読める名前だけが "" で囲まれ、
+  // スマホでも同じ文字列として読める。ほかの名前はそのまま入るので、QR は細かくならない。
+  return `${origin}/cheer${defaultStringifySearch({ room })}`;
 }
