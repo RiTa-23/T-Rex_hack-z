@@ -1,15 +1,23 @@
 import { useEffect, useRef } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { readRoom, roomName } from "#/cheer/room-name";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createRoomName, readRoom } from "#/cheer/room-name";
 import type { Controller } from "#/controller/controller";
 
 export const Route = createFileRoute("/play")({
   component: Play,
   validateSearch: readRoom,
+  // 部屋を指定せずに開いたら、新しい部屋を作って URL に入れる。
+  // URL に残すので、読み込み直しても同じ部屋のままで、つながっているスマホも離れない。
+  beforeLoad: ({ search }) => {
+    if (!search.room) {
+      throw redirect({ to: "/play", search: { room: createRoomName() }, replace: true });
+    }
+    return { room: search.room };
+  },
 });
 
 function Play() {
-  const room = roomName(Route.useSearch());
+  const { room } = Route.useRouteContext();
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
