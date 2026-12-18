@@ -100,10 +100,9 @@ export const PART = { width: 200, gap: 90 } as const;
 /** ノーツがレーンの上端に現れてから、叩く時刻にレセプターへ届くまでの時間。遊び心地はこの値で決まる。 */
 export const APPROACH_MS = 1500;
 
-/** プレイ中に流す曲。頭は演奏が始まる時刻にそろえる。譜面は src/score/shining-star.ts。 */
+/** プレイ中に流す曲の流し方。頭は演奏が始まる時刻にそろえる。曲と譜面は src/score/ に 1 曲ずつある。 */
 export const MUSIC = {
-  credit: "きょく: シャイニングスター (音楽：魔王魂)",
-  /** 音の大きさ。楽器の音が埋もれないよう、元の曲 (1) より小さくする。 */
+  /** 音の大きさ。楽器の音が埋もれないよう、元の曲 (1) より小さくする。曲ごとの違いは、それぞれの gain でならす。 */
   volume: 0.32,
   /** 「おしまい!」が出るまでのこのミリ秒で、だんだん小さくして消す。 */
   fadeOutMs: 1500,
@@ -541,3 +540,36 @@ export const CHEER = {
   /** 始めてからこのミリ秒が過ぎてもセンサーの値が来なければ、タップで応援してもらう。 */
   sensorWaitMs: 1000,
 } as const;
+
+// ============================================================
+// 曲を選ぶ画面 (/)
+// ============================================================
+
+/**
+ * 曲を選ぶ画面。楽器を叩いて選ぶ。左はしの楽器で左の曲へ、右はしの楽器で右の曲へ動き、decide で決める。
+ * 決めると「これで あそぶ?」と聞くので、もう一度 decide で始め、cancel で選び直す。
+ * キーボードの ← → Enter Escape と、クリックでも選べる。
+ */
+export const SONG_SELECT = {
+  title: "きょくを えらぼう!",
+  prev: "taiko",
+  next: "triangle",
+  decide: "handbell",
+  cancel: "castanets",
+  /** 決めたあとに聞くことば。曲の名前のうしろに続ける。 */
+  confirm: "で あそぶ?",
+  /** 曲のテンポ (BPM) が upTo より遅ければ、その label で速さを書く。上から順に見る。 */
+  speeds: [
+    { upTo: 110, label: "ゆっくり" },
+    { upTo: 150, label: "ふつう" },
+    { upTo: Infinity, label: "はやい" },
+  ],
+  /** 選んでいる曲の札の色。 */
+  selectedColor: 0xf5d07a,
+} as const satisfies {
+  prev: PartId;
+  next: PartId;
+  decide: PartId;
+  cancel: PartId;
+  [key: string]: unknown;
+};

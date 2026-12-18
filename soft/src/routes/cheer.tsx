@@ -30,7 +30,8 @@ import {
   TEAM_POINTS,
 } from "#/config";
 import type { PhaseOrWaiting } from "#/controller/phase";
-import { BEAT_MS } from "#/score/shining-star";
+import { beatMs } from "#/score/chart";
+import { DEFAULT_SONG } from "#/score/songs";
 
 export const Route = createFileRoute("/cheer")({
   component: Cheer,
@@ -181,8 +182,8 @@ function Penlight({ motion, color, sound, room, debug, onEnd }: PenlightProps) {
     // 次のフレームで、きっかけを探し始める時刻を前の時刻より前にずらすとき。
     let catchUpFrom: number | undefined;
     let points = 0;
-    // 届くまでと、つながらないときは、いまの曲の長さを使う。
-    const beatMs = () => followed?.beatMs ?? BEAT_MS;
+    // 届くまでと、つながらないときは、曲を指定しないときの曲の長さを使う。
+    const beat = () => followed?.beatMs ?? beatMs(DEFAULT_SONG);
 
     const connection = connectAudience(room, {
       onStage: (stage, receivedAt) => {
@@ -204,7 +205,7 @@ function Penlight({ motion, color, sound, room, debug, onEnd }: PenlightProps) {
       lightRef.current?.animate([{ opacity: 1 }, { opacity: rest }], fadeMs);
       // 判定では 2 つ前の振りまで比べるので、見る数より 2 つ多く残す。
       times = [...times, time].slice(-(CHEER.rhythm.swings + 2));
-      const matched = isInRhythm(times, beatMs());
+      const matched = isInRhythm(times, beat());
       setInRhythm(matched);
       connection.report(matched ? "rhythm" : "swing");
       sound.play(matched ? "rhythm" : "swing");
@@ -215,7 +216,7 @@ function Penlight({ motion, color, sound, room, debug, onEnd }: PenlightProps) {
         times = [];
         setInRhythm(false);
         connection.report("rest");
-      }, beatMs() * CHEER.rhythm.restBeats);
+      }, beat() * CHEER.rhythm.restBeats);
     };
     swingRef.current = swing;
 

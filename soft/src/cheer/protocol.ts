@@ -32,6 +32,8 @@ export type CheerStage = {
   phase: PhaseOrWaiting;
   /** 曲の 1 拍の長さ。 */
   beatMs: number;
+  /** 演奏が始まってから、曲の最初の小節の頭までのミリ秒。拍の位置を合わせるのに使う。 */
+  firstBarMs: number;
   /** 演奏が始まるまで。始まったあとは負になる。始まるのを待っているあいだは null。 */
   playInMs: number | null;
   /** 応援のゲージ。0 が空で 1 が満タン。おうえんパワーが出ているあいだは、残り時間を表す。 */
@@ -93,15 +95,24 @@ export function parseStage(message: unknown): CheerStage | null | undefined {
   if (body.stage === null) return null;
   const stage = body.stage as Record<string, unknown> | undefined;
   if (typeof stage !== "object" || stage === null) return undefined;
-  const { phase, beatMs, playInMs, gauge, powerLeftMs, points } = stage;
+  const { phase, beatMs, firstBarMs, playInMs, gauge, powerLeftMs, points } = stage;
   const { min, max } = CHEER.beatRangeMs;
   if (!PHASES.includes(phase as PhaseOrWaiting)) return undefined;
   if (!isFinite(beatMs) || beatMs < min || beatMs > max) return undefined;
+  if (!isFinite(firstBarMs) || firstBarMs < 0) return undefined;
   if (playInMs !== null && !isFinite(playInMs)) return undefined;
   if (!isFinite(gauge) || gauge < 0 || gauge > 1) return undefined;
   if (powerLeftMs !== null && (!isFinite(powerLeftMs) || powerLeftMs <= 0)) return undefined;
   if (!isFinite(points) || points < 0) return undefined;
-  return { phase: phase as PhaseOrWaiting, beatMs, playInMs, gauge, powerLeftMs, points };
+  return {
+    phase: phase as PhaseOrWaiting,
+    beatMs,
+    firstBarMs,
+    playInMs,
+    gauge,
+    powerLeftMs,
+    points,
+  };
 }
 
 // 往復の時間を測るためのやりとり。送った側の時刻を入れて送り、相手はそのまま送り返す。

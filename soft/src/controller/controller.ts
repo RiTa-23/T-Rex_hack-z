@@ -15,7 +15,7 @@ import { createScene } from "#/renderer/pixi/scene";
 import { createMusic } from "#/renderer/sound/music";
 import { createSound } from "#/renderer/sound/sound";
 import { createPlayStore } from "#/play-store/play-store";
-import { BEAT_MS } from "#/score/shining-star";
+import type { Song } from "#/score/chart";
 import { Timeline } from "#/timeline/timeline";
 
 export type Controller = {
@@ -27,11 +27,15 @@ export type Controller = {
 // プレイ画面の制御。Application (canvas・ループ) はここが持ち、Scene には描くものだけを任せる。
 // pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
 // ここでは準備だけ行い、canvas を画面に出すのは mount。
-// room は、会場の応援を受け取る部屋の名前。
-export async function createController(host: HTMLElement, room: string): Promise<Controller> {
+// room は、会場の応援を受け取る部屋の名前。song は遊ぶ曲。
+export async function createController(
+  host: HTMLElement,
+  room: string,
+  song: Song,
+): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
-  const musicLoading = createMusic();
+  const musicLoading = createMusic(song);
   await app.init({
     resizeTo: host,
     background: COLORS.paper,
@@ -60,7 +64,7 @@ export async function createController(host: HTMLElement, room: string): Promise
     // 叩かれたパートは準備ができたとみなす。この打鍵で全パートがそろったら始める。
     // Input は記録してから知らせるので、いまの打鍵も hits に入っている。
     // 判定のあとに始めるので、始めるきっかけになった打鍵は判定されない。
-    if (isAllReady({ hits, phases }, time)) startGame({ score, notes, phases }, time);
+    if (isAllReady({ hits, phases }, time)) startGame({ score, notes, phases }, time, song);
   });
 
   // 毎フレーム、描画の前に state を進める。描画側は state を読むだけ。
@@ -85,10 +89,10 @@ export async function createController(host: HTMLElement, room: string): Promise
     music.update(phases, now);
     playStore.update(now);
     // スマホの演出をそろえるため、進み具合を伝える。送るかどうかは cheer が決める。
-    cheer.report(stageOf(playStore.state, BEAT_MS));
+    cheer.report(stageOf(playStore.state, song));
   });
   app.stage.addChild(
-    await createScene(app.renderer, playStore.state, cheerUrl(window.location.origin, room)),
+    await createScene(app.renderer, playStore.state, cheerUrl(window.location.origin, room), song),
   );
 
   return {

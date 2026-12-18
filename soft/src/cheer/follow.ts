@@ -1,7 +1,6 @@
 import type { CheerStage } from "#/cheer/protocol";
 import { CHEER_POWER, COUNTDOWN, COUNTDOWN_MS } from "#/config";
 import type { PhaseOrWaiting } from "#/controller/phase";
-import { FIRST_BAR_MS } from "#/score/shining-star";
 
 // スマホで、ゲーム画面の進み具合を追いかける。
 // 届いた進み具合を、スマホの時計 (performance.now と同じ軸) の時刻に置き直して覚え、
@@ -11,6 +10,8 @@ import { FIRST_BAR_MS } from "#/score/shining-star";
 export type FollowedStage = {
   phase: PhaseOrWaiting;
   beatMs: number;
+  /** 演奏が始まってから、曲の最初の小節の頭までのミリ秒。 */
+  firstBarMs: number;
   /** 演奏が始まる時刻。始まるのを待っているあいだは null。 */
   playAt: number | null;
   /** 届いた時点のゲージ。おうえんパワーが出ているあいだは、powerUntil から求め直す。 */
@@ -28,6 +29,7 @@ export function followStage(stage: CheerStage, now: number): FollowedStage {
   return {
     phase: stage.phase,
     beatMs: stage.beatMs,
+    firstBarMs: stage.firstBarMs,
     playAt: stage.playInMs === null ? null : now + stage.playInMs,
     gauge: stage.gauge,
     powerUntil: stage.powerLeftMs === null ? null : now + stage.powerLeftMs,
@@ -58,7 +60,7 @@ export function gaugeNow(stage: FollowedStage, now: number): number {
 // 曲の最初の小節より前と、演奏していないあいだは undefined。
 export function beatRatio(stage: FollowedStage, now: number): number | undefined {
   if (stage.playAt === null || phaseNow(stage, now) !== "playing") return undefined;
-  const since = now - (stage.playAt + FIRST_BAR_MS);
+  const since = now - (stage.playAt + stage.firstBarMs);
   if (since < 0) return undefined;
   return (since % stage.beatMs) / stage.beatMs;
 }

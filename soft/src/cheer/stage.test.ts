@@ -3,6 +3,8 @@ import { describe, expect, it } from "vite-plus/test";
 import type { CheerStage, CheerTally } from "#/cheer/protocol";
 import { shouldSendStage, stageOf } from "#/cheer/stage";
 import { CHEER, CHEER_GAUGE, CHEER_POWER } from "#/config";
+import { beatMs } from "#/score/chart";
+import { shiningStar } from "#/score/shining-star";
 import type { Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
 import { toTimeline } from "#/timeline/timeline";
@@ -20,11 +22,12 @@ describe("stageOf", () => {
   it("始まるのを待っているあいだは、時刻を持たない", () => {
     const stage = stageOf(
       { now: 1000, phases: toTimeline<Phase>([]), cheers: nobody, judges },
-      380,
+      shiningStar,
     );
     expect(stage).toEqual({
       phase: "waiting",
-      beatMs: 380,
+      beatMs: beatMs(shiningStar),
+      firstBarMs: shiningStar.firstBarMs,
       playInMs: null,
       gauge: 0,
       powerLeftMs: null,
@@ -33,7 +36,7 @@ describe("stageOf", () => {
   });
 
   it("演奏が始まるまでを、カウントダウン中から知らせる", () => {
-    const stage = stageOf({ now: 1000, phases, cheers: nobody, judges }, 380);
+    const stage = stageOf({ now: 1000, phases, cheers: nobody, judges }, shiningStar);
     expect(stage.phase).toBe("countdown");
     expect(stage.playInMs).toBe(1400);
   });
@@ -50,7 +53,7 @@ describe("stageOf", () => {
       Array.from({ length: 30 }, (_, index) => ({ time: 2400 + index * 1000, value: everyone })),
     );
     const poweredAt = 2400 + CHEER_GAUGE.fullMs / 10;
-    const stage = stageOf({ now: poweredAt + 1000, phases, cheers, judges }, 380);
+    const stage = stageOf({ now: poweredAt + 1000, phases, cheers, judges }, shiningStar);
     expect(stage.phase).toBe("playing");
     expect(stage.playInMs).toBe(2400 - (poweredAt + 1000));
     expect(stage.powerLeftMs).toBeCloseTo(CHEER_POWER.durationMs - 1000);
@@ -62,6 +65,7 @@ describe("shouldSendStage", () => {
   const sent: CheerStage = {
     phase: "playing",
     beatMs: 380,
+    firstBarMs: 776,
     playInMs: -1000,
     gauge: 0.2,
     powerLeftMs: null,

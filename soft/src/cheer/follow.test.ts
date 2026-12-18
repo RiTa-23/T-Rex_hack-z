@@ -12,13 +12,13 @@ import {
 } from "#/cheer/follow";
 import type { CheerStage } from "#/cheer/protocol";
 import { CHEER_POWER, COUNTDOWN, COUNTDOWN_MS } from "#/config";
-import { FIRST_BAR_MS } from "#/score/shining-star";
 
 const BEAT = 400;
 // スマホの時計で 10_000 に届き、そこから 3000 後に演奏が始まるカウントダウン。
 const countdown: CheerStage = {
   phase: "countdown",
   beatMs: BEAT,
+  firstBarMs: 700,
   playInMs: 3000,
   gauge: 0,
   powerLeftMs: null,
@@ -61,7 +61,7 @@ describe("おうえんパワー", () => {
 });
 
 describe("beatRatio", () => {
-  const firstBeat = playAt + FIRST_BAR_MS;
+  const firstBeat = playAt + countdown.firstBarMs;
 
   it("最初の小節から、拍の頭で 0 に戻る", () => {
     expect(beatRatio(followed, firstBeat - 1)).toBeUndefined();

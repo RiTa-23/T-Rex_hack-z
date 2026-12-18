@@ -4,19 +4,21 @@ import { CHEER } from "#/config";
 import type { Judge } from "#/controller/judge";
 import { phaseAt } from "#/controller/phase";
 import { teamPoints } from "#/controller/points";
+import { beatMs, type Song } from "#/score/chart";
 import type { IReadonlyTimeline } from "#/timeline/timeline";
 
 type StageState = CheerState & { readonly judges: IReadonlyTimeline<Judge> };
 
-// ゲーム画面の、now の時点の進み具合。スマホに送る形にする。
-export function stageOf(state: StageState, beatMs: number): CheerStage {
+// 曲 song を遊んでいるゲーム画面の、now の時点の進み具合。スマホに送る形にする。
+export function stageOf(state: StageState, song: Song): CheerStage {
   const { now, phases } = state;
   // 演奏が始まる時刻は、カウントダウンを始めたときに先の時刻として記録されている。
   const playing = phases.entries.filter((entry) => entry.value === "playing").at(-1);
   const power = currentPower(state);
   return {
     phase: phaseAt(phases, now),
-    beatMs,
+    beatMs: beatMs(song),
+    firstBarMs: song.firstBarMs,
     playInMs: playing ? playing.time - now : null,
     gauge: Math.min(1, Math.max(0, cheerGauge(state))),
     powerLeftMs: power ? power.until - now : null,

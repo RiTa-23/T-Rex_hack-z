@@ -15,6 +15,7 @@ import {
 const stage: CheerStage = {
   phase: "playing",
   beatMs: 379.7,
+  firstBarMs: 776,
   playInMs: -2000,
   gauge: 0.5,
   powerLeftMs: 3000,
@@ -91,6 +92,7 @@ describe("届いた内容を読む", () => {
     { phase: "dancing" },
     { beatMs: 0 },
     { beatMs: "380" },
+    { firstBarMs: -1 },
     { playInMs: "soon" },
     { gauge: 1.5 },
     { powerLeftMs: 0 },
