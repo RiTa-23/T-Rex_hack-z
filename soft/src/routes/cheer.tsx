@@ -15,7 +15,7 @@ import {
 import { canVibrate, coverWithSwitch, vibrate } from "#/cheer/haptics";
 import { requestMotion, watchRotation } from "#/cheer/motion";
 import { isInRhythm } from "#/cheer/rhythm";
-import { readRoom, roomName, type RoomSearch } from "#/cheer/room-name";
+import { readRoom, type RoomSearch } from "#/cheer/room-name";
 import { createSwingDetector } from "#/cheer/swing";
 import { keepAwake } from "#/cheer/wake-lock";
 import {
@@ -80,7 +80,16 @@ function Cheer() {
         fontFamily: FONT_FAMILY,
       }}
     >
-      {!started ? (
+      {!search.room ? (
+        // 部屋がわからないと、応援がどのゲーム画面にも届かない。
+        <div className="flex h-full flex-col items-center justify-center gap-8 p-6">
+          <h1 className="text-3xl leading-relaxed font-bold">
+            ゲームがめんの QR を
+            <br />
+            よみとってね
+          </h1>
+        </div>
+      ) : !started ? (
         <div className="flex h-full flex-col items-center justify-center gap-8 p-6">
           <h1 className="text-3xl leading-relaxed font-bold">
             スマホを ふって
@@ -106,12 +115,14 @@ function Cheer() {
           >
             もういちど おうえんする
           </Button>
+          {/* ゲーム画面を開き直すと部屋が変わるので、このボタンでは入れない。 */}
+          <p className="text-lg">あたらしい ゲームなら QR を よみとりなおしてね</p>
         </div>
       ) : (
         <Penlight
           key={round}
           {...started}
-          room={roomName(search)}
+          room={search.room}
           debug={search.debug}
           onEnd={(points) => setEnded({ points })}
         />

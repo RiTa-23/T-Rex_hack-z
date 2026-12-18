@@ -69,10 +69,16 @@ export class CheerRoom extends Server {
     this.#sendStage(stage);
   }
 
-  onClose(connection: Connection) {
+  async onClose(closed: Connection) {
     // ゲーム画面がいなくなったら、残っているゲーム画面の進み具合か、いないことをスマホに伝える。
-    if (!isAudience(connection)) this.#sendStage(this.#currentStage(connection));
+    if (!isAudience(closed)) this.#sendStage(this.#currentStage(closed));
     this.#sendTallySoon();
+    // 最後の 1 人が抜けたら、部屋の保存データを消す。部屋は遊ぶたびに作るので、残すとたまり続ける。
+    // 応援の状態は接続ごとに持つので、ストレージにあるのは partyserver が控えた部屋の名前だけ。
+    // 部屋は名前で指定してつなぐので、消しても困らない。誰かがまた入れば、そのとき控え直される。
+    // 閉じかけの接続がまだ数えられることがあるので、いま閉じた接続は除いて数える。
+    const others = Array.from(this.getConnections()).filter(({ id }) => id !== closed.id);
+    if (others.length === 0) await storageOf(this).deleteAll();
   }
 
   // いまの進み具合。ゲーム画面が複数あれば、いちばん最近届いたものを使う。届いてから過ぎたぶんは差し引く。
@@ -115,6 +121,11 @@ export class CheerRoom extends Server {
     // 振っている人がいるあいだは、電波が切れて古くなった報告を落とすために数え直し続ける。
     if (tally.swinging > 0) this.#sendTallySoon();
   }
+}
+
+// Durable Object のストレージ。Workers の型を入れていないので、使うぶんだけ型を書く。
+function storageOf(room: CheerRoom): { deleteAll: () => Promise<void> } {
+  return (room as unknown as { ctx: { storage: { deleteAll: () => Promise<void> } } }).ctx.storage;
 }
 
 function isAudience(connection: Connection): boolean {
