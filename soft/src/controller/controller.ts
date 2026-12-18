@@ -4,7 +4,8 @@ import type { CheerTally } from "#/cheer/protocol";
 import { cheerUrl } from "#/cheer/room-name";
 import { stageOf } from "#/cheer/stage";
 import { createClock } from "#/clock/clock";
-import { COLORS, CUE_LATE_MS, type PartId } from "#/config";
+import { COLORS, CUE_LATE_MS, SONG_SELECT, type PartId } from "#/config";
+import { canGoBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
@@ -28,10 +29,12 @@ export type Controller = {
 // pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
 // ここでは準備だけ行い、canvas を画面に出すのは mount。
 // room は、会場の応援を受け取る部屋の名前。song は遊ぶ曲。
+// onBack は、リザルトのあとに曲を選ぶ画面へ戻るときに呼ぶ。画面を移るのは呼んだ側に任せる。
 export async function createController(
   host: HTMLElement,
   room: string,
   song: Song,
+  onBack: () => void,
 ): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
@@ -65,7 +68,14 @@ export async function createController(
     // Input は記録してから知らせるので、いまの打鍵も hits に入っている。
     // 判定のあとに始めるので、始めるきっかけになった打鍵は判定されない。
     if (isAllReady({ hits, phases }, time)) startGame({ score, notes, phases }, time, song);
+    // リザルトのあとは、曲を選ぶ画面と同じ「もどる」の楽器で戻る。
+    if (part === SONG_SELECT.cancel && canGoBack(phases, time)) onBack();
   });
+  // 楽器がないときは Escape で戻る。
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.code === "Escape" && canGoBack(phases, clock.elapsed())) onBack();
+  };
+  window.addEventListener("keydown", onKeyDown);
 
   // 毎フレーム、描画の前に state を進める。描画側は state を読むだけ。
   const playStore = createPlayStore({
@@ -99,6 +109,7 @@ export async function createController(
     mount: (target) => target.appendChild(app.canvas),
     unmount: () => {
       input.stop();
+      window.removeEventListener("keydown", onKeyDown);
       cheer.close();
       sound.destroy();
       music.destroy();

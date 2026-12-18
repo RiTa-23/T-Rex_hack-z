@@ -1,5 +1,15 @@
 import { Container, Graphics } from "pixi.js";
-import { COLORS, MESSAGE, OUTLINE_WIDTH, PARTS, RESULT, TEAM_POINTS, type Part } from "#/config";
+import {
+  COLORS,
+  MESSAGE,
+  OUTLINE_WIDTH,
+  PARTS,
+  RESULT,
+  SONG_SELECT,
+  TEAM_POINTS,
+  type Part,
+} from "#/config";
+import { canGoBack } from "#/controller/back";
 import { latestPhaseOf } from "#/controller/phase";
 import { bestParts, teamPoints } from "#/controller/points";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
@@ -24,7 +34,12 @@ export function createResult(state: ReadonlyPlayState) {
   const praise = createInkText(RESULT.praise.fontSize);
   praise.y = RESULT.praise.y;
 
-  const view = new Container({ children: [panel, title, points, praise] });
+  // 曲を選ぶ画面へ戻る案内。札は pop でふくらむので、案内はその外に置いて揺らす。
+  const back = createOutlinedText(RESULT.back);
+  back.text = `${PARTS.find(({ id }) => id === SONG_SELECT.cancel)!.name}${RESULT.back.text}`;
+
+  const card = new Container({ children: [panel, title, points, praise] });
+  const view = new Container({ children: [card, back] });
   view.position.set(MESSAGE.x, RESULT.y);
 
   view.onRender = () => {
@@ -37,7 +52,12 @@ export function createResult(state: ReadonlyPlayState) {
     // 同点のパートが多くて長くなったら、札に収まるまで縮める。
     praise.scale.set(1);
     praise.scale.set(Math.min(1, (width - paddingX * 2) / praise.width));
-    view.scale.set(pop((state.now - result.time) / RESULT.pop.popMs, RESULT.pop.from, 1));
+    card.scale.set(pop((state.now - result.time) / RESULT.pop.popMs, RESULT.pop.from, 1));
+
+    const { waitMs, fadeMs, bob, y } = RESULT.back;
+    back.visible = canGoBack(state.phases, state.now);
+    back.alpha = Math.min(1, (state.now - result.time - waitMs) / fadeMs);
+    back.y = y + Math.sin((state.now / bob.periodMs) * Math.PI * 2) * bob.height;
   };
   return view;
 }

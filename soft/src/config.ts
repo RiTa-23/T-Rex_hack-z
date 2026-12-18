@@ -446,6 +446,20 @@ export const RESULT = {
   },
   /** 出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
   pop: { from: 0.4, popMs: 500 },
+  /**
+   * 曲を選ぶ画面へ戻る案内。リザルトが出てから waitMs 後に、札の下へ出す。それまでは叩いても戻らない。
+   * 戻るのは、曲を選ぶ画面で「もどる」の楽器 (SONG_SELECT.cancel) を叩いたとき。text はその楽器の名前のうしろに続ける。
+   * y は札の中心から文字の中心まで。fadeMs で現れ、ゆっくり上下に揺れる。
+   */
+  back: {
+    waitMs: 2000,
+    text: "で きょくを えらびなおす",
+    y: 330,
+    fontSize: 48,
+    outlineWidth: 10,
+    fadeMs: 400,
+    bob: { height: 8, periodMs: 1600 },
+  },
 } as const;
 
 export const READY_MARK = {

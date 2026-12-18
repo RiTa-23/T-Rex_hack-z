@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
 import type { Controller } from "#/controller/controller";
 import { findSong, readSong, type SongSearch } from "#/score/songs";
@@ -24,6 +24,7 @@ export const Route = createFileRoute("/play")({
 function Play() {
   const { room } = Route.useRouteContext();
   const song = findSong(Route.useSearch());
+  const navigate = useNavigate();
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,7 +37,9 @@ function Play() {
     void (async () => {
       // pixi.js に依存するブラウザ専用のモジュールなので、SSR で読まれないようにここで読み込む。
       const { createController } = await import("#/controller/controller");
-      const created = await createController(host, room, song);
+      // 曲を選ぶ画面へは、同じ部屋のまま戻る。応援しているスマホがつながったままになる。
+      const back = () => void navigate({ to: "/", search: { room } });
+      const created = await createController(host, room, song, back);
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
         created.unmount();
@@ -50,7 +53,7 @@ function Play() {
       disposed = true;
       controller?.unmount();
     };
-  }, [room, song]);
+  }, [room, song, navigate]);
 
   return <div ref={hostRef} className="h-dvh w-full overflow-hidden" />;
 }
