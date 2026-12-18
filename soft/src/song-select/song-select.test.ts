@@ -1,22 +1,59 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { SONG_SELECT } from "#/config";
+import { PARTS, SONG_SELECT } from "#/config";
 import { DEFAULT_SONG } from "#/score/songs";
-import { actionOf, lengthLabel, playLengthMs, speedLabel } from "#/song-select/song-select";
+import {
+  inputOf,
+  lengthLabel,
+  nextSelect,
+  playLengthMs,
+  speedLabel,
+} from "#/song-select/song-select";
 
-describe("actionOf", () => {
-  it("左はしの楽器で左の曲へ、右はしの楽器で右の曲へ動く", () => {
-    expect(actionOf(SONG_SELECT.prev, 1, 3)).toEqual({ type: "move", index: 0 });
-    expect(actionOf(SONG_SELECT.next, 1, 3)).toEqual({ type: "move", index: 2 });
+describe("inputOf", () => {
+  it("決めた楽器が、それぞれの入力になる", () => {
+    expect(inputOf(SONG_SELECT.prev)).toBe("prev");
+    expect(inputOf(SONG_SELECT.next)).toBe("next");
+    expect(inputOf(SONG_SELECT.decide)).toBe("decide");
+    expect(inputOf(SONG_SELECT.cancel)).toBe("cancel");
   });
 
-  it("端まで来たら、反対の端に回る", () => {
-    expect(actionOf(SONG_SELECT.prev, 0, 3)).toEqual({ type: "move", index: 2 });
-    expect(actionOf(SONG_SELECT.next, 2, 3)).toEqual({ type: "move", index: 0 });
+  it("4 つの楽器に 1 つずつ割り振られている", () => {
+    const parts = [SONG_SELECT.prev, SONG_SELECT.next, SONG_SELECT.decide, SONG_SELECT.cancel];
+    expect(new Set(parts)).toEqual(new Set(PARTS.map(({ id }) => id)));
+  });
+});
+
+describe("nextSelect", () => {
+  const choosing = (index: number) => ({ index, confirming: false });
+  const confirming = (index: number) => ({ index, confirming: true });
+
+  it("選んでいるあいだは左右に動き、端まで来たら反対の端に回る", () => {
+    expect(nextSelect(choosing(1), "prev", 3)).toEqual({ state: choosing(0) });
+    expect(nextSelect(choosing(1), "next", 3)).toEqual({ state: choosing(2) });
+    expect(nextSelect(choosing(0), "prev", 3)).toEqual({ state: choosing(2) });
+    expect(nextSelect(choosing(2), "next", 3)).toEqual({ state: choosing(0) });
   });
 
-  it.each(SONG_SELECT.decide)("%s で、いま選んでいる曲に決める", (part) => {
-    expect(actionOf(part, 1, 3)).toEqual({ type: "decide", index: 1 });
+  it("決めると、すぐには始めずに聞く", () => {
+    expect(nextSelect(choosing(1), "decide", 3)).toEqual({ state: confirming(1) });
+  });
+
+  it("選んでいるあいだの cancel では何も起きない", () => {
+    expect(nextSelect(choosing(1), "cancel", 3)).toEqual({ state: choosing(1) });
+  });
+
+  it("聞いているあいだに decide で、その曲を始める", () => {
+    expect(nextSelect(confirming(2), "decide", 3)).toEqual({ state: confirming(2), start: 2 });
+  });
+
+  it("聞いているあいだに cancel で、選び直しに戻る", () => {
+    expect(nextSelect(confirming(2), "cancel", 3)).toEqual({ state: choosing(2) });
+  });
+
+  it("聞いているあいだは左右に動かない", () => {
+    expect(nextSelect(confirming(2), "prev", 3)).toEqual({ state: confirming(2) });
+    expect(nextSelect(confirming(2), "next", 3)).toEqual({ state: confirming(2) });
   });
 });
 

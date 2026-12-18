@@ -1,16 +1,36 @@
 import { SONG_SELECT, type PartId } from "#/config";
 import { createScore, type Song } from "#/score/chart";
 
-/** 叩いたパートでどうするか。move は選んでいる曲を index に動かす。decide は index の曲に決める。 */
-export type SelectAction = { type: "move"; index: number } | { type: "decide"; index: number };
+/** 選ぶ画面への入力。楽器を叩いても、キーボードやクリックでも、このどれかになる。 */
+export type SelectInput = "prev" | "next" | "decide" | "cancel";
 
-// いま index の曲を選んでいるときに、part が叩かれたらどうするか。count は曲の数。
-// 端まで来たら反対の端に回る。何もしないパートなら undefined。
-export function actionOf(part: PartId, index: number, count: number): SelectAction | undefined {
-  if (part === SONG_SELECT.prev) return { type: "move", index: (index - 1 + count) % count };
-  if (part === SONG_SELECT.next) return { type: "move", index: (index + 1) % count };
-  if ((SONG_SELECT.decide as readonly PartId[]).includes(part)) return { type: "decide", index };
-  return undefined;
+/** index は選んでいる曲。confirming は、決めたあとの「これで あそぶ?」を聞いているあいだ。 */
+export type SelectState = { index: number; confirming: boolean };
+
+/** 叩いたパートが、どの入力になるか。何もしないパートなら undefined。 */
+export function inputOf(part: PartId): SelectInput | undefined {
+  const inputs = ["prev", "next", "decide", "cancel"] as const;
+  return inputs.find((input) => SONG_SELECT[input] === part);
+}
+
+// state のときに input が来たら、次はどうなるか。count は曲の数。start は、遊び始める曲の番号。
+// 選んでいるあいだは左右に動き、端まで来たら反対の端に回る。decide で聞く段階に進む。
+// 聞いているあいだは、decide で始め、cancel で選ぶ段階に戻る。左右には動かない。
+export function nextSelect(
+  state: SelectState,
+  input: SelectInput,
+  count: number,
+): { state: SelectState; start?: number } {
+  const { index, confirming } = state;
+  if (confirming) {
+    if (input === "decide") return { state, start: index };
+    if (input === "cancel") return { state: { index, confirming: false } };
+    return { state };
+  }
+  if (input === "prev") return { state: { index: (index - 1 + count) % count, confirming } };
+  if (input === "next") return { state: { index: (index + 1) % count, confirming } };
+  if (input === "decide") return { state: { index, confirming: true } };
+  return { state };
 }
 
 /** 曲の速さを、ことばで書く。 */
