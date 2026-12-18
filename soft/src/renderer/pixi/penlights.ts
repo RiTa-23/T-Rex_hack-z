@@ -4,14 +4,15 @@ import { latestPhaseOf, phaseAt } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { penlightPresence, penlightScale, penlightSpot } from "#/renderer/pixi/penlight-crowd";
 import { createPool } from "#/renderer/pixi/pool";
-import { BEAT_MS, FIRST_BAR_MS } from "#/score/shining-star";
+import { beatMs, type Song } from "#/score/chart";
 import { easeOutBack } from "./easing";
 import { fitToScreen } from "./fit";
 
 // 会場の客席。曲のテンポに合わせて振れている人の数だけペンライトが現れ、拍に合わせて左右に揺れる。
 // 合わなくなった人と、振るのをやめた人のぶんは消える。リザルトが出たら、すべて消す。
 // キャラとレーンの奥に置く。姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
-export function createPenlights(renderer: Renderer, state: ReadonlyPlayState) {
+// song は遊んでいる曲。揺れをその曲の拍に合わせる。
+export function createPenlights(renderer: Renderer, state: ReadonlyPlayState, song: Song) {
   const view = new Container();
   const shapes = PARTS.map(({ color }) => createShape(color));
   view.on("destroyed", () => {
@@ -23,7 +24,7 @@ export function createPenlights(renderer: Renderer, state: ReadonlyPlayState) {
     const { cheers, now, phases } = state;
     const shown = phaseAt(phases, now) === "result" ? [] : presences(state);
     const scale = penlightScale(cheers.entries.at(-1)?.value.audience ?? 0);
-    const beat = beatsAt(state);
+    const beat = beatsAt(state, song);
     const lights = take(shown.length);
     for (const [order, { index, presence }] of shown.entries()) {
       const light = lights[order].view;
@@ -51,9 +52,9 @@ function presences({ cheers, now }: ReadonlyPlayState) {
 }
 
 // 曲の最初の小節の頭から数えた拍。演奏が始まるまでは、同じ速さで揺れるだけでよい。
-function beatsAt({ now, phases }: ReadonlyPlayState): number {
+function beatsAt({ now, phases }: ReadonlyPlayState, song: Song): number {
   const start = latestPhaseOf(phases, "playing", now)?.time ?? 0;
-  return (now - start - FIRST_BAR_MS) / BEAT_MS;
+  return (now - start - song.firstBarMs) / beatMs(song);
 }
 
 // 拍ちょうどで端まで振りきり、次の拍で反対の端に着く。人ごとに少しだけずらして、機械的にそろうのを避ける。

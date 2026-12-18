@@ -1,5 +1,5 @@
 import { Container, Graphics, Text, type Renderer } from "pixi.js";
-import { COLORS, FONT_FAMILY, MESSAGE, MUSIC, OUTLINE_WIDTH, TEXTURES } from "#/config";
+import { COLORS, FONT_FAMILY, MESSAGE, OUTLINE_WIDTH, TEXTURES } from "#/config";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCheerMeter } from "#/renderer/pixi/cheer-meter";
@@ -15,14 +15,20 @@ import { createOutlinedText } from "#/renderer/pixi/text";
 
 // 案内の文字の層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
 // 準備を待つあいだの札、始まる合図、演奏中のチームの点数、会場の応援と参加用の QR、曲が終わった知らせ、リザルトを出す。
-export function createMessages(renderer: Renderer, state: ReadonlyPlayState, joinUrl: string) {
+// credit は、準備を待つあいだの札の下に書く、曲の名前と作者。
+export function createMessages(
+  renderer: Renderer,
+  state: ReadonlyPlayState,
+  joinUrl: string,
+  credit: string,
+) {
   const view = new Container({
     children: [
       // 人数が多いと丸が案内の札まで広がるので、札の後ろに置く。
       createCheerMeter(state),
       createJoinCode(state, joinUrl),
       createPowerWord(state),
-      createStartMessage(state),
+      createStartMessage(state, credit),
       createCountdown(state),
       createTeamPoints(state),
       createFinish(state),
@@ -35,12 +41,12 @@ export function createMessages(renderer: Renderer, state: ReadonlyPlayState, joi
 
 // 全パートの準備がそろうのを待っているあいだの案内。待っているあいだはゆっくり揺れ、始まったら消える。
 // 姿は state の時刻と段階の記録だけで決まるので、こちらでは何も覚えない。
-function createStartMessage(state: ReadonlyPlayState) {
+function createStartMessage(state: ReadonlyPlayState, credit: string) {
   const view = createPanel(MESSAGE.start.text);
-  const credit = createOutlinedText(MESSAGE.start.credit);
-  credit.text = MUSIC.credit;
-  credit.y = MESSAGE.start.credit.gap;
-  view.addChild(credit);
+  const creditText = createOutlinedText(MESSAGE.start.credit);
+  creditText.text = credit;
+  creditText.y = MESSAGE.start.credit.gap;
+  view.addChild(creditText);
   view.onRender = () => applyStart(view, state);
   return view;
 }
