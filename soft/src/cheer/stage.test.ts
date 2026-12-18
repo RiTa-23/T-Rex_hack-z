@@ -49,6 +49,7 @@ describe("stageOf", () => {
       inRhythm: 10,
       lights: "1".repeat(10),
       parts: "0".repeat(10),
+      ranking: [],
     };
     const cheers = toTimeline(
       Array.from({ length: 30 }, (_, index) => ({ time: 2400 + index * 1000, value: everyone })),
