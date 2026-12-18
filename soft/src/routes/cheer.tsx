@@ -51,15 +51,11 @@ type Started = { motion: boolean; color: string; sound: CheerSound };
 
 // 観客がスマホで開く応援の画面。始めると画面全体がペンライトになる。
 // ゲーム画面の進み具合に合わせて、カウントダウンや拍、おうえんパワーを、画面・音・振動で返す。
-// ゲーム画面がリザルトまで進んだら応援はおしまいで、もう一度参加するにはボタンを押す。
+// リザルトのあともつながったままで、ゲーム画面が次の曲を始めたら、そのまま応援に戻る。
 function Cheer() {
   const search = Route.useSearch();
   // 始めるまでは undefined。motion はセンサーを使えるか。
   const [started, setStarted] = useState<Started>();
-  // 応援がおしまいになったら、そのときのチームの点数。
-  const [ended, setEnded] = useState<{ points: number }>();
-  // もう一度参加するたびに増やして、ペンライトを作り直す。
-  const [round, setRound] = useState(0);
 
   const start = async () => {
     // iPhone のため、許可はほかの処理を挟まずに最初に求める。
@@ -77,7 +73,7 @@ function Cheer() {
     <div
       className="fixed inset-0 touch-none overflow-hidden text-center break-keep select-none"
       style={{
-        backgroundColor: started && !ended ? INK : PAPER,
+        backgroundColor: started ? INK : PAPER,
         color: INK,
         fontFamily: FONT_FAMILY,
       }}
@@ -101,44 +97,14 @@ function Cheer() {
           <Button onClick={() => void start()}>おうえんする</Button>
           <p className="text-lg">おとさないように しっかり もってね</p>
         </div>
-      ) : ended ? (
-        <div className="flex h-full flex-col items-center justify-center gap-6 p-6">
-          <h1 className="text-4xl font-bold">おうえん ありがとう!</h1>
-          <p className="text-2xl">{TEAM_POINTS.label}</p>
-          <p className="text-6xl font-bold tabular-nums">
-            {ended.points}
-            <span className="ml-2 text-2xl">{TEAM_POINTS.unit}</span>
-          </p>
-          <Button
-            onClick={() => {
-              setEnded(undefined);
-              setRound((count) => count + 1);
-            }}
-          >
-            もういちど おうえんする
-          </Button>
-          {/* ゲーム画面を開き直すと部屋が変わるので、このボタンでは入れない。 */}
-          <p className="text-lg">あたらしい ゲームなら QR を よみとりなおしてね</p>
-        </div>
       ) : (
-        <Penlight
-          key={round}
-          {...started}
-          room={search.room}
-          debug={search.debug}
-          onEnd={(points) => setEnded({ points })}
-        />
+        <Penlight {...started} room={search.room} debug={search.debug} />
       )}
     </div>
   );
 }
 
-type PenlightProps = Started & {
-  room: string;
-  debug?: boolean;
-  /** ゲーム画面がリザルトまで進み、応援がおしまいになったとき。 */
-  onEnd: (points: number) => void;
-};
+type PenlightProps = Started & { room: string; debug?: boolean };
 
 /** 画面の上に書くことばを決める、ゲーム画面の進み具合。absent はゲーム画面がつながっていない。 */
 type View = {
@@ -149,15 +115,13 @@ type View = {
   points: number;
 };
 
-function Penlight({ motion, color, sound, room, debug, onEnd }: PenlightProps) {
+function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
   const lightRef = useRef<HTMLDivElement>(null);
   const beatRef = useRef<HTMLDivElement>(null);
   const gaugeRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const debugRef = useRef<HTMLParagraphElement>(null);
   const swingRef = useRef<(time: number) => void>(undefined);
-  const onEndRef = useRef(onEnd);
-  onEndRef.current = onEnd;
   const [inRhythm, setInRhythm] = useState(false);
   // タップで応援してもらうか。センサーの値が来ているあいだは、握った指が触れても数えない。
   const [byTap, setByTap] = useState(!motion);
@@ -194,9 +158,15 @@ function Penlight({ motion, color, sound, room, debug, onEnd }: PenlightProps) {
         }
         followed = stage && followStage(stage, receivedAt);
         points = stage?.points ?? points;
-        if (!stage) setView({ phase: "absent", powered: false, count: undefined, points });
+        // ゲーム画面が曲を選ぶ画面に戻ったあいだも、リザルトは次の曲が始まるまで出しておく。
+        if (!stage) {
+          setView((previous) =>
+            previous?.phase === "result"
+              ? previous
+              : { phase: "absent", powered: false, count: undefined, points },
+          );
+        }
       },
-      onEnd: () => onEndRef.current(points),
     });
     let resting: ReturnType<typeof setTimeout> | undefined;
 
@@ -395,6 +365,22 @@ function Penlight({ motion, color, sound, room, debug, onEnd }: PenlightProps) {
           )}
         </div>
       </div>
+
+      {/* リザルトのあいだは、チームの点数を出す。次の曲が始まったら、ペンライトに戻る。 */}
+      {view?.phase === "result" && (
+        <div
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-6 p-6"
+          style={{ backgroundColor: PAPER }}
+        >
+          <h1 className="text-4xl font-bold">おうえん ありがとう!</h1>
+          <p className="text-2xl">{TEAM_POINTS.label}</p>
+          <p className="text-6xl font-bold tabular-nums">
+            {view.points}
+            <span className="ml-2 text-2xl">{TEAM_POINTS.unit}</span>
+          </p>
+          <p className="text-lg">つぎの きょくが はじまったら また ふってね</p>
+        </div>
+      )}
     </div>
   );
 }

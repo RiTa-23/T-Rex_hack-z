@@ -96,8 +96,6 @@ export type AudienceListener = {
    * receivedAt は受け取った時刻 (performance.now)。ゲーム画面がつながっていなければ stage は null。
    */
   onStage: (stage: CheerStage | null, receivedAt: number) => void;
-  /** ゲーム画面がリザルトまで進み、応援がおしまいになったとき。このあとは つなぎ直さない。 */
-  onEnd: () => void;
 };
 
 /** 応援する人のスマホとしてつなぐ。応援のようすを送り、ゲーム画面の進み具合を受け取る。 */
@@ -115,10 +113,6 @@ export function connectAudience(room: string, listener: AudienceListener): Audie
     if (stage === undefined) return;
     const now = performance.now();
     listener.onStage(stage && ageStage(stage, latency.oneWayMs()), now);
-    if (stage?.phase !== "result") return;
-    // サーバーも接続を切るが、そのままだと PartySocket がつなぎ直してしまうので、こちらから閉じる。
-    stop();
-    listener.onEnd();
   });
 
   const timer = setInterval(() => {
@@ -128,16 +122,14 @@ export function connectAudience(room: string, listener: AudienceListener): Audie
     sent = { level, at: now };
   }, CHEER.send.everyMs);
 
-  const stop = () => {
-    clearInterval(timer);
-    close();
-  };
-
   return {
     report: (next) => {
       level = next;
     },
-    close: stop,
+    close: () => {
+      clearInterval(timer);
+      close();
+    },
   };
 }
 

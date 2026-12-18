@@ -18,7 +18,7 @@ type AudienceState = CheerReport & { joinedAt: number };
 
 // 応援の部屋。Cloudflare の Durable Object として動き、1 部屋につき 1 つできる。
 // スマホから届いた応援を集計してゲーム画面に送り、ゲーム画面から届いた進み具合をスマホに配る。
-// ゲーム画面がリザルトまで進んだら、その回の応援はおしまいなので、スマホとの接続を切る。
+// リザルトのあとも、スマホとの接続は切らない。ゲーム画面は同じ部屋のまま曲を選び直すので、次の曲もそのまま応援できる。
 //
 // 誰もつながっていない・動きがないあいだは、Cloudflare がこのオブジェクトを眠らせる (hibernate)。
 // 眠るとフィールドの値は消えるので、覚えておくことは接続ごとの state に入れる。
@@ -39,8 +39,6 @@ export class CheerRoom extends Server {
       // 途中から参加した人にも、いまの進み具合を教える。
       const stage = this.#currentStage();
       connection.send(JSON.stringify({ stage }));
-      // もう終わった回には参加させない。スマホは、おしまいの画面を出して自分からは つなぎ直さない。
-      if (stage?.phase === "result") connection.close(1000, "finished");
     }
     this.#sendTallySoon();
   }
@@ -94,10 +92,7 @@ export class CheerRoom extends Server {
 
   #sendStage(stage: CheerStage | null) {
     const message = JSON.stringify({ stage });
-    for (const audience of this.getConnections("audience")) {
-      audience.send(message);
-      if (stage?.phase === "result") audience.close(1000, "finished");
-    }
+    for (const audience of this.getConnections("audience")) audience.send(message);
   }
 
   // 少し待って、そのあいだに届いたぶんをまとめて集計し、ゲーム画面に 1 回だけ送る。
