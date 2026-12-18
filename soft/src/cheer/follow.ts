@@ -21,8 +21,11 @@ export type FollowedStage = {
   points: number;
 };
 
-/** 効果音や振動を返すきっかけ。count は「3、2、1」の 1 つずつ、start は「スタート!」。 */
-export type FollowCue = "count" | "start";
+/**
+ * 効果音や振動を返すきっかけ。cue の count は「3、2、1」の 1 つずつ、start は「スタート!」。
+ * step は 1 曲のなかで何番目のきっかけか。届き直して時刻がずれても、同じきっかけは同じ step になる。
+ */
+export type FollowCue = { cue: "count" | "start"; step: number };
 
 // 届いた進み具合を、スマホの時計の時刻 now に置き直す。届くまでにかかった時間は、先に差し引いておく。
 export function followStage(stage: CheerStage, now: number): FollowedStage {
@@ -79,6 +82,7 @@ export function countdownIndex(stage: FollowedStage, now: number): number | unde
 
 // from より後ろで to までのきっかけ。毎フレーム、前のフレームの時刻から今の時刻までを渡せば、
 // どれもちょうど 1 回ずつ返る。途中から参加したときは、参加する前のぶんは返らない。
+// 進み具合が届き直すと時刻が少しずれ、同じきっかけがもう一度区間に入ることがある。鳴らしたかは step で覚えておく。
 export function followCuesBetween(stage: FollowedStage, from: number, to: number): FollowCue[] {
   const { playAt } = stage;
   if (playAt === null) return [];
@@ -89,6 +93,7 @@ export function followCuesBetween(stage: FollowedStage, from: number, to: number
     cue: "count" as const,
   }));
   return [...counts, { time: playAt, cue: "start" as const }]
+    .map(({ time, cue }, step) => ({ time, cue, step }))
     .filter(({ time }) => from < time && time <= to)
-    .map(({ cue }) => cue);
+    .map(({ cue, step }) => ({ cue, step }));
 }

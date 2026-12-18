@@ -90,10 +90,20 @@ describe("カウントダウン", () => {
     for (let time = countdownAt - 100; time < playAt + 100; time += 16) {
       cues.push(...followCuesBetween(followed, time, time + 16));
     }
-    expect(cues).toEqual([...COUNTDOWN.words.slice(0, -1).map(() => "count"), "start"]);
+    const counts = COUNTDOWN.words.slice(0, -1).map((_, step) => ({ cue: "count", step }));
+    expect(cues).toEqual([...counts, { cue: "start", step: counts.length }]);
   });
 
   it("途中から参加したら、それより前のきっかけは返らない", () => {
-    expect(followCuesBetween(followed, playAt - 10, playAt)).toEqual(["start"]);
+    expect(followCuesBetween(followed, playAt - 10, playAt)).toEqual([
+      { cue: "start", step: COUNTDOWN.words.length - 1 },
+    ]);
+  });
+
+  it("時刻がずれて届き直しても、きっかけの番号は変わらない", () => {
+    const later = followStage(countdown, 10_000 + 20);
+    expect(followCuesBetween(later, playAt + 10, playAt + 30)).toEqual([
+      { cue: "start", step: COUNTDOWN.words.length - 1 },
+    ]);
   });
 });

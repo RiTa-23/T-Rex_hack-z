@@ -145,6 +145,8 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
     let followed: FollowedStage | null = null;
     // 次のフレームで、きっかけを探し始める時刻を前の時刻より前にずらすとき。
     let catchUpFrom: number | undefined;
+    // この曲で鳴らし終えたきっかけの番号。届き直して時刻がずれても、同じきっかけを 2 回鳴らさない。
+    let played = new Set<number>();
     let points = 0;
     // 届くまでと、つながらないときは、曲を指定しないときの曲の長さを使う。
     const beat = () => followed?.beatMs ?? beatMs(DEFAULT_SONG);
@@ -155,6 +157,7 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
         // そのときだけ少しさかのぼって鳴らす。ほかの段階では、届く前にスマホの時計で鳴らしているのでさかのぼらない。
         if (stage?.phase === "countdown" && followed?.phase !== "countdown") {
           catchUpFrom = receivedAt - CUE_LATE_MS;
+          played = new Set();
         }
         followed = stage && followStage(stage, receivedAt);
         points = stage?.points ?? points;
@@ -201,7 +204,9 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
       const current = followed;
       if (!current) return;
 
-      for (const cue of followCuesBetween(current, from, now)) {
+      for (const { cue, step } of followCuesBetween(current, from, now)) {
+        if (played.has(step)) continue;
+        played.add(step);
         sound.play(cue);
         vibrate(VIBRATE[cue]);
       }
