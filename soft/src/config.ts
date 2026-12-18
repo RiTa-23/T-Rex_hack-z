@@ -505,8 +505,6 @@ export const CHEER = {
   },
   /** サーバーが受け付ける 1 拍の長さ。これより外は、壊れた値として捨てる。 */
   beatRangeMs: { min: 200, max: 2000 },
-  /** /play と /cheer を、部屋を指定せずに開いたときに入る部屋。 */
-  defaultRoom: "main",
   /** 始めてからこのミリ秒が過ぎてもセンサーの値が来なければ、タップで応援してもらう。 */
   sensorWaitMs: 1000,
 } as const;

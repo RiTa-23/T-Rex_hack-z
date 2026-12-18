@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { readRoom, roomName, type RoomSearch } from "#/cheer/room-name";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
 import type { Controller } from "#/controller/controller";
 import { findSong, readSong, type SongSearch } from "#/score/songs";
 
@@ -11,12 +11,19 @@ export const Route = createFileRoute("/play")({
     ...readRoom(search),
     ...readSong(search),
   }),
+  // 部屋を指定せずに開いたら、新しい部屋を作って URL に入れる。選んだ曲はそのまま残す。
+  // URL に残すので、読み込み直しても同じ部屋のままで、つながっているスマホも離れない。
+  beforeLoad: ({ search }) => {
+    if (!search.room) {
+      throw redirect({ to: "/play", search: { ...search, room: createRoomName() }, replace: true });
+    }
+    return { room: search.room };
+  },
 });
 
 function Play() {
-  const search = Route.useSearch();
-  const room = roomName(search);
-  const song = findSong(search);
+  const { room } = Route.useRouteContext();
+  const song = findSong(Route.useSearch());
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

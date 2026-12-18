@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { connectAudience } from "#/cheer/connect";
 import { requestMotion, watchRotation } from "#/cheer/motion";
 import { isInRhythm } from "#/cheer/rhythm";
-import { readRoom, roomName, type RoomSearch } from "#/cheer/room-name";
+import { readRoom, type RoomSearch } from "#/cheer/room-name";
 import { createSwingDetector } from "#/cheer/swing";
 import { keepAwake } from "#/cheer/wake-lock";
 import { CHEER, COLORS, FONT_FAMILY, PARTS } from "#/config";
@@ -40,8 +40,17 @@ function Cheer() {
       className="fixed inset-0 touch-none overflow-hidden text-center select-none"
       style={{ backgroundColor: started ? INK : PAPER, color: INK, fontFamily: FONT_FAMILY }}
     >
-      {started ? (
-        <Penlight {...started} room={roomName(search)} debug={search.debug} />
+      {!search.room ? (
+        // 部屋がわからないと、応援がどのゲーム画面にも届かない。
+        <div className="flex h-full flex-col items-center justify-center gap-8 p-6">
+          <h1 className="text-3xl leading-relaxed font-bold">
+            ゲームがめんの QR を
+            <br />
+            よみとってね
+          </h1>
+        </div>
+      ) : started ? (
+        <Penlight {...started} room={search.room} debug={search.debug} />
       ) : (
         <div className="flex h-full flex-col items-center justify-center gap-8 p-6">
           <h1 className="text-3xl leading-relaxed font-bold">
