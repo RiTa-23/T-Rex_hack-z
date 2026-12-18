@@ -1,15 +1,17 @@
 import { Graphics } from "pixi.js";
+import { EMPTY_SEAT } from "#/cheer/protocol";
 import { CHEER_METER, COLORS } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { layoutLights } from "#/renderer/pixi/lights-layout";
 
-// 応援している人の丸。1 人につき 1 つで、参加した順に並ぶ。曲のテンポに合わせて振れている人の丸が光る。
+// 応援している人の丸。1 人につき 1 つで、席番号の順に並ぶ。曲のテンポに合わせて振れている人の丸が光る。
+// 丸は人数を表すので、空いている席は飛ばして詰めて並べる。
 // 人数に上限がないので、枠に収まらなくなったら丸を小さくする。枠の上端の中央が原点。
 export function createCheerLights(state: ReadonlyPlayState) {
   const view = new Graphics();
   let drawn = "";
   view.onRender = () => {
-    const lights = state.cheers.entries.at(-1)?.value.lights ?? "";
+    const lights = (state.cheers.entries.at(-1)?.value.lights ?? "").replaceAll(EMPTY_SEAT, "");
     // 集計は 1 秒に 1 回しか届かないので、変わったときだけ描き直す。
     if (lights === drawn) return;
     drawn = lights;

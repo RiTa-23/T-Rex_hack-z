@@ -3,16 +3,18 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   ageStage,
   choosePart,
+  chooseSeat,
   cleanName,
   parseBoard,
   parseLevel,
-  parsePart,
   parsePing,
   parsePong,
   parsePoints,
+  parseSeating,
   parseStage,
   parseTally,
   readPart,
+  readSeat,
   tallyCheers,
   type CheerReport,
   type CheerStage,
@@ -30,25 +32,47 @@ const stage: CheerStage = {
 
 describe("tallyCheers", () => {
   it("参加している人、振っている人、テンポに合っている人を数える", () => {
-    const reports: (CheerReport | null | undefined)[] = [
-      { level: "rhythm", at: 1000, part: 3 },
-      { level: "rhythm", at: 1000, part: 1 },
-      { level: "swing", at: 1000, part: 2 },
-      { level: "rest", at: 1000, part: 0 },
-      null,
-      undefined,
+    const reports: CheerReport[] = [
+      { level: "rhythm", at: 1000, seat: 0, part: 3 },
+      { level: "rhythm", at: 1000, seat: 1, part: 1 },
+      { level: "swing", at: 1000, seat: 2, part: 2 },
+      { level: "rest", at: 1000, seat: 3, part: 0 },
     ];
     expect(tallyCheers(reports, 1000)).toEqual({
-      audience: 6,
+      audience: 4,
       swinging: 3,
       inRhythm: 2,
-      lights: "110000",
-      parts: "312000",
+      lights: "1100",
+      parts: "3120",
+    });
+  });
+
+  it("届いた順ではなく席番号の位置に並べ、誰もいない席は空席にする", () => {
+    const reports: CheerReport[] = [
+      { level: "rest", at: 1000, seat: 3, part: 2 },
+      { level: "rhythm", at: 1000, seat: 1, part: 3 },
+    ];
+    expect(tallyCheers(reports, 1000)).toEqual({
+      audience: 2,
+      swinging: 1,
+      inRhythm: 1,
+      lights: "-1-0",
+      parts: "-3-2",
+    });
+  });
+
+  it("誰もいなければ空", () => {
+    expect(tallyCheers([], 0)).toEqual({
+      audience: 0,
+      swinging: 0,
+      inRhythm: 0,
+      lights: "",
+      parts: "",
     });
   });
 
   it("長く届いていない人は、参加したまま振っていないとみなす", () => {
-    const reports: CheerReport[] = [{ level: "rhythm", at: 0 }];
+    const reports: CheerReport[] = [{ level: "rhythm", at: 0, seat: 0, part: 0 }];
     expect(tallyCheers(reports, 10_000)).toEqual({
       audience: 1,
       swinging: 1,
@@ -82,6 +106,42 @@ describe("choosePart", () => {
   });
 });
 
+describe("chooseSeat", () => {
+  it("初めての人には、空いている中でいちばん小さい席を渡す", () => {
+    expect(chooseSeat([])).toBe(0);
+    expect(chooseSeat([0, 1, 2])).toBe(3);
+    expect(chooseSeat([2, 0, 3])).toBe(1);
+  });
+
+  it("つなぎ直した人は、前の席が空いていればそこに戻す", () => {
+    expect(chooseSeat([0], 5)).toBe(5);
+  });
+
+  it("頼まれた席がもう使われていたら、空いている席を渡す", () => {
+    expect(chooseSeat([0, 1], 1)).toBe(2);
+  });
+
+  it("おかしな席を頼まれたら、空いている席を渡す", () => {
+    expect(chooseSeat([0], -1)).toBe(1);
+    expect(chooseSeat([0], 1.5)).toBe(1);
+    expect(chooseSeat([0], 1_000_000)).toBe(1);
+  });
+});
+
+describe("readSeat", () => {
+  it("席番号なら読める", () => {
+    expect(readSeat("0")).toBe(0);
+    expect(readSeat("12")).toBe(12);
+  });
+
+  it.each([null, undefined, "", "-1", "1.5", "01", "x", "1000000"])(
+    "決めた形でなければ捨てる: %s",
+    (value) => {
+      expect(readSeat(value)).toBeUndefined();
+    },
+  );
+});
+
 describe("readPart", () => {
   it("PARTS の番号なら読める", () => {
     expect(readPart("2")).toBe(2);
@@ -102,11 +162,13 @@ describe("届いた内容を読む", () => {
     expect(parseStage('{"stage":null}')).toBeNull();
     expect(parsePing('{"ping":12.5}')).toBe(12.5);
     expect(parsePong('{"pong":12.5}')).toBe(12.5);
-    expect(parsePart('{"part":2}')).toBe(2);
+    expect(parseSeating('{"part":2,"seat":5}')).toEqual({ part: 2, seat: 5 });
     expect(parsePoints('{"level":"swing","points":12}')).toBe(12);
     const ranking = [{ name: "たろう", points: 12 }];
     const tally = { audience: 3, swinging: 2, inRhythm: 1, lights: "010", parts: "203", ranking };
     expect(parseTally(JSON.stringify(tally))).toEqual(tally);
+    const seated = { ...tally, audience: 2, lights: "-1-0", parts: "-3-2" };
+    expect(parseTally(JSON.stringify(seated))).toEqual(seated);
     const board = { top: ranking, place: 1, of: 3 };
     expect(parseBoard(JSON.stringify({ board }))).toEqual(board);
     expect(parseBoard(JSON.stringify({ board: { ...board, place: null } }))).toEqual({
@@ -124,10 +186,12 @@ describe("届いた内容を読む", () => {
     '{"level":"max"}',
     '{"beatMs":0}',
     '{"beatMs":"380"}',
-    '{"part":9}',
+    '{"part":9,"seat":0}',
+    '{"part":2}',
+    '{"part":2,"seat":-1}',
   ])("決めた形でなければ捨てる: %s", (message) => {
     expect(parseLevel(message)).toBeUndefined();
-    expect(parsePart(message)).toBeUndefined();
+    expect(parseSeating(message)).toBeUndefined();
     expect(parseStage(message)).toBeUndefined();
     expect(parsePing(message)).toBeUndefined();
     expect(parseTally(message)).toBeUndefined();
@@ -158,6 +222,16 @@ describe("届いた内容を読む", () => {
     expect(
       parseTally('{"audience":1,"swinging":0,"inRhythm":0,"lights":"0","parts":"9","ranking":[]}'),
     ).toBeUndefined();
+  });
+
+  it.each([
+    { audience: 3, lights: "-1-0", parts: "-3-2" },
+    { audience: 1, lights: "-0", parts: "0-" },
+    { audience: 1, lights: "-x", parts: "-0" },
+    { audience: 1, lights: "-0", parts: "--0" },
+  ])("空席の位置や人数が合わなければ捨てる: %o", (broken) => {
+    const tally = { swinging: 0, inRhythm: 0, ranking: [], ...broken };
+    expect(parseTally(JSON.stringify(tally))).toBeUndefined();
   });
 
   it.each([

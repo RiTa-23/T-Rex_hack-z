@@ -3,12 +3,14 @@ import { resetsPoints } from "#/cheer/cheer-points";
 import {
   ageStage,
   choosePart,
+  chooseSeat,
   cleanName,
   parseLevel,
   parsePing,
   parsePoints,
   parseStage,
   readPart,
+  readSeat,
   tallyCheers,
   type CheerReport,
   type CheerRole,
@@ -21,10 +23,11 @@ import { CHEER } from "#/config";
 /** ゲーム画面から最後に届いた進み具合と、届いた時刻 (ミリ秒)。 */
 type ScreenState = { stage: CheerStage; at: number };
 /**
- * joinedAt は参加した時刻 (ミリ秒)。丸を参加した順に並べるために使う。part はペンライトの色 (PARTS の番号)。
+ * 席番号 (seat) とペンライトの色 (part) は参加したときに決め、抜けるまで変えない。
+ * joinedAt は参加した時刻 (ミリ秒)。ランキングでポイントが同じ人を並べるのに使う。
  * name は参加するときに入れた名前、points はこの曲でためたおうえんポイント。
  */
-type AudienceState = CheerReport & { joinedAt: number; part: number; name: string; points: number };
+type AudienceState = CheerReport & { joinedAt: number; name: string; points: number };
 
 // 応援の部屋。Cloudflare の Durable Object として動き、1 部屋につき 1 つできる。
 // スマホから届いた応援を集計してゲーム画面に送り、ゲーム画面から届いた進み具合をスマホに配る。
@@ -47,24 +50,33 @@ export class CheerRoom extends Server {
 
   onConnect(connection: Connection, { request }: ConnectionContext) {
     if (isAudience(connection)) {
-      const now = Date.now();
-      // ペンライトの色はここで決めてスマホに伝え、ゲーム画面には集計といっしょに送る。
+      // ペンライトの色と席番号はここで決めてスマホに伝え、ゲーム画面には集計といっしょに送る。
       // どちらも同じ値を使うので、スマホの色と画面のペンライトの色がそろう。
-      const taken = Array.from(this.getConnections<AudienceState>("audience"), (other) =>
-        other.id === connection.id ? undefined : other.state?.part,
-      ).filter((part) => part !== undefined);
+      // 席番号はゲーム画面のペンライトの場所になる。抜けるまで変えないので、ほかの人が抜けても場所はずれない。
+      const others = Array.from(this.getConnections<AudienceState>("audience")).flatMap(
+        ({ id, state }) => (id !== connection.id && state ? [state] : []),
+      );
       const query = new URL(request.url).searchParams;
-      const part = choosePart(taken, readPart(query.get("part")));
+      const part = choosePart(
+        others.map((other) => other.part),
+        readPart(query.get("part")),
+      );
+      const seat = chooseSeat(
+        others.map((other) => other.seat),
+        readSeat(query.get("seat")),
+      );
       const name = cleanName(query.get("name")) || CHEER.name.fallback;
+      const now = Date.now();
       connection.setState({
         level: "rest",
         at: now,
         joinedAt: now,
+        seat,
         part,
         name,
         points: 0,
       } satisfies AudienceState);
-      connection.send(JSON.stringify({ part }));
+      connection.send(JSON.stringify({ part, seat }));
       // 途中から参加した人にも、いまの進み具合を教える。
       const stage = this.#currentStage();
       connection.send(JSON.stringify({ stage }));
@@ -82,16 +94,14 @@ export class CheerRoom extends Server {
 
     if (isAudience(connection)) {
       const level = parseLevel(message);
-      if (!level) return;
-      const now = Date.now();
+      // 参加したときに席を決めているので、state がないことはない。念のため、席のない報告は捨てる。
       const state = (connection as Connection<AudienceState>).state;
+      if (!level || !state) return;
       connection.setState({
+        ...state,
         level,
-        at: now,
-        joinedAt: state?.joinedAt ?? now,
-        part: state?.part ?? 0,
-        name: state?.name ?? CHEER.name.fallback,
-        points: parsePoints(message) ?? state?.points ?? 0,
+        at: Date.now(),
+        points: parsePoints(message) ?? state.points,
       } satisfies AudienceState);
       this.#sendTallySoon();
       return;
@@ -155,11 +165,9 @@ export class CheerRoom extends Server {
   }
 
   #sendTally() {
-    // 接続の並ぶ順は決まっていないので、参加した順にそろえる。そろえないと、丸の場所が入れ替わる。
+    // 接続の並ぶ順は決まっていないが、集計は席番号の位置に書き込むので、並べ替えなくてよい。
     const audiences = Array.from(this.getConnections<AudienceState>("audience"));
-    const reports = audiences
-      .map((connection) => connection.state)
-      .sort((a, b) => (a?.joinedAt ?? 0) - (b?.joinedAt ?? 0));
+    const reports = audiences.flatMap(({ state }) => (state ? [state] : []));
     const ranked = rankCheers(
       audiences.flatMap(({ id, state }) => (state ? [{ id, ...state }] : [])),
     );

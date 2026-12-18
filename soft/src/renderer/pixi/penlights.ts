@@ -31,16 +31,16 @@ export function createPenlights(renderer: Renderer, state: ReadonlyPlayState, so
     const scale = penlightScale(cheers.entries.at(-1)?.value.audience ?? 0);
     const beat = beatsAt(state, song);
     const lights = take(shown.length);
-    for (const [order, { index, presence }] of shown.entries()) {
+    for (const [order, { seat, presence }] of shown.entries()) {
       const light = lights[order].view;
-      const { x, y } = penlightSpot(index);
+      const { x, y } = penlightSpot(seat);
       // 色はその人のスマホの色にそろえる。どのペンライトが自分のものか、色で見分けられるように。
-      light.context = shapes[penlightPart(cheers, index)] ?? shapes[0];
+      light.context = shapes[penlightPart(cheers, seat)] ?? shapes[0];
       light.position.set(x, y);
       light.zIndex = y;
       light.scale.set(scale * easeOutBack(presence));
       light.alpha = presence;
-      light.rotation = swingAngle(beat, index);
+      light.rotation = swingAngle(beat, seat);
     }
   };
   view.sortableChildren = true;
@@ -48,12 +48,12 @@ export function createPenlights(renderer: Renderer, state: ReadonlyPlayState, so
   return view;
 }
 
-// 出ている人の番号と出具合。消えている途中の人は直前の集計にだけいることがあるので、多いほうの人数まで見る。
+// 出ている人の席番号と出具合。消えている途中の人は直前の集計にだけいることがあるので、長いほうの席の数まで見る。
 function presences({ cheers, now }: ReadonlyPlayState) {
-  const count = Math.max(0, ...cheers.entries.slice(-2).map(({ value }) => value.audience));
-  return Array.from({ length: count }, (_, index) => ({
-    index,
-    presence: penlightPresence(cheers, index, now),
+  const count = Math.max(0, ...cheers.entries.slice(-2).map(({ value }) => value.lights.length));
+  return Array.from({ length: count }, (_, seat) => ({
+    seat,
+    presence: penlightPresence(cheers, seat, now),
   })).filter(({ presence }) => presence > 0);
 }
 
@@ -64,9 +64,9 @@ function beatsAt({ now, phases }: ReadonlyPlayState, song: Song): number {
 }
 
 // 拍ちょうどで端まで振りきり、次の拍で反対の端に着く。人ごとに少しだけずらして、機械的にそろうのを避ける。
-function swingAngle(beat: number, index: number): number {
+function swingAngle(beat: number, seat: number): number {
   const { angle, stagger } = PENLIGHT.swing;
-  const delay = (((index * 0.618) % 1) - 0.5) * stagger;
+  const delay = (((seat * 0.618) % 1) - 0.5) * stagger;
   return angle * Math.cos((beat - delay) * Math.PI);
 }
 
