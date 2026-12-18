@@ -13,6 +13,7 @@ const tally = (swinging: number, inRhythm: number): CheerTally => ({
   swinging,
   inRhythm,
   lights: "1".repeat(inRhythm).padEnd(swinging, "0"),
+  parts: "0".repeat(swinging),
 });
 const phases = toTimeline<Phase>([
   { time: 1000, value: "playing" },

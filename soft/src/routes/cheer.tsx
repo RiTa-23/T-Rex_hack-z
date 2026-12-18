@@ -28,6 +28,7 @@ import {
   FONT_FAMILY,
   PARTS,
   TEAM_POINTS,
+  type Part,
 } from "#/config";
 import type { PhaseOrWaiting } from "#/controller/phase";
 import { beatMs } from "#/score/chart";
@@ -47,7 +48,7 @@ const PAPER = cssColor(COLORS.paper);
 const GOLD = cssColor(CHEER_POWER.color);
 const { vibrate: VIBRATE } = CHEER.feedback;
 
-type Started = { motion: boolean; color: string; sound: CheerSound };
+type Started = { motion: boolean; sound: CheerSound };
 
 // 観客がスマホで開く応援の画面。始めると画面全体がペンライトになる。
 // ゲーム画面の進み具合に合わせて、カウントダウンや拍、おうえんパワーを、画面・音・振動で返す。
@@ -63,8 +64,7 @@ function Cheer() {
     // 音も、ボタンを押した処理の中で用意しないと鳴らせない。
     const sound = createCheerSound();
     const motion = await asking;
-    const part = PARTS[Math.floor(Math.random() * PARTS.length)];
-    setStarted({ motion, color: cssColor(part.color), sound });
+    setStarted({ motion, sound });
   };
 
   useEffect(() => (started ? () => started.sound.close() : undefined), [started]);
@@ -115,7 +115,7 @@ type View = {
   points: number;
 };
 
-function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
+function Penlight({ motion, sound, room, debug }: PenlightProps) {
   const lightRef = useRef<HTMLDivElement>(null);
   const beatRef = useRef<HTMLDivElement>(null);
   const gaugeRef = useRef<HTMLDivElement>(null);
@@ -129,6 +129,8 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
   byTapRef.current = byTap;
   const [muted, setMuted] = useState(false);
   const [view, setView] = useState<View>();
+  // ペンライトの色。ゲーム画面のペンライトと同じ色にするため、サーバーが決めたものを使う。届くまでは undefined。
+  const [part, setPart] = useState<Part>();
 
   useEffect(() => keepAwake(), []);
   useEffect(() => sound.setMuted(muted), [sound, muted]);
@@ -170,6 +172,7 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
           );
         }
       },
+      onPart: (next) => setPart(PARTS[next]),
     });
     let resting: ReturnType<typeof setTimeout> | undefined;
 
@@ -281,7 +284,10 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
       <div
         ref={lightRef}
         className="absolute inset-0"
-        style={{ backgroundColor: color, opacity: CHEER.light.rest }}
+        style={{
+          backgroundColor: part ? cssColor(part.color) : undefined,
+          opacity: CHEER.light.rest,
+        }}
       />
       {/* おうえんパワーが出ているあいだは、金色にまたたく。振ったときの光も見えるよう、少し透かす。 */}
       {view?.powered && (
@@ -335,6 +341,19 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
         </div>
 
         <div className="flex w-full flex-col items-center gap-3">
+          {part && (
+            // ゲーム画面の客席に出るペンライトのうち、どれが自分のものかわかるようにする。
+            <p
+              className="flex items-center gap-3 rounded-full px-5 py-2 text-lg font-bold"
+              style={{ backgroundColor: PAPER }}
+            >
+              <span
+                className="inline-block size-7 shrink-0 rounded-full border-4"
+                style={{ backgroundColor: cssColor(part.color), borderColor: INK }}
+              />
+              がめんに おなじ いろの ペンライトが でるよ
+            </p>
+          )}
           {debug && (
             <p
               ref={debugRef}
