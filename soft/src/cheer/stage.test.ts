@@ -48,6 +48,7 @@ describe("stageOf", () => {
       swinging: 10,
       inRhythm: 10,
       lights: "1".repeat(10),
+      parts: "0".repeat(10),
       ranking: [],
     };
     const cheers = toTimeline(

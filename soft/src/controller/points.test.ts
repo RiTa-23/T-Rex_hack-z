@@ -82,6 +82,7 @@ describe("おうえんパワー", () => {
     swinging: maxPeople,
     inRhythm: maxPeople,
     lights: "1".repeat(maxPeople),
+    parts: "0".repeat(maxPeople),
     ranking: [],
   };
   const powered = {

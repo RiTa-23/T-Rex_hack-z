@@ -38,3 +38,13 @@ export function penlightPresence(
   const lost = Math.min(1, Math.max(0, (elapsed - CHEER_GAUGE.holdMs) / popMs));
   return presence * (1 - lost);
 }
+
+/**
+ * 参加した順で index 番目の人のペンライトの色。PARTS の番号で返す。スマホに出ている色と同じになる。
+ * 抜けて消えている途中の人は直前の集計にだけいるので、そちらも見る。
+ */
+export function penlightPart(cheers: IReadonlyTimeline<CheerTally>, index: number): number {
+  const part =
+    cheers.entries.at(-1)?.value.parts[index] ?? cheers.entries.at(-2)?.value.parts[index];
+  return Number(part ?? 0);
+}

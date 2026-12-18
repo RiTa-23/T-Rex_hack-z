@@ -4,6 +4,7 @@ import {
   ageStage,
   CHEER_PARTY,
   parseBoard,
+  parsePart,
   parsePong,
   parseStage,
   parseTally,
@@ -21,12 +22,13 @@ const LATENCY_CHANGE_MS = 1;
 
 // 応援の部屋につなぐ。ブラウザ専用。切れても PartySocket が自動でつなぎ直す。
 // どちらの役目も、サーバーとの往復の時間を測り続け、片道の時間を見積もる。
-// onLatency は、片道の時間の見積もりが変わったときに呼ぶ。query は、つなぐときに一緒に伝えること。
+// onLatency は、片道の時間の見積もりが変わったときに呼ぶ。
+// query はつなぐたびに呼ぶ。つなぐときに一緒に伝えたいことと、つなぎ直すときに伝えたいことを、そこで足す。
 function connect(
   room: string,
   role: CheerRole,
   onLatency: () => void,
-  query: Record<string, string> = {},
+  query: () => Record<string, string> = () => ({}),
 ) {
   const socket = new PartySocket({
     host: window.location.host,
@@ -34,7 +36,7 @@ function connect(
     protocol: window.location.protocol === "https:" ? "wss" : "ws",
     party: CHEER_PARTY,
     room,
-    query: { ...query, role },
+    query: () => ({ role, ...query() }),
   });
 
   const latency = createLatency();
@@ -116,12 +118,14 @@ export type AudienceListener = {
    * receivedAt は受け取った時刻 (performance.now)。ゲーム画面がつながっていなければ stage は null。
    */
   onStage: (stage: CheerStage | null, receivedAt: number) => void;
+  /** ペンライトの色 (PARTS の番号) が決まったとき。ゲーム画面のペンライトも同じ色になる。 */
+  onPart: (part: number) => void;
   /** おうえんポイントのランキングが届いたとき。 */
   onBoard: (board: CheerBoard) => void;
 };
 
 /**
- * 応援する人のスマホとしてつなぐ。応援のようすを送り、ゲーム画面の進み具合とランキングを受け取る。
+ * 応援する人のスマホとしてつなぐ。応援のようすを送り、ゲーム画面の進み具合とペンライトの色とランキングを受け取る。
  * name は、ランキングに出す名前。
  */
 export function connectAudience(
@@ -136,7 +140,11 @@ export function connectAudience(
     const now = performance.now();
     listener.onStage(ageStage(last.stage, latency.oneWayMs() + (now - last.at)), now);
   };
-  const { socket, latency, close } = connect(room, "audience", tell, { name });
+  // 一度決まった色は、つなぎ直しても変わらないようサーバーに伝え直す。
+  let part: number | undefined;
+  const { socket, latency, close } = connect(room, "audience", tell, (): Record<string, string> =>
+    part === undefined ? { name } : { name, part: String(part) },
+  );
   let current: AudienceReport = { level: "rest", points: 0 };
   let sent: (AudienceReport & { at: number }) | undefined;
 
@@ -145,6 +153,12 @@ export function connectAudience(
     sent = undefined;
   });
   socket.addEventListener("message", ({ data }) => {
+    const next = parsePart(data);
+    if (next !== undefined) {
+      part = next;
+      listener.onPart(next);
+      return;
+    }
     const board = parseBoard(data);
     if (board) {
       listener.onBoard(board);

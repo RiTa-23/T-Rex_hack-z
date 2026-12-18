@@ -2,11 +2,13 @@ import { Server, type Connection, type ConnectionContext, type WSMessage } from 
 import { resetsPoints } from "#/cheer/cheer-points";
 import {
   ageStage,
+  choosePart,
   cleanName,
   parseLevel,
   parsePing,
   parsePoints,
   parseStage,
+  readPart,
   tallyCheers,
   type CheerReport,
   type CheerRole,
@@ -19,10 +21,10 @@ import { CHEER } from "#/config";
 /** ゲーム画面から最後に届いた進み具合と、届いた時刻 (ミリ秒)。 */
 type ScreenState = { stage: CheerStage; at: number };
 /**
- * joinedAt は参加した時刻 (ミリ秒)。丸を参加した順に並べるために使う。
+ * joinedAt は参加した時刻 (ミリ秒)。丸を参加した順に並べるために使う。part はペンライトの色 (PARTS の番号)。
  * name は参加するときに入れた名前、points はこの曲でためたおうえんポイント。
  */
-type AudienceState = CheerReport & { joinedAt: number; name: string; points: number };
+type AudienceState = CheerReport & { joinedAt: number; part: number; name: string; points: number };
 
 // 応援の部屋。Cloudflare の Durable Object として動き、1 部屋につき 1 つできる。
 // スマホから届いた応援を集計してゲーム画面に送り、ゲーム画面から届いた進み具合をスマホに配る。
@@ -46,14 +48,23 @@ export class CheerRoom extends Server {
   onConnect(connection: Connection, { request }: ConnectionContext) {
     if (isAudience(connection)) {
       const now = Date.now();
-      const name = cleanName(new URL(request.url).searchParams.get("name")) || CHEER.name.fallback;
+      // ペンライトの色はここで決めてスマホに伝え、ゲーム画面には集計といっしょに送る。
+      // どちらも同じ値を使うので、スマホの色と画面のペンライトの色がそろう。
+      const taken = Array.from(this.getConnections<AudienceState>("audience"), (other) =>
+        other.id === connection.id ? undefined : other.state?.part,
+      ).filter((part) => part !== undefined);
+      const query = new URL(request.url).searchParams;
+      const part = choosePart(taken, readPart(query.get("part")));
+      const name = cleanName(query.get("name")) || CHEER.name.fallback;
       connection.setState({
         level: "rest",
         at: now,
         joinedAt: now,
+        part,
         name,
         points: 0,
       } satisfies AudienceState);
+      connection.send(JSON.stringify({ part }));
       // 途中から参加した人にも、いまの進み具合を教える。
       const stage = this.#currentStage();
       connection.send(JSON.stringify({ stage }));
@@ -78,6 +89,7 @@ export class CheerRoom extends Server {
         level,
         at: now,
         joinedAt: state?.joinedAt ?? now,
+        part: state?.part ?? 0,
         name: state?.name ?? CHEER.name.fallback,
         points: parsePoints(message) ?? state?.points ?? 0,
       } satisfies AudienceState);
