@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { resetsPoints, swingPoints } from "#/cheer/cheer-points";
-import { CHEER, CHEER_POWER } from "#/config";
+import { CHEER, CHEER_POWER, ULTRASONIC } from "#/config";
 
 describe("swingPoints", () => {
   it("演奏中は、テンポに合っているほど多く増える", () => {
@@ -15,6 +15,22 @@ describe("swingPoints", () => {
   it("おうえんパワーが出ているあいだは倍になる", () => {
     expect(swingPoints({ phase: "playing", matched: true, powered: true })).toBe(
       CHEER.points.rhythm * CHEER_POWER.rate,
+    );
+  });
+
+  it("拍の頭にも合っていれば、さらに足す。おうえんパワーではそれも倍になる", () => {
+    const onBeat = CHEER.points.rhythm + ULTRASONIC.onBeat.bonus;
+    expect(swingPoints({ phase: "playing", matched: true, powered: false, onBeat: true })).toBe(
+      onBeat,
+    );
+    expect(swingPoints({ phase: "playing", matched: true, powered: true, onBeat: true })).toBe(
+      onBeat * CHEER_POWER.rate,
+    );
+  });
+
+  it("テンポに合っていなければ、拍の頭に合っていても足さない", () => {
+    expect(swingPoints({ phase: "playing", matched: false, powered: false, onBeat: true })).toBe(
+      CHEER.points.swing,
     );
   });
 

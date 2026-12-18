@@ -1,0 +1,136 @@
+import { createReceiver } from "#/ultrasonic/receiver";
+
+export type MicrophoneListener = {
+  /** チャープが聞こえたとき。heardAt はスマホの時計 (performance.now) の時刻。 */
+  onChirp?: (heardAt: number) => void;
+  /** 部屋の名前が読めたとき。 */
+  onRoom?: (room: string) => void;
+};
+
+export type Microphone = {
+  /** マイクを使えるようになったら true、許可されなかったなどで使えなければ false。 */
+  ready: Promise<boolean>;
+  /** 聞こえたことを知らせる先を替える。 */
+  listen: (listener: MicrophoneListener) => void;
+  close: () => void;
+};
+
+// マイクの音を少しずつ取り出して、メインのスレッドに送る AudioWorklet。
+// ビルドの設定を増やさないよう、別のファイルにせず文字列から読み込む。
+const TAP = `
+class UltrasonicTap extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.buffer = new Float32Array(2048);
+    this.filled = 0;
+    this.start = 0;
+  }
+  process(inputs) {
+    const channel = inputs[0] && inputs[0][0];
+    if (!channel) return true;
+    if (this.filled === 0) this.start = currentFrame;
+    this.buffer.set(channel, this.filled);
+    this.filled += channel.length;
+    if (this.filled + channel.length > this.buffer.length) {
+      this.port.postMessage({ start: this.start, samples: this.buffer.slice(0, this.filled) });
+      this.filled = 0;
+    }
+    return true;
+  }
+}
+registerProcessor("ultrasonic-tap", UltrasonicTap);
+`;
+
+// これより長く途切れたら、つなぎ合わせずに聞き直す。
+const MAX_GAP_SECONDS = 1;
+// 音の時計と performance.now の対応を、直近のいくつの届き方から決めるか。
+const CLOCK_SAMPLES = 50;
+
+// スマホのマイクで超音波を聞く。ボタンを押した処理の中で呼ぶ (iPhone は、そうしないと音の処理を始められない)。
+// HTTPS か localhost でしか使えない。
+export function createMicrophone(initial: MicrophoneListener = {}): Microphone {
+  let listener = initial;
+  const context = new AudioContext();
+  void context.resume().catch(() => {});
+  let stream: MediaStream | undefined;
+  let closed = false;
+
+  const ready = (async () => {
+    try {
+      // 高い音が消されないよう、エコー除去・雑音除去・音量の自動調整を切る。
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
+      if (closed) throw new Error("閉じたあとに許可された");
+      const url = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
+      await context.audioWorklet.addModule(url);
+      URL.revokeObjectURL(url);
+      const source = new MediaStreamAudioSourceNode(context, { mediaStream: stream });
+      const tap = new AudioWorkletNode(context, "ultrasonic-tap");
+      // 音の出口までつながないと、処理されないブラウザがある。音は出さない。
+      const silent = new GainNode(context, { gain: 0 });
+      source.connect(tap).connect(silent).connect(context.destination);
+      tap.port.onmessage = ({ data }: MessageEvent<{ start: number; samples: Float32Array }>) =>
+        receive(data.start, data.samples);
+      await context.resume();
+      return true;
+    } catch (error) {
+      console.warn("マイクを使えませんでした。", error);
+      stop();
+      return false;
+    }
+  })();
+
+  const { sampleRate } = context;
+  let receiver = createReceiver(sampleRate, forward());
+  // 受け取り始めた最初のサンプルの、音の時計での番号。と、それから何サンプル渡したか。
+  let first: number | undefined;
+  let pushed = 0;
+  // 音の時計の時刻 (ミリ秒) を performance.now にするときに足す値の候補。
+  let offsets: number[] = [];
+
+  function forward() {
+    return {
+      onChirp: (index: number) => {
+        if (first === undefined || offsets.length === 0) return;
+        listener.onChirp?.(((first + index) / sampleRate) * 1000 + Math.min(...offsets));
+      },
+      onRoom: (room: string) => listener.onRoom?.(room),
+    };
+  }
+
+  function receive(start: number, samples: Float32Array) {
+    // 届いた瞬間は、そのまとまりの最後のサンプルより必ず後ろ。いちばん早く届いた回が、本来の対応にいちばん近い。
+    // マイクに入ってから処理されるまでの遅れは測れないので、そのぶんは音で測る遅れに入る。
+    const endMs = ((start + samples.length) / sampleRate) * 1000;
+    offsets = [...offsets, performance.now() - endMs].slice(-CLOCK_SAMPLES);
+    if (first === undefined) first = start;
+    const gap = start - (first + pushed);
+    if (gap < 0 || gap > MAX_GAP_SECONDS * sampleRate) {
+      // 時計が戻ったか、長く途切れた。つなぎ合わせずに聞き直す。
+      receiver = createReceiver(sampleRate, forward());
+      first = start;
+      pushed = 0;
+    } else if (gap > 0) {
+      // 少しだけ途切れたら、無音でつなぐ。チャープの時刻がずれないように。
+      receiver.push(new Float32Array(gap));
+      pushed += gap;
+    }
+    receiver.push(samples);
+    pushed += samples.length;
+  }
+
+  function stop() {
+    closed = true;
+    for (const track of stream?.getTracks() ?? []) track.stop();
+    void context.close().catch(() => {});
+  }
+
+  return {
+    ready,
+    listen: (next) => {
+      listener = next;
+    },
+    close: stop,
+  };
+}

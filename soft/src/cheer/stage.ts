@@ -1,6 +1,6 @@
 import { cheerGauge, currentPower, type CheerState } from "#/cheer/gauge";
 import type { CheerStage } from "#/cheer/protocol";
-import { CHEER } from "#/config";
+import { CHEER, ULTRASONIC } from "#/config";
 import type { Judge } from "#/controller/judge";
 import { phaseAt } from "#/controller/phase";
 import { teamPoints } from "#/controller/points";
@@ -39,6 +39,9 @@ export function shouldSendStage(
   const { stage } = sent;
   if (stage.phase !== next.phase) return true;
   if ((stage.powerLeftMs === null) !== (next.powerLeftMs === null)) return true;
+  if ((stage.beacon === undefined) !== (next.beacon === undefined)) return true;
   if (now - sent.at < CHEER.sync.stageEveryMs) return false;
+  // 超音波の音の区切りは、音の時計と画面の時計が少しずつずれるので、たまに送り直す。
+  if (next.beacon && now - sent.at >= ULTRASONIC.delay.resendMs) return true;
   return stage.gauge !== next.gauge || stage.points !== next.points;
 }

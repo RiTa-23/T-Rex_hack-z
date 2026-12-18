@@ -36,9 +36,11 @@ function randomChars(chars: string, length: number): string {
   return result;
 }
 
-/** 観客がスマホで開くページの URL。 */
-export function cheerUrl(origin: string, room: string): string {
+/** 観客がスマホで開くページの URL。ultrasonic なら、スマホも超音波モードにする (音で遅れを測る)。 */
+export function cheerUrl(origin: string, room: string, ultrasonic = false): string {
   // ルーターと同じ方法で URL にする。1e0001 や true のように JSON として読める名前だけが "" で囲まれ、
   // スマホでも同じ文字列として読める。ほかの名前はそのまま入るので、QR は細かくならない。
-  return `${origin}/cheer${defaultStringifySearch({ room })}`;
+  // ルーターが ?ultrasonic=1 を書き直すのと同じ形 (true) にして、開いたときに URL が書き換わらないようにする。
+  const search = ultrasonic ? { room, ultrasonic: true } : { room };
+  return `${origin}/cheer${defaultStringifySearch(search)}`;
 }

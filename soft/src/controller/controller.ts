@@ -4,7 +4,7 @@ import type { CheerTally } from "#/cheer/protocol";
 import { cheerUrl } from "#/cheer/room-name";
 import { stageOf } from "#/cheer/stage";
 import { createClock } from "#/clock/clock";
-import { COLORS, CUE_LATE_MS, SONG_SELECT, type PartId } from "#/config";
+import { COLORS, CUE_LATE_MS, SONG_SELECT, ULTRASONIC, type PartId } from "#/config";
 import { canGoBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
@@ -18,6 +18,7 @@ import { createSound } from "#/renderer/sound/sound";
 import { createPlayStore } from "#/play-store/play-store";
 import type { Song } from "#/score/chart";
 import { Timeline } from "#/timeline/timeline";
+import { createBeacon } from "#/ultrasonic/beacon";
 
 export type Controller = {
   /** canvas を画面に出す。 */
@@ -30,15 +31,17 @@ export type Controller = {
 // ここでは準備だけ行い、canvas を画面に出すのは mount。
 // room は、会場の応援を受け取る部屋の名前。song は遊ぶ曲。
 // onBack は、リザルトのあとに曲を選ぶ画面へ戻るときに呼ぶ。画面を移るのは呼んだ側に任せる。
+// ultrasonic なら超音波モード。部屋の名前を超音波で流し、曲と楽器の音は超音波の帯域を空けて鳴らす。
 export async function createController(
   host: HTMLElement,
   room: string,
   song: Song,
   onBack: () => void,
+  ultrasonic = false,
 ): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
-  const musicLoading = createMusic(song);
+  const musicLoading = createMusic(song, { lowpass: ultrasonic });
   await app.init({
     resizeTo: host,
     background: COLORS.paper,
@@ -59,8 +62,18 @@ export async function createController(
   const cheers = new Timeline<CheerTally>();
   const hits = input.timeline;
 
-  const sound = createSound();
+  const sound = createSound({ lowpass: ultrasonic });
+  // 超音波は演奏中も止めずに流す。高い音の楽器を叩く予定のところ (譜面) にかかる記号だけ休む。
+  const avoided = new Set<PartId>(ULTRASONIC.avoidNotes.parts);
+  const beacon = ultrasonic
+    ? createBeacon(room, {
+        clock,
+        busy: (from, to) => score.between(from, to).some(({ value }) => avoided.has(value)),
+      })
+    : undefined;
   input.onHit((part, time) => {
+    // ブラウザは操作のあとでしか音を出せない。曲を選ぶ画面から来ていれば、もう出せる。
+    beacon?.wake();
     // 始まる前でも音は鳴らす。叩くと鳴ることが、そのまま遊び方の案内になる。
     sound.play(part);
     judgeHit({ notes, judges }, part, time);
@@ -99,10 +112,18 @@ export async function createController(
     music.update(phases, now);
     playStore.update(now);
     // スマホの演出をそろえるため、進み具合を伝える。送るかどうかは cheer が決める。
-    cheer.report(stageOf(playStore.state, song));
+    // 超音波を流していれば、その区切りも伝える。スマホが、音が届くまでの遅れを測るのに使う。
+    const stage = stageOf(playStore.state, song);
+    const info = beacon?.info();
+    cheer.report(info ? { ...stage, beacon: info } : stage);
   });
   app.stage.addChild(
-    await createScene(app.renderer, playStore.state, cheerUrl(window.location.origin, room), song),
+    await createScene(
+      app.renderer,
+      playStore.state,
+      cheerUrl(window.location.origin, room, ultrasonic),
+      song,
+    ),
   );
 
   return {
@@ -111,6 +132,7 @@ export async function createController(
       input.stop();
       window.removeEventListener("keydown", onKeyDown);
       cheer.close();
+      beacon?.destroy();
       sound.destroy();
       music.destroy();
       app.destroy(true, { children: true });
