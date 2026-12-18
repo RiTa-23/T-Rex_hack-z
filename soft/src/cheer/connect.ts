@@ -4,8 +4,8 @@ import {
   ageStage,
   CHEER_PARTY,
   parseBoard,
-  parsePart,
   parsePong,
+  parseSeating,
   parseStage,
   parseTally,
   type CheerBoard,
@@ -140,10 +140,13 @@ export function connectAudience(
     const now = performance.now();
     listener.onStage(ageStage(last.stage, latency.oneWayMs() + (now - last.at)), now);
   };
-  // 一度決まった色は、つなぎ直しても変わらないようサーバーに伝え直す。
-  let part: number | undefined;
+  // 一度決まった色と席番号は、つなぎ直しても変わらないようサーバーに伝え直す。
+  // 席番号が同じなら、ゲーム画面のペンライトも同じ場所に戻る。その席がもう使われていれば、サーバーが新しい席を渡す。
+  let seating: { part: number; seat: number } | undefined;
   const { socket, latency, close } = connect(room, "audience", tell, (): Record<string, string> =>
-    part === undefined ? { name } : { name, part: String(part) },
+    seating === undefined
+      ? { name }
+      : { name, part: String(seating.part), seat: String(seating.seat) },
   );
   let current: AudienceReport = { level: "rest", points: 0 };
   let sent: (AudienceReport & { at: number }) | undefined;
@@ -153,10 +156,10 @@ export function connectAudience(
     sent = undefined;
   });
   socket.addEventListener("message", ({ data }) => {
-    const next = parsePart(data);
-    if (next !== undefined) {
-      part = next;
-      listener.onPart(next);
+    const next = parseSeating(data);
+    if (next) {
+      seating = next;
+      listener.onPart(next.part);
       return;
     }
     const board = parseBoard(data);

@@ -12,17 +12,23 @@ export type CheerRole = "screen" | "audience";
 /** 応援のようす。rest は振っていない、swing は振っている、rhythm は曲のテンポに合わせて振っている。 */
 export type CheerLevel = "rest" | "swing" | "rhythm";
 
+/** 集計の lights と parts で、空いている席を表す文字。 */
+export const EMPTY_SEAT = "-";
+
 /** 会場全体の応援の集計のうち、人数で数えるもの。 */
 export type CheerCount = {
-  /** 参加している人。 */
+  /** 参加している人。lights のうち、空いている席でないものの数。 */
   audience: number;
   /** そのうち、いま振っている人。rhythm の人も含む。 */
   swinging: number;
   /** そのうち、曲のテンポに合わせて振っている人。 */
   inRhythm: number;
-  /** 1 人 1 文字で、参加した順に並べたもの。曲のテンポに合わせて振っている人は 1、ほかは 0。 */
+  /**
+   * 1 席 1 文字で、席番号の順に並べたもの。曲のテンポに合わせて振っている人は 1、ほかは 0、空いている席は EMPTY_SEAT。
+   * 席番号は参加してから抜けるまで変わらないので、前の人が抜けても後ろの人の位置はずれない。
+   */
   lights: string;
-  /** 1 人 1 文字で、lights と同じ順に並べたもの。その人のペンライトの色を、PARTS の番号で表す。 */
+  /** 1 席 1 文字で、lights と同じ順に並べたもの。その席の人のペンライトの色を PARTS の番号で、空いている席は EMPTY_SEAT で表す。 */
   parts: string;
 };
 
@@ -83,27 +89,59 @@ export function cleanName(raw: unknown): string {
   return chars.slice(0, CHEER.name.maxLength).join("").trim();
 }
 
-/** 1 人ぶんの、最後に届いた応援のようす。at は届いた時刻 (ミリ秒)。part はペンライトの色 (PARTS の番号)。 */
-export type CheerReport = { level: CheerLevel; at: number; part?: number };
+/**
+ * 1 人ぶんの、最後に届いた応援のようす。at は届いた時刻 (ミリ秒)。
+ * seat は席番号、part はペンライトの色 (PARTS の番号)。
+ */
+export type CheerReport = { level: CheerLevel; at: number; seat: number; part: number };
 
-// 参加している人ぶんの報告を、渡された順に集計する。まだ何も届いていない人は undefined か null で渡す。
+// 参加している人ぶんの報告を、席番号の位置に並べて集計する。誰もいない席は EMPTY_SEAT で埋める。
 // 長く届いていない報告は、振っていないものとみなす。つながったまま電波が切れたスマホが、
 // 振っている人として残り続けないようにするため。
-export function tallyCheers(
-  reports: Iterable<CheerReport | null | undefined>,
-  now: number,
-): CheerCount {
+export function tallyCheers(reports: Iterable<CheerReport>, now: number): CheerCount {
   const tally: CheerCount = { audience: 0, swinging: 0, inRhythm: 0, lights: "", parts: "" };
+  const lights: string[] = [];
+  const parts: string[] = [];
   for (const report of reports) {
     tally.audience += 1;
-    const fresh = report && now - report.at <= CHEER.send.expireMs;
+    const fresh = now - report.at <= CHEER.send.expireMs;
     const level = fresh ? report.level : "rest";
     if (level !== "rest") tally.swinging += 1;
     if (level === "rhythm") tally.inRhythm += 1;
-    tally.lights += level === "rhythm" ? "1" : "0";
-    tally.parts += String(report?.part ?? 0);
+    lights[report.seat] = level === "rhythm" ? "1" : "0";
+    parts[report.seat] = String(report.part);
   }
+  // 抜けた人の席は、配列の穴になっている。Array.from で穴を undefined にしてから埋める。
+  tally.lights = Array.from(lights, (light) => light ?? EMPTY_SEAT).join("");
+  tally.parts = Array.from(parts, (part) => part ?? EMPTY_SEAT).join("");
   return tally;
+}
+
+/**
+ * 新しく参加した人の席番号を決める。taken はほかの人の席番号。
+ * つなぎ直した人は、前の席 (wanted) が空いていればそこに戻す。ゲーム画面のペンライトの場所がずれないようにするため。
+ * そうでなければ、空いている中でいちばん小さい番号を渡す。ペンライトが前から詰めて並ぶように。
+ */
+export function chooseSeat(taken: Iterable<number>, wanted?: number): number {
+  const used = new Set(taken);
+  if (isSeat(wanted) && !used.has(wanted)) return wanted;
+  let seat = 0;
+  while (used.has(seat)) seat += 1;
+  return seat;
+}
+
+/** 文字列で届いた席番号 (接続の query など) を読む。決めた形でなければ undefined。 */
+export function readSeat(value: string | null | undefined): number | undefined {
+  if (value === null || value === undefined || !/^(0|[1-9]\d*)$/.test(value)) return undefined;
+  const seat = Number(value);
+  return isSeat(seat) ? seat : undefined;
+}
+
+// 頼まれた席番号として受け付けるか。大きすぎる番号は、集計の文字列が長くなりすぎるので受け付けない。
+function isSeat(value: unknown): value is number {
+  return (
+    Number.isInteger(value) && (value as number) >= 0 && (value as number) < CHEER.maxWantedSeat
+  );
 }
 
 /**
@@ -186,17 +224,26 @@ export function parsePong(message: unknown): number | undefined {
   return isFinite(pong) ? pong : undefined;
 }
 
-export function parsePart(message: unknown): number | undefined {
-  const part = parse(message)?.part;
-  return isPart(part) ? part : undefined;
+/** 参加したときにサーバーから届く、ペンライトの色と席番号。{ part, seat } の形でなければ undefined。 */
+export function parseSeating(message: unknown): { part: number; seat: number } | undefined {
+  const { part, seat } = parse(message) ?? {};
+  return isPart(part) && isCount(seat) ? { part, seat } : undefined;
 }
 
 export function parseTally(message: unknown): CheerTally | undefined {
   const { audience, swinging, inRhythm, lights, parts, ranking } = parse(message) ?? {};
   if (!isCount(audience) || !isCount(swinging) || !isCount(inRhythm)) return undefined;
-  if (typeof lights !== "string" || lights.length !== audience) return undefined;
-  if (typeof parts !== "string" || parts.length !== audience) return undefined;
-  if (Array.from(parts).some((part) => readPart(part) === undefined)) return undefined;
+  if (typeof lights !== "string" || typeof parts !== "string") return undefined;
+  if (lights.length !== parts.length) return undefined;
+  // 席ごとに、空いているか、光りと色がそろっているかを確かめる。
+  let seated = 0;
+  for (let seat = 0; seat < lights.length; seat++) {
+    const [light, part] = [lights[seat], parts[seat]];
+    if (light === EMPTY_SEAT && part === EMPTY_SEAT) continue;
+    if ((light !== "0" && light !== "1") || readPart(part) === undefined) return undefined;
+    seated += 1;
+  }
+  if (seated !== audience) return undefined;
   const ranks = parseRanks(ranking);
   if (!ranks) return undefined;
   return { audience, swinging, inRhythm, lights, parts, ranking: ranks };
