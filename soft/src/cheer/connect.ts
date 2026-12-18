@@ -2,6 +2,7 @@ import { PartySocket } from "partysocket";
 import {
   CHEER_PARTY,
   parseBeat,
+  parsePart,
   parseTally,
   type CheerLevel,
   type CheerRole,
@@ -10,14 +11,19 @@ import {
 import { CHEER } from "#/config";
 
 // 応援の部屋につなぐ。ブラウザ専用。切れても PartySocket が自動でつなぎ直す。
-function connect(room: string, role: CheerRole): PartySocket {
+// query はつなぐたびに呼ぶ。つなぎ直すときに伝えたいことがあれば、そこで足す。
+function connect(
+  room: string,
+  role: CheerRole,
+  query: () => Record<string, string> = () => ({}),
+): PartySocket {
   return new PartySocket({
     host: window.location.host,
     // 省くと、192.168. などの宛先では ws になる。HTTPS で開いたページからは ws につなげない。
     protocol: window.location.protocol === "https:" ? "wss" : "ws",
     party: CHEER_PARTY,
     room,
-    query: { role },
+    query: () => ({ role, ...query() }),
   });
 }
 
@@ -43,12 +49,23 @@ export type AudienceConnection = {
   close: () => void;
 };
 
-/** 応援する人のスマホとしてつなぐ。応援のようすを送り、1 拍の長さを受け取る。 */
+export type AudienceHandlers = {
+  /** 1 拍の長さが届いたとき。 */
+  onBeat: (beatMs: number) => void;
+  /** ペンライトの色 (PARTS の番号) が決まったとき。ゲーム画面のペンライトも同じ色になる。 */
+  onPart: (part: number) => void;
+};
+
+/** 応援する人のスマホとしてつなぐ。応援のようすを送り、1 拍の長さとペンライトの色を受け取る。 */
 export function connectAudience(
   room: string,
-  onBeat: (beatMs: number) => void,
+  { onBeat, onPart }: AudienceHandlers,
 ): AudienceConnection {
-  const socket = connect(room, "audience");
+  // 一度決まった色は、つなぎ直しても変わらないようサーバーに伝え直す。
+  let part: number | undefined;
+  const socket = connect(room, "audience", (): Record<string, string> =>
+    part === undefined ? {} : { part: String(part) },
+  );
   let level: CheerLevel = "rest";
   let sent: { level: CheerLevel; at: number } | undefined;
 
@@ -59,6 +76,11 @@ export function connectAudience(
   socket.addEventListener("message", ({ data }) => {
     const beatMs = parseBeat(data);
     if (beatMs !== undefined) onBeat(beatMs);
+    const next = parsePart(data);
+    if (next !== undefined) {
+      part = next;
+      onPart(next);
+    }
   });
 
   const timer = setInterval(() => {

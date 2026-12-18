@@ -2,14 +2,34 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { CheerTally } from "#/cheer/protocol";
 import { CHEER_GAUGE, PENLIGHT } from "#/config";
-import { penlightPresence, penlightScale, penlightSpot } from "#/renderer/pixi/penlight-crowd";
+import {
+  penlightPart,
+  penlightPresence,
+  penlightScale,
+  penlightSpot,
+} from "#/renderer/pixi/penlight-crowd";
 import { toTimeline } from "#/timeline/timeline";
 
 const { popMs, areas, minScale } = PENLIGHT;
-const tally = (lights: string): CheerTally => {
+const tally = (lights: string, parts = "0".repeat(lights.length)): CheerTally => {
   const inRhythm = lights.replaceAll("0", "").length;
-  return { audience: lights.length, swinging: inRhythm, inRhythm, lights };
+  return { audience: lights.length, swinging: inRhythm, inRhythm, lights, parts };
 };
+
+describe("penlightPart", () => {
+  it("その人のスマホと同じ色にする", () => {
+    const cheers = toTimeline([{ time: 0, value: tally("111", "203") }]);
+    expect([0, 1, 2].map((index) => penlightPart(cheers, index))).toEqual([2, 0, 3]);
+  });
+
+  it("抜けて消えている途中の人は、直前の集計の色のままにする", () => {
+    const cheers = toTimeline([
+      { time: 0, value: tally("11", "13") },
+      { time: 100, value: tally("1", "1") },
+    ]);
+    expect(penlightPart(cheers, 1)).toBe(3);
+  });
+});
 
 describe("penlightPresence", () => {
   it("テンポに合っている人のぶんだけ出る", () => {

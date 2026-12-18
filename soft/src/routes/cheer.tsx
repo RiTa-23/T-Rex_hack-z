@@ -6,7 +6,7 @@ import { isInRhythm } from "#/cheer/rhythm";
 import { readRoom, type RoomSearch } from "#/cheer/room-name";
 import { createSwingDetector } from "#/cheer/swing";
 import { keepAwake } from "#/cheer/wake-lock";
-import { CHEER, COLORS, FONT_FAMILY, PARTS } from "#/config";
+import { CHEER, COLORS, FONT_FAMILY, PARTS, type Part } from "#/config";
 import { beatMs } from "#/score/chart";
 import { DEFAULT_SONG } from "#/score/songs";
 
@@ -26,13 +26,12 @@ const PAPER = cssColor(COLORS.paper);
 function Cheer() {
   const search = Route.useSearch();
   // 始めるまでは undefined。motion はセンサーを使えるか。
-  const [started, setStarted] = useState<{ motion: boolean; color: string }>();
+  const [started, setStarted] = useState<{ motion: boolean }>();
 
   const start = async () => {
     // iPhone のため、許可はほかの処理を挟まずに最初に求める。
     const motion = await requestMotion();
-    const part = PARTS[Math.floor(Math.random() * PARTS.length)];
-    setStarted({ motion, color: cssColor(part.color) });
+    setStarted({ motion });
   };
 
   return (
@@ -72,15 +71,17 @@ function Cheer() {
   );
 }
 
-type PenlightProps = { motion: boolean; color: string; room: string; debug?: boolean };
+type PenlightProps = { motion: boolean; room: string; debug?: boolean };
 
-function Penlight({ motion, color, room, debug }: PenlightProps) {
+function Penlight({ motion, room, debug }: PenlightProps) {
   const lightRef = useRef<HTMLDivElement>(null);
   const debugRef = useRef<HTMLParagraphElement>(null);
   const swingRef = useRef<(time: number) => void>(undefined);
   const [inRhythm, setInRhythm] = useState(false);
   // タップで応援してもらうか。センサーの値が来ているあいだは、握った指が触れても数えない。
   const [byTap, setByTap] = useState(!motion);
+  // ペンライトの色。ゲーム画面のペンライトと同じ色にするため、サーバーが決めたものを使う。届くまでは undefined。
+  const [part, setPart] = useState<Part>();
 
   useEffect(() => keepAwake(), []);
 
@@ -88,8 +89,11 @@ function Penlight({ motion, color, room, debug }: PenlightProps) {
     let times: number[] = [];
     // ゲーム画面から届くまでと、つながらないときは、曲を指定しないときの曲の長さを使う。
     let beat = beatMs(DEFAULT_SONG);
-    const connection = connectAudience(room, (next) => {
-      beat = next;
+    const connection = connectAudience(room, {
+      onBeat: (next) => {
+        beat = next;
+      },
+      onPart: (next) => setPart(PARTS[next]),
     });
     let resting: ReturnType<typeof setTimeout> | undefined;
 
@@ -147,7 +151,10 @@ function Penlight({ motion, color, room, debug }: PenlightProps) {
       <div
         ref={lightRef}
         className="absolute inset-0"
-        style={{ backgroundColor: color, opacity: CHEER.light.rest }}
+        style={{
+          backgroundColor: part ? cssColor(part.color) : undefined,
+          opacity: CHEER.light.rest,
+        }}
       />
       <div className="relative flex h-full flex-col items-center justify-center gap-6 p-6">
         {/* 光の明るさが変わっても読めるよう、紙色の札に書く。 */}
@@ -162,6 +169,19 @@ function Penlight({ motion, color, room, debug }: PenlightProps) {
               ? "きょくに あわせて タップしてね!"
               : "きょくに あわせて ふってね!"}
         </p>
+        {part && (
+          // ゲーム画面の客席に出るペンライトのうち、どれが自分のものかわかるようにする。
+          <p
+            className="flex items-center gap-3 rounded-full px-6 py-3 text-xl font-bold"
+            style={{ backgroundColor: PAPER }}
+          >
+            <span
+              className="inline-block h-8 w-8 rounded-full border-4 border-current"
+              style={{ backgroundColor: cssColor(part.color) }}
+            />
+            がめんに おなじ いろの ペンライトが でるよ
+          </p>
+        )}
         {debug && (
           <p
             ref={debugRef}

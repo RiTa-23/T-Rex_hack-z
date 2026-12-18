@@ -2,7 +2,12 @@ import { Container, Graphics, GraphicsContext, type Renderer } from "pixi.js";
 import { COLORS, OUTLINE_WIDTH, PARTS, PENLIGHT } from "#/config";
 import { latestPhaseOf, phaseAt } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { penlightPresence, penlightScale, penlightSpot } from "#/renderer/pixi/penlight-crowd";
+import {
+  penlightPart,
+  penlightPresence,
+  penlightScale,
+  penlightSpot,
+} from "#/renderer/pixi/penlight-crowd";
 import { createPool } from "#/renderer/pixi/pool";
 import { beatMs, type Song } from "#/score/chart";
 import { easeOutBack } from "./easing";
@@ -29,7 +34,8 @@ export function createPenlights(renderer: Renderer, state: ReadonlyPlayState, so
     for (const [order, { index, presence }] of shown.entries()) {
       const light = lights[order].view;
       const { x, y } = penlightSpot(index);
-      light.context = shapes[index % shapes.length];
+      // 色はその人のスマホの色にそろえる。どのペンライトが自分のものか、色で見分けられるように。
+      light.context = shapes[penlightPart(cheers, index)] ?? shapes[0];
       light.position.set(x, y);
       light.zIndex = y;
       light.scale.set(scale * easeOutBack(presence));
