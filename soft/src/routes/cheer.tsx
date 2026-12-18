@@ -20,6 +20,7 @@ import { createSwingDetector } from "#/cheer/swing";
 import { keepAwake } from "#/cheer/wake-lock";
 import {
   CHEER,
+  CUE_LATE_MS,
   CHEER_METER,
   CHEER_POWER,
   COLORS,
@@ -177,12 +178,19 @@ function Penlight({ motion, color, sound, room, debug, onEnd }: PenlightProps) {
     let times: number[] = [];
     // ゲーム画面から届いた進み具合。届くまでと、ゲーム画面がいないあいだは null。
     let followed: FollowedStage | null = null;
+    // 次のフレームで、きっかけを探し始める時刻を前の時刻より前にずらすとき。
+    let catchUpFrom: number | undefined;
     let points = 0;
     // 届くまでと、つながらないときは、いまの曲の長さを使う。
     const beatMs = () => followed?.beatMs ?? BEAT_MS;
 
     const connection = connectAudience(room, {
       onStage: (stage, receivedAt) => {
+        // カウントダウンが始まったと届くのは、始まってから少しあと。最初の「3」の合図を取りこぼさないよう、
+        // そのときだけ少しさかのぼって鳴らす。ほかの段階では、届く前にスマホの時計で鳴らしているのでさかのぼらない。
+        if (stage?.phase === "countdown" && followed?.phase !== "countdown") {
+          catchUpFrom = receivedAt - CUE_LATE_MS;
+        }
         followed = stage && followStage(stage, receivedAt);
         points = stage?.points ?? points;
         if (!stage) setView({ phase: "absent", powered: false, count: undefined, points });
@@ -216,7 +224,8 @@ function Penlight({ motion, color, sound, room, debug, onEnd }: PenlightProps) {
     let shown: { phase: PhaseOrWaiting; powered: boolean } | undefined;
     let frame = requestAnimationFrame(function update(now) {
       frame = requestAnimationFrame(update);
-      const from = last;
+      const from = Math.min(last, catchUpFrom ?? last);
+      catchUpFrom = undefined;
       last = now;
       const current = followed;
       if (!current) return;
