@@ -8,7 +8,7 @@ import { toTimeline } from "#/timeline/timeline";
 const { popMs, areas, minScale } = PENLIGHT;
 const tally = (lights: string): CheerTally => {
   const inRhythm = lights.replaceAll("0", "").length;
-  return { audience: lights.length, swinging: inRhythm, inRhythm, lights };
+  return { audience: lights.length, swinging: inRhythm, inRhythm, lights, ranking: [] };
 };
 
 describe("penlightPresence", () => {

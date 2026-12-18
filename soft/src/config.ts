@@ -203,7 +203,7 @@ export const JOIN_CODE = {
   label: { text: "スマホで おうえん!", y: 36, fontSize: 28 },
 } as const;
 
-/** 会場の応援の表示。画面の右上に、上から人数・ゲージ・1 人 1 つの丸を出す。x は中心。中の y はここの y から測る。 */
+/** 会場の応援の表示。画面の右上に、上から人数・ゲージ・1 人 1 つの丸を出す。ゲージと丸のあいだには CHEER_RANKING が入る。x は中心。中の y はここの y から測る。 */
 export const CHEER_METER = {
   x: 1660,
   y: 60,
@@ -213,12 +213,14 @@ export const CHEER_METER = {
   gauge: { width: 280, height: 32, y: 38, color: 0xf2a39b },
   /**
    * 応援している人の丸。y・width・height は並べる枠で、収まらなくなったら丸を小さくする。
+   * CHEER_RANKING が出ているあいだは、枠の上端を belowRanking にずらす。
    * pitch は隣の丸までの間隔、radius は半径、glow は光っている丸のまわりの明かり (半径の何倍か)。
    */
   lights: {
     y: 96,
+    belowRanking: 404,
     width: 280,
-    height: 560,
+    height: 320,
     pitch: 56,
     radius: 19,
     outline: 4,
@@ -226,6 +228,32 @@ export const CHEER_METER = {
     off: { color: 0x8c8078, alpha: 0.45 },
     glow: { scale: 1.45, alpha: 0.45 },
   },
+} as const;
+
+/**
+ * 会場の応援のランキング。CHEER_METER のゲージと丸のあいだに、紙色の札で出す。
+ * x は札の中心、y は札の上端。中の y は札の上端から測る。名前が長くて maxWidth を超えたら、文字を縮めて収める。
+ */
+export const CHEER_RANKING = {
+  x: 1660,
+  y: 160,
+  panel: { width: 316, height: 290, radius: 24 },
+  title: { text: "おうえん ランキング", y: 30, fontSize: 28 },
+  /** 1 行目の中心の y と、行の間隔。 */
+  rows: { y: 76, pitch: 46, fontSize: 28 },
+  /** 順位の丸。1〜3 位は色を変える。 */
+  badge: {
+    x: -128,
+    radius: 17,
+    fontSize: 22,
+    colors: [0xffd23f, 0xd9dde3, 0xe8a66b],
+    other: 0xfbf3df,
+  },
+  name: { x: -102, maxWidth: 156 },
+  /** 点数の右端。 */
+  points: { x: 140, maxWidth: 76 },
+  /** まだ誰もポイントがないときに出すことば。 */
+  empty: { text: "ふって\nランクインしよう!", y: 160, fontSize: 30 },
 } as const;
 
 /** 曲のテンポに合わせて振れている人の数だけ、草原に現れるペンライト。色はパートの色を順に使う。 */
@@ -549,6 +577,22 @@ export const CHEER = {
     /** 拍の目印が光ってから消えるまでの、1 拍に対する割合。 */
     pulse: 0.6,
   },
+  /**
+   * 1 人ずつの、おうえんポイント。演奏中に振るとたまる。曲が始まるたびに 0 に戻る。
+   * 1 回振るごとに swing、曲のテンポに合っていれば rhythm。おうえんパワーが出ているあいだは CHEER_POWER.rate 倍。
+   */
+  points: {
+    label: "おうえんポイント",
+    unit: "pt",
+    swing: 1,
+    rhythm: 3,
+    /** サーバーが受け付ける上限。これより大きい値は、壊れた値として捨てる。 */
+    max: 999_999,
+  },
+  /** 参加するときに入れる名前。maxLength は文字数。入れずに参加した人は fallback で出す。 */
+  name: { maxLength: 8, fallback: "ななし", storageKey: "cheer-name" },
+  /** ランキングに出す人数。screen はゲーム画面、phone はスマホ。 */
+  ranking: { screen: 5, phone: 3 },
   /** サーバーが受け付ける 1 拍の長さ。これより外は、壊れた値として捨てる。 */
   beatRangeMs: { min: 200, max: 2000 },
   /** 始めてからこのミリ秒が過ぎてもセンサーの値が来なければ、タップで応援してもらう。 */

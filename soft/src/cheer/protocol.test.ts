@@ -2,9 +2,12 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   ageStage,
+  cleanName,
+  parseBoard,
   parseLevel,
   parsePing,
   parsePong,
+  parsePoints,
   parseStage,
   parseTally,
   tallyCheers,
@@ -64,11 +67,16 @@ describe("届いた内容を読む", () => {
     expect(parseStage('{"stage":null}')).toBeNull();
     expect(parsePing('{"ping":12.5}')).toBe(12.5);
     expect(parsePong('{"pong":12.5}')).toBe(12.5);
-    expect(parseTally('{"audience":3,"swinging":2,"inRhythm":1,"lights":"010"}')).toEqual({
-      audience: 3,
-      swinging: 2,
-      inRhythm: 1,
-      lights: "010",
+    expect(parsePoints('{"level":"swing","points":12}')).toBe(12);
+    const ranking = [{ name: "たろう", points: 12 }];
+    expect(
+      parseTally(JSON.stringify({ audience: 3, swinging: 2, inRhythm: 1, lights: "010", ranking })),
+    ).toEqual({ audience: 3, swinging: 2, inRhythm: 1, lights: "010", ranking });
+    const board = { top: ranking, place: 1, of: 3 };
+    expect(parseBoard(JSON.stringify({ board }))).toEqual(board);
+    expect(parseBoard(JSON.stringify({ board: { ...board, place: null } }))).toEqual({
+      ...board,
+      place: null,
     });
   });
 
@@ -102,12 +110,56 @@ describe("届いた内容を読む", () => {
   });
 
   it("人数と丸の数が合わなければ捨てる", () => {
-    expect(parseTally('{"audience":3,"swinging":0,"inRhythm":0,"lights":"00"}')).toBeUndefined();
+    expect(
+      parseTally('{"audience":3,"swinging":0,"inRhythm":0,"lights":"00","ranking":[]}'),
+    ).toBeUndefined();
   });
+
+  it.each([
+    "12",
+    '{"ranking":[]}',
+    '{"audience":0,"swinging":0,"inRhythm":0,"lights":""}',
+    '{"audience":0,"swinging":0,"inRhythm":0,"lights":"","ranking":[{"name":"x","points":-1}]}',
+    '{"audience":0,"swinging":0,"inRhythm":0,"lights":"","ranking":[{"name":"ながすぎる なまえです","points":1}]}',
+  ])("ランキングが決めた形でなければ捨てる: %s", (message) => {
+    expect(parseTally(message)).toBeUndefined();
+  });
+
+  it.each([{ place: 0 }, { place: 4 }, { of: -1 }, { top: [{ name: "たろう", points: 1.5 }] }])(
+    "スマホに届いたランキングが決めた形でなければ捨てる: %o",
+    (broken) => {
+      const board = { top: [], place: 1, of: 3, ...broken };
+      expect(parseBoard(JSON.stringify({ board }))).toBeUndefined();
+    },
+  );
+
+  it.each(['{"points":-1}', '{"points":1.5}', '{"points":"3"}', '{"points":1000000}'])(
+    "おうえんポイントが決めた形でなければ捨てる: %s",
+    (message) => {
+      expect(parsePoints(message)).toBeUndefined();
+    },
+  );
 
   it("文字列でないものと、人数が負のものも捨てる", () => {
     expect(parseLevel(new ArrayBuffer(4))).toBeUndefined();
     expect(parseTally('{"audience":-1,"swinging":0,"inRhythm":0,"lights":""}')).toBeUndefined();
+  });
+});
+
+describe("cleanName", () => {
+  it("前後の空白と制御文字を除く", () => {
+    expect(cleanName("  たろう\n ")).toBe("たろう");
+    expect(cleanName("た\u0000ろう")).toBe("たろう");
+  });
+
+  it("決めた文字数までにする。絵文字も 1 文字と数える", () => {
+    expect(cleanName("あいうえおかきくけこ")).toBe("あいうえおかきく");
+    expect(cleanName("🎉🎉🎉🎉🎉🎉🎉🎉🎉")).toBe("🎉".repeat(8));
+  });
+
+  it("文字列でなければ空にする", () => {
+    expect(cleanName(null)).toBe("");
+    expect(cleanName(3)).toBe("");
   });
 });
 

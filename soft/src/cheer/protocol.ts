@@ -12,8 +12,8 @@ export type CheerRole = "screen" | "audience";
 /** 応援のようす。rest は振っていない、swing は振っている、rhythm は曲のテンポに合わせて振っている。 */
 export type CheerLevel = "rest" | "swing" | "rhythm";
 
-/** 会場全体の応援の集計。人数で数える。 */
-export type CheerTally = {
+/** 会場全体の応援の集計のうち、人数で数えるもの。 */
+export type CheerCount = {
   /** 参加している人。 */
   audience: number;
   /** そのうち、いま振っている人。rhythm の人も含む。 */
@@ -23,6 +23,18 @@ export type CheerTally = {
   /** 1 人 1 文字で、参加した順に並べたもの。曲のテンポに合わせて振っている人は 1、ほかは 0。 */
   lights: string;
 };
+
+/** ランキングの 1 行。名前と、おうえんポイント。 */
+export type CheerRank = { name: string; points: number };
+
+/** 会場全体の応援の集計。サーバーがゲーム画面に送る。ranking は、おうえんポイントの多い順の上位。 */
+export type CheerTally = CheerCount & { ranking: CheerRank[] };
+
+/**
+ * スマホに送る、ランキング。top は上位、place はその人の順位、of は参加している人数。
+ * まだポイントがなければ place は null。
+ */
+export type CheerBoard = { top: CheerRank[]; place: number | null; of: number };
 
 /**
  * ゲーム画面の進み具合。ゲーム画面が送り、サーバーがスマホに配る。
@@ -54,6 +66,21 @@ export function ageStage(stage: CheerStage, ms: number): CheerStage {
   };
 }
 
+/**
+ * 参加するときの名前を整える。前後の空白と制御文字を除き、CHEER.name.maxLength 文字までにする。
+ * 文字数は見た目の 1 文字ずつ (コードポイント) で数える。何も残らなければ空文字。
+ */
+export function cleanName(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const chars = Array.from(
+    raw
+      .normalize("NFC")
+      .replace(/\p{Cc}/gu, "")
+      .trim(),
+  );
+  return chars.slice(0, CHEER.name.maxLength).join("").trim();
+}
+
 /** 1 人ぶんの、最後に届いた応援のようす。at は届いた時刻 (ミリ秒)。 */
 export type CheerReport = { level: CheerLevel; at: number };
 
@@ -63,8 +90,8 @@ export type CheerReport = { level: CheerLevel; at: number };
 export function tallyCheers(
   reports: Iterable<CheerReport | null | undefined>,
   now: number,
-): CheerTally {
-  const tally: CheerTally = { audience: 0, swinging: 0, inRhythm: 0, lights: "" };
+): CheerCount {
+  const tally: CheerCount = { audience: 0, swinging: 0, inRhythm: 0, lights: "" };
   for (const report of reports) {
     tally.audience += 1;
     const fresh = report && now - report.at <= CHEER.send.expireMs;
@@ -81,6 +108,12 @@ export function tallyCheers(
 export function parseLevel(message: unknown): CheerLevel | undefined {
   const level = parse(message)?.level;
   return level === "rest" || level === "swing" || level === "rhythm" ? level : undefined;
+}
+
+/** スマホが送る、この曲でためたおうえんポイント。決めた形でなければ undefined。 */
+export function parsePoints(message: unknown): number | undefined {
+  const points = parse(message)?.points;
+  return isPoints(points) ? points : undefined;
 }
 
 const PHASES: readonly PhaseOrWaiting[] = ["waiting", "countdown", "playing", "finished", "result"];
@@ -128,10 +161,39 @@ export function parsePong(message: unknown): number | undefined {
 }
 
 export function parseTally(message: unknown): CheerTally | undefined {
-  const { audience, swinging, inRhythm, lights } = parse(message) ?? {};
+  const { audience, swinging, inRhythm, lights, ranking } = parse(message) ?? {};
   if (!isCount(audience) || !isCount(swinging) || !isCount(inRhythm)) return undefined;
   if (typeof lights !== "string" || lights.length !== audience) return undefined;
-  return { audience, swinging, inRhythm, lights };
+  const ranks = parseRanks(ranking);
+  if (!ranks) return undefined;
+  return { audience, swinging, inRhythm, lights, ranking: ranks };
+}
+
+/** スマホに届いた、ランキング。{ board: ... } の形でなければ undefined。 */
+export function parseBoard(message: unknown): CheerBoard | undefined {
+  const board = parse(message)?.board as Record<string, unknown> | undefined;
+  if (typeof board !== "object" || board === null) return undefined;
+  const { top, place, of } = board;
+  const ranks = parseRanks(top);
+  if (!ranks || !isCount(of)) return undefined;
+  if (place !== null && (!isCount(place) || place < 1 || place > of)) return undefined;
+  return { top: ranks, place, of };
+}
+
+function parseRanks(value: unknown): CheerRank[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const ranks: CheerRank[] = [];
+  for (const rank of value as unknown[]) {
+    if (typeof rank !== "object" || rank === null) return undefined;
+    const { name, points } = rank as Record<string, unknown>;
+    if (typeof name !== "string" || cleanName(name) !== name || !isPoints(points)) return undefined;
+    ranks.push({ name, points });
+  }
+  return ranks;
+}
+
+function isPoints(value: unknown): value is number {
+  return isCount(value) && value <= CHEER.points.max;
 }
 
 function isFinite(value: unknown): value is number {

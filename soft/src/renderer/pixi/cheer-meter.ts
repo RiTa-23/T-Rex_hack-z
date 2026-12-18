@@ -4,9 +4,11 @@ import { CHEER_METER, CHEER_POWER, COLORS, OUTLINE_WIDTH } from "#/config";
 import { phaseAt } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCheerLights } from "#/renderer/pixi/cheer-lights";
+import { showsRanking } from "#/renderer/pixi/cheer-ranking";
 import { createOutlinedText } from "#/renderer/pixi/text";
 
 // 会場の応援。上から、参加している人数、たまったゲージ、1 人 1 つの丸を出す。
+// ランキング (cheer-ranking) が出ているあいだは、丸をその下にずらす。
 // おうえんパワーが出ているあいだは、ゲージが金色になって残り時間を表す。
 // 誰も参加していなければ出さない。リザルトが出たら、ほかの演奏中の表示と一緒に消す。
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
@@ -27,7 +29,6 @@ export function createCheerMeter(state: ReadonlyPlayState) {
   filled.mask = mask;
 
   const lights = createCheerLights(state);
-  lights.y = frame.y;
 
   const view = new Container({ children: [back, filled, mask, count, lights] });
   view.position.set(x, y);
@@ -37,6 +38,7 @@ export function createCheerMeter(state: ReadonlyPlayState) {
     if (!view.visible) return;
     count.text = `${label.text} ${audience}${label.unit}`;
     count.scale.set(Math.min(1, label.maxWidth / count.getLocalBounds().width));
+    lights.y = showsRanking(state) ? frame.belowRanking : frame.y;
     powered.visible = currentPower(state) !== undefined;
     mask.scale.x = cheerGauge(state);
   };

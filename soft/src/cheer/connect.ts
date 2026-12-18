@@ -3,9 +3,11 @@ import { createLatency } from "#/cheer/latency";
 import {
   ageStage,
   CHEER_PARTY,
+  parseBoard,
   parsePong,
   parseStage,
   parseTally,
+  type CheerBoard,
   type CheerLevel,
   type CheerRole,
   type CheerStage,
@@ -19,15 +21,20 @@ const LATENCY_CHANGE_MS = 1;
 
 // 応援の部屋につなぐ。ブラウザ専用。切れても PartySocket が自動でつなぎ直す。
 // どちらの役目も、サーバーとの往復の時間を測り続け、片道の時間を見積もる。
-// onLatency は、片道の時間の見積もりが変わったときに呼ぶ。
-function connect(room: string, role: CheerRole, onLatency: () => void) {
+// onLatency は、片道の時間の見積もりが変わったときに呼ぶ。query は、つなぐときに一緒に伝えること。
+function connect(
+  room: string,
+  role: CheerRole,
+  onLatency: () => void,
+  query: Record<string, string> = {},
+) {
   const socket = new PartySocket({
     host: window.location.host,
     // 省くと、192.168. などの宛先では ws になる。HTTPS で開いたページからは ws につなげない。
     protocol: window.location.protocol === "https:" ? "wss" : "ws",
     party: CHEER_PARTY,
     room,
-    query: { role },
+    query: { ...query, role },
   });
 
   const latency = createLatency();
@@ -94,9 +101,12 @@ export function connectScreen(
   };
 }
 
+/** スマホから伝える、いまの応援のようす。points は、この曲でためたおうえんポイント。 */
+export type AudienceReport = { level: CheerLevel; points: number };
+
 export type AudienceConnection = {
   /** いまの応援のようすを伝える。何度呼んでもよく、送るのは必要なときだけ。 */
-  report: (level: CheerLevel) => void;
+  report: (next: Partial<AudienceReport>) => void;
   close: () => void;
 };
 
@@ -106,10 +116,19 @@ export type AudienceListener = {
    * receivedAt は受け取った時刻 (performance.now)。ゲーム画面がつながっていなければ stage は null。
    */
   onStage: (stage: CheerStage | null, receivedAt: number) => void;
+  /** おうえんポイントのランキングが届いたとき。 */
+  onBoard: (board: CheerBoard) => void;
 };
 
-/** 応援する人のスマホとしてつなぐ。応援のようすを送り、ゲーム画面の進み具合を受け取る。 */
-export function connectAudience(room: string, listener: AudienceListener): AudienceConnection {
+/**
+ * 応援する人のスマホとしてつなぐ。応援のようすを送り、ゲーム画面の進み具合とランキングを受け取る。
+ * name は、ランキングに出す名前。
+ */
+export function connectAudience(
+  room: string,
+  name: string,
+  listener: AudienceListener,
+): AudienceConnection {
   // 最後に届いた進み具合と、届いた時刻。見積もりが変わったら、これを置き直して伝え直す。
   let last: { stage: CheerStage; at: number } | undefined;
   const tell = () => {
@@ -117,15 +136,20 @@ export function connectAudience(room: string, listener: AudienceListener): Audie
     const now = performance.now();
     listener.onStage(ageStage(last.stage, latency.oneWayMs() + (now - last.at)), now);
   };
-  const { socket, latency, close } = connect(room, "audience", tell);
-  let level: CheerLevel = "rest";
-  let sent: { level: CheerLevel; at: number } | undefined;
+  const { socket, latency, close } = connect(room, "audience", tell, { name });
+  let current: AudienceReport = { level: "rest", points: 0 };
+  let sent: (AudienceReport & { at: number }) | undefined;
 
   // つなぎ直すと、サーバーはこちらのようすを忘れているので送り直す。
   socket.addEventListener("open", () => {
     sent = undefined;
   });
   socket.addEventListener("message", ({ data }) => {
+    const board = parseBoard(data);
+    if (board) {
+      listener.onBoard(board);
+      return;
+    }
     const stage = parseStage(data);
     if (stage === undefined) return;
     if (stage) {
@@ -139,14 +163,14 @@ export function connectAudience(room: string, listener: AudienceListener): Audie
 
   const timer = setInterval(() => {
     const now = performance.now();
-    if (socket.readyState !== WebSocket.OPEN || !shouldSend(level, sent, now)) return;
-    socket.send(JSON.stringify({ level }));
-    sent = { level, at: now };
+    if (socket.readyState !== WebSocket.OPEN || !shouldSend(current, sent, now)) return;
+    socket.send(JSON.stringify(current));
+    sent = { ...current, at: now };
   }, CHEER.send.everyMs);
 
   return {
     report: (next) => {
-      level = next;
+      current = { ...current, ...next };
     },
     close: () => {
       clearInterval(timer);
@@ -158,10 +182,10 @@ export function connectAudience(room: string, listener: AudienceListener): Audie
 // いまのようすを送る必要があるか。sent は最後に送ったもの。
 // 変わったときだけ送る。振っているあいだは、まだつながっていると伝えるために、たまに送り直す。
 export function shouldSend(
-  level: CheerLevel,
-  sent: { level: CheerLevel; at: number } | undefined,
+  { level, points }: AudienceReport,
+  sent: (AudienceReport & { at: number }) | undefined,
   now: number,
 ): boolean {
-  if (level !== (sent?.level ?? "rest")) return true;
+  if (level !== (sent?.level ?? "rest") || points !== (sent?.points ?? 0)) return true;
   return level !== "rest" && sent !== undefined && now - sent.at >= CHEER.send.repeatMs;
 }

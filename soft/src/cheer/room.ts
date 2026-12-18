@@ -1,23 +1,32 @@
 import { Server, type Connection, type ConnectionContext, type WSMessage } from "partyserver";
+import { resetsPoints } from "#/cheer/cheer-points";
 import {
   ageStage,
+  cleanName,
   parseLevel,
   parsePing,
+  parsePoints,
   parseStage,
   tallyCheers,
   type CheerReport,
   type CheerRole,
   type CheerStage,
+  type CheerTally,
 } from "#/cheer/protocol";
+import { boardFor, rankCheers, topRanks } from "#/cheer/ranking";
 import { CHEER } from "#/config";
 
 /** ゲーム画面から最後に届いた進み具合と、届いた時刻 (ミリ秒)。 */
 type ScreenState = { stage: CheerStage; at: number };
-/** joinedAt は参加した時刻 (ミリ秒)。丸を参加した順に並べるために使う。 */
-type AudienceState = CheerReport & { joinedAt: number };
+/**
+ * joinedAt は参加した時刻 (ミリ秒)。丸を参加した順に並べるために使う。
+ * name は参加するときに入れた名前、points はこの曲でためたおうえんポイント。
+ */
+type AudienceState = CheerReport & { joinedAt: number; name: string; points: number };
 
 // 応援の部屋。Cloudflare の Durable Object として動き、1 部屋につき 1 つできる。
 // スマホから届いた応援を集計してゲーム画面に送り、ゲーム画面から届いた進み具合をスマホに配る。
+// おうえんポイントのランキングも作り、ゲーム画面とスマホに送る。
 // リザルトのあとも、スマホとの接続は切らない。ゲーム画面は同じ部屋のまま曲を選び直すので、次の曲もそのまま応援できる。
 //
 // 誰もつながっていない・動きがないあいだは、Cloudflare がこのオブジェクトを眠らせる (hibernate)。
@@ -26,16 +35,25 @@ export class CheerRoom extends Server {
   static options = { hibernate: true };
 
   #sending: ReturnType<typeof setTimeout> | undefined;
+  // スマホごとに、最後に送ったランキング。変わったときだけ送る。眠ると消えるが、送り直すだけで困らない。
+  #boards = new Map<string, string>();
 
   getConnectionTags(_connection: Connection, { request }: ConnectionContext): CheerRole[] {
     const role = new URL(request.url).searchParams.get("role");
     return [role === "screen" ? "screen" : "audience"];
   }
 
-  onConnect(connection: Connection) {
+  onConnect(connection: Connection, { request }: ConnectionContext) {
     if (isAudience(connection)) {
       const now = Date.now();
-      connection.setState({ level: "rest", at: now, joinedAt: now } satisfies AudienceState);
+      const name = cleanName(new URL(request.url).searchParams.get("name")) || CHEER.name.fallback;
+      connection.setState({
+        level: "rest",
+        at: now,
+        joinedAt: now,
+        name,
+        points: 0,
+      } satisfies AudienceState);
       // 途中から参加した人にも、いまの進み具合を教える。
       const stage = this.#currentStage();
       connection.send(JSON.stringify({ stage }));
@@ -55,19 +73,30 @@ export class CheerRoom extends Server {
       const level = parseLevel(message);
       if (!level) return;
       const now = Date.now();
-      const joinedAt = (connection as Connection<AudienceState>).state?.joinedAt ?? now;
-      connection.setState({ level, at: now, joinedAt } satisfies AudienceState);
+      const state = (connection as Connection<AudienceState>).state;
+      connection.setState({
+        level,
+        at: now,
+        joinedAt: state?.joinedAt ?? now,
+        name: state?.name ?? CHEER.name.fallback,
+        points: parsePoints(message) ?? state?.points ?? 0,
+      } satisfies AudienceState);
       this.#sendTallySoon();
       return;
     }
 
     const stage = parseStage(message);
     if (!stage) return;
+    // 次の曲を待ち始めたときと、始まったときに、みんなのおうえんポイントを 0 に戻す。
+    // スマホも同じときに 0 に戻すので、ここで戻すのは、ランキングをすぐ空にするため。
+    const before = (connection as Connection<ScreenState>).state?.stage.phase;
+    if (stage.phase !== before && resetsPoints(stage.phase)) this.#resetPoints();
     connection.setState({ stage, at: Date.now() } satisfies ScreenState);
     this.#sendStage(stage);
   }
 
   async onClose(closed: Connection) {
+    this.#boards.delete(closed.id);
     // ゲーム画面がいなくなったら、残っているゲーム画面の進み具合か、いないことをスマホに伝える。
     if (!isAudience(closed)) this.#sendStage(this.#currentStage(closed));
     this.#sendTallySoon();
@@ -90,6 +119,14 @@ export class CheerRoom extends Server {
     return latest ? ageStage(latest.stage, Date.now() - latest.at) : null;
   }
 
+  #resetPoints() {
+    for (const audience of this.getConnections<AudienceState>("audience")) {
+      if (audience.state && audience.state.points > 0)
+        audience.setState({ ...audience.state, points: 0 });
+    }
+    this.#sendTallySoon();
+  }
+
   #sendStage(stage: CheerStage | null) {
     const message = JSON.stringify({ stage });
     for (const audience of this.getConnections("audience")) audience.send(message);
@@ -107,12 +144,25 @@ export class CheerRoom extends Server {
 
   #sendTally() {
     // 接続の並ぶ順は決まっていないので、参加した順にそろえる。そろえないと、丸の場所が入れ替わる。
-    const reports = Array.from(
-      this.getConnections<AudienceState>("audience"),
-      (connection) => connection.state,
-    ).sort((a, b) => (a?.joinedAt ?? 0) - (b?.joinedAt ?? 0));
-    const tally = tallyCheers(reports, Date.now());
+    const audiences = Array.from(this.getConnections<AudienceState>("audience"));
+    const reports = audiences
+      .map((connection) => connection.state)
+      .sort((a, b) => (a?.joinedAt ?? 0) - (b?.joinedAt ?? 0));
+    const ranked = rankCheers(
+      audiences.flatMap(({ id, state }) => (state ? [{ id, ...state }] : [])),
+    );
+    const tally: CheerTally = {
+      ...tallyCheers(reports, Date.now()),
+      ranking: topRanks(ranked, CHEER.ranking.screen),
+    };
     for (const screen of this.getConnections("screen")) screen.send(JSON.stringify(tally));
+    for (const audience of audiences) {
+      const board = boardFor(ranked, audience.id, audiences.length, CHEER.ranking.phone);
+      const message = JSON.stringify({ board });
+      if (this.#boards.get(audience.id) === message) continue;
+      this.#boards.set(audience.id, message);
+      audience.send(message);
+    }
     // 振っている人がいるあいだは、電波が切れて古くなった報告を落とすために数え直し続ける。
     if (tally.swinging > 0) this.#sendTallySoon();
   }

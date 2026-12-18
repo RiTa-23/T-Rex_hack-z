@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { resetsPoints, swingPoints } from "#/cheer/cheer-points";
 import { createCheerSound, type CheerSound } from "#/cheer/cheer-sound";
 import { connectAudience } from "#/cheer/connect";
 import {
@@ -14,6 +15,7 @@ import {
 } from "#/cheer/follow";
 import { canVibrate, coverWithSwitch, vibrate } from "#/cheer/haptics";
 import { requestMotion, watchRotation } from "#/cheer/motion";
+import { cleanName, type CheerBoard } from "#/cheer/protocol";
 import { isInRhythm } from "#/cheer/rhythm";
 import { readRoom, type RoomSearch } from "#/cheer/room-name";
 import { createSwingDetector } from "#/cheer/swing";
@@ -47,7 +49,8 @@ const PAPER = cssColor(COLORS.paper);
 const GOLD = cssColor(CHEER_POWER.color);
 const { vibrate: VIBRATE } = CHEER.feedback;
 
-type Started = { motion: boolean; color: string; sound: CheerSound };
+/** name は、ランキングに出す名前。 */
+type Started = { motion: boolean; color: string; sound: CheerSound; name: string };
 
 // 観客がスマホで開く応援の画面。始めると画面全体がペンライトになる。
 // ゲーム画面の進み具合に合わせて、カウントダウンや拍、おうえんパワーを、画面・音・振動で返す。
@@ -56,15 +59,25 @@ function Cheer() {
   const search = Route.useSearch();
   // 始めるまでは undefined。motion はセンサーを使えるか。
   const [started, setStarted] = useState<Started>();
+  const [name, setName] = useState("");
+  const ready = cleanName(name) !== "";
+
+  // 前に入れた名前を入れておく。サーバーで描くときは読めないので、開いてから読む。
+  useEffect(() => {
+    setName((typed) => typed || (localStorage.getItem(CHEER.name.storageKey) ?? ""));
+  }, []);
 
   const start = async () => {
+    if (!ready) return;
     // iPhone のため、許可はほかの処理を挟まずに最初に求める。
     const asking = requestMotion();
     // 音も、ボタンを押した処理の中で用意しないと鳴らせない。
     const sound = createCheerSound();
     const motion = await asking;
     const part = PARTS[Math.floor(Math.random() * PARTS.length)];
-    setStarted({ motion, color: cssColor(part.color), sound });
+    const cleaned = cleanName(name);
+    localStorage.setItem(CHEER.name.storageKey, cleaned);
+    setStarted({ motion, color: cssColor(part.color), sound, name: cleaned });
   };
 
   useEffect(() => (started ? () => started.sound.close() : undefined), [started]);
@@ -88,15 +101,38 @@ function Cheer() {
           </h1>
         </div>
       ) : !started ? (
-        <div className="flex h-full flex-col items-center justify-center gap-8 p-6">
+        // 名前を入れてから参加する。名前は、ゲーム画面とスマホのランキングに出る。
+        <form
+          className="flex h-full flex-col items-center justify-center gap-6 p-6"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void start();
+          }}
+        >
           <h1 className="text-3xl leading-relaxed font-bold">
             スマホを ふって
             <br />
             おうえんしよう!
           </h1>
-          <Button onClick={() => void start()}>おうえんする</Button>
+          <label className="flex w-full max-w-xs flex-col gap-2 text-lg font-bold">
+            なまえ
+            <input
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+              maxLength={CHEER.name.maxLength}
+              placeholder="なまえを いれてね"
+              autoComplete="nickname"
+              enterKeyHint="go"
+              className="w-full rounded-2xl border-4 px-4 py-3 text-center text-2xl"
+              style={{ backgroundColor: "#fff", borderColor: INK }}
+            />
+            <span className="text-base font-normal">
+              ランキングに でるよ ({CHEER.name.maxLength}もじまで)
+            </span>
+          </label>
+          <Button disabled={!ready}>おうえんする</Button>
           <p className="text-lg">おとさないように しっかり もってね</p>
-        </div>
+        </form>
       ) : (
         <Penlight {...started} room={search.room} debug={search.debug} />
       )}
@@ -115,12 +151,13 @@ type View = {
   points: number;
 };
 
-function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
+function Penlight({ motion, color, sound, name, room, debug }: PenlightProps) {
   const lightRef = useRef<HTMLDivElement>(null);
   const beatRef = useRef<HTMLDivElement>(null);
   const gaugeRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const debugRef = useRef<HTMLParagraphElement>(null);
+  const gainRef = useRef<HTMLSpanElement>(null);
   const swingRef = useRef<(time: number) => void>(undefined);
   const [inRhythm, setInRhythm] = useState(false);
   // タップで応援してもらうか。センサーの値が来ているあいだは、握った指が触れても数えない。
@@ -129,6 +166,9 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
   byTapRef.current = byTap;
   const [muted, setMuted] = useState(false);
   const [view, setView] = useState<View>();
+  // この曲でためたおうえんポイントと、サーバーから届いたランキング。
+  const [myPoints, setMyPoints] = useState(0);
+  const [board, setBoard] = useState<CheerBoard>();
 
   useEffect(() => keepAwake(), []);
   useEffect(() => sound.setMuted(muted), [sound, muted]);
@@ -148,11 +188,21 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
     // この曲で鳴らし終えたきっかけの番号。届き直して時刻がずれても、同じきっかけを 2 回鳴らさない。
     let played = new Set<number>();
     let points = 0;
+    // 自分のおうえんポイント。振るとすぐ増やして見せ、サーバーには少しずつまとめて送る。
+    let mine = 0;
+    const setMine = (value: number) => {
+      mine = value;
+      setMyPoints(value);
+      connection.report({ points: value });
+    };
     // 届くまでと、つながらないときは、曲を指定しないときの曲の長さを使う。
     const beat = () => followed?.beatMs ?? beatMs(DEFAULT_SONG);
 
-    const connection = connectAudience(room, {
+    const connection = connectAudience(room, name, {
+      onBoard: setBoard,
       onStage: (stage, receivedAt) => {
+        // 次の曲を待ち始めたときと、始まったときに 0 に戻す。サーバーも同じときに戻す。
+        if (resetsPoints(stage?.phase) && mine !== 0) setMine(0);
         // カウントダウンが始まったと届くのは、始まってから少しあと。最初の「3」の合図を取りこぼさないよう、
         // そのときだけ少しさかのぼって鳴らす。ほかの段階では、届く前にスマホの時計で鳴らしているのでさかのぼらない。
         if (stage?.phase === "countdown" && followed?.phase !== "countdown") {
@@ -180,7 +230,17 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
       times = [...times, time].slice(-(CHEER.rhythm.swings + 2));
       const matched = isInRhythm(times, beat());
       setInRhythm(matched);
-      connection.report(matched ? "rhythm" : "swing");
+      connection.report({ level: matched ? "rhythm" : "swing" });
+      const now = performance.now();
+      const gained = swingPoints({
+        phase: followed ? phaseNow(followed, now) : undefined,
+        matched,
+        powered: followed ? isPowered(followed, now) : false,
+      });
+      if (gained > 0) {
+        setMine(Math.min(mine + gained, CHEER.points.max));
+        showGain(gained);
+      }
       sound.play(matched ? "rhythm" : "swing");
       // タップで応援しているときの iPhone は、敷いたスイッチが震えるので、重ねて震わせない。
       if (canVibrate() || !byTapRef.current) vibrate(matched ? VIBRATE.rhythm : VIBRATE.swing);
@@ -188,7 +248,7 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
       resting = setTimeout(() => {
         times = [];
         setInRhythm(false);
-        connection.report("rest");
+        connection.report({ level: "rest" });
       }, beat() * CHEER.rhythm.restBeats);
     };
     swingRef.current = swing;
@@ -239,6 +299,20 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
       }
     });
 
+    // 増えたぶんを、ポイントの横に小さく浮かべて消す。
+    function showGain(gained: number) {
+      const gain = gainRef.current;
+      if (!gain) return;
+      gain.textContent = `+${gained}`;
+      gain.animate(
+        [
+          { opacity: 1, transform: "translateY(0)" },
+          { opacity: 0, transform: "translateY(-14px)" },
+        ],
+        { duration: 600, easing: "ease-out", fill: "forwards" },
+      );
+    }
+
     const stopWatching = motion ? watchMotion() : undefined;
     return () => {
       cancelAnimationFrame(frame);
@@ -265,7 +339,7 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
         stop();
       };
     }
-  }, [motion, room, sound]);
+  }, [motion, name, room, sound]);
 
   const counting = view?.count !== undefined;
   const showsGauge = view?.phase === "playing" || view?.phase === "finished";
@@ -366,6 +440,8 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
                   }}
                 />
               </div>
+              <MyPoints points={myPoints} board={board} gainRef={gainRef} />
+              <TopRanks board={board} />
             </div>
           )}
         </div>
@@ -383,10 +459,72 @@ function Penlight({ motion, color, sound, room, debug }: PenlightProps) {
             {view.points}
             <span className="ml-2 text-2xl">{TEAM_POINTS.unit}</span>
           </p>
+          <p className="text-xl font-bold tabular-nums">
+            {name} の {CHEER.points.label}
+            <br />
+            <span className="text-4xl">{myPoints}</span>
+            {CHEER.points.unit}
+            {board && board.place !== null && ` (${board.place}い)`}
+          </p>
           <p className="text-lg">つぎの きょくが はじまったら また ふってね</p>
         </div>
       )}
     </div>
+  );
+}
+
+// 自分のおうえんポイントと順位。振るたびに増え、増えたぶんが gainRef の場所に浮かぶ。
+function MyPoints({
+  points,
+  board,
+  gainRef,
+}: {
+  points: number;
+  board: CheerBoard | undefined;
+  gainRef: React.RefObject<HTMLSpanElement | null>;
+}) {
+  return (
+    // 幅の狭いスマホでは人数を省き、それでも入らなければ折り返す。
+    <div className="flex flex-wrap items-baseline justify-between gap-x-2 font-bold tabular-nums">
+      <span className="text-base">{CHEER.points.label}</span>
+      <span className="relative ml-auto flex items-baseline gap-2">
+        <span
+          ref={gainRef}
+          className="absolute -top-5 right-0 text-base"
+          style={{ color: INK, opacity: 0 }}
+        />
+        {board && board.place !== null && (
+          <span className="text-base">
+            {board.place}い<span className="hidden min-[360px]:inline">/{board.of}にん</span>
+          </span>
+        )}
+        <span className="text-2xl">{points}</span>
+        <span className="text-base">{CHEER.points.unit}</span>
+      </span>
+    </div>
+  );
+}
+
+// おうえんポイントの上位。自分の行は色を変える。画面が低いスマホでは、ほかの表示を優先して出さない。
+function TopRanks({ board }: { board: CheerBoard | undefined }) {
+  if (!board || board.top.length === 0) return null;
+  return (
+    <ol className="hidden flex-col gap-0.5 border-t-2 pt-1 text-sm tabular-nums [@media(min-height:640px)]:flex">
+      {board.top.map(({ name, points }, index) => (
+        <li
+          key={index}
+          className="flex items-baseline gap-2 rounded-full px-2"
+          style={index + 1 === board.place ? { backgroundColor: GOLD } : undefined}
+        >
+          <span className="w-6 text-left font-bold">{index + 1}い</span>
+          <span className="min-w-0 flex-1 truncate text-left">{name}</span>
+          <span className="font-bold">
+            {points}
+            {CHEER.points.unit}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -435,12 +573,13 @@ function Tag({
   );
 }
 
-function Button({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+// フォームを送るボタン。
+function Button({ children, disabled }: { children: React.ReactNode; disabled?: boolean }) {
   return (
     <button
-      type="button"
-      onClick={onClick}
-      className="rounded-full border-4 border-current bg-[#f5d07a] px-10 py-5 text-2xl font-bold active:scale-95"
+      type="submit"
+      disabled={disabled}
+      className="rounded-full border-4 border-current bg-[#f5d07a] px-10 py-5 text-2xl font-bold active:scale-95 disabled:opacity-40"
     >
       {children}
     </button>
