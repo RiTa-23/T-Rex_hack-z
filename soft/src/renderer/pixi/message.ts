@@ -4,7 +4,7 @@ import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCheerMeter } from "#/renderer/pixi/cheer-meter";
 import { createPowerWord } from "#/renderer/pixi/cheer-power";
-import { createCheerRanking } from "#/renderer/pixi/cheer-ranking";
+import { createCheerRanking, createResultRanking } from "#/renderer/pixi/cheer-ranking";
 import { createJoinCode } from "#/renderer/pixi/join-code";
 import { createCountdown } from "./countdown";
 import { easeOut } from "./easing";
@@ -35,6 +35,7 @@ export function createMessages(
       createTeamPoints(state),
       createFinish(state),
       createResult(state),
+      createResultRanking(state),
     ],
   });
   fitToScreen(view, renderer);

@@ -475,6 +475,13 @@ export const RESULT = {
   /** 出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
   pop: { from: 0.4, popMs: 500 },
   /**
+   * 会場の応援のランキングを、札の右に並べるとき。誰かにおうえんポイントがあるときだけ並べる。
+   * withRanking.x は、そのときの札の中心。ranking は CHEER_RANKING の札を scale 倍にして置き、x と y はその中心。
+   * 札とランキングを合わせた幅が、SCREEN.safeWidth に収まるようにする。
+   */
+  withRanking: { x: 735 },
+  ranking: { x: 1580, y: 400, scale: 1.3 },
+  /**
    * 曲を選ぶ画面へ戻る案内。リザルトが出てから waitMs 後に、札の下へ出す。それまでは叩いても戻らない。
    * 戻るのは、曲を選ぶ画面で「もどる」の楽器 (SONG_SELECT.cancel) を叩いたとき。text はその楽器の名前のうしろに続ける。
    * y は札の中心から文字の中心まで。fadeMs で現れ、ゆっくり上下に揺れる。
