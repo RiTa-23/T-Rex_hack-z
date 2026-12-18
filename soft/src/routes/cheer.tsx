@@ -469,7 +469,7 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
       {/* リザルトのあいだは、チームの点数を出す。次の曲が始まったら、ペンライトに戻る。 */}
       {view?.phase === "result" && (
         <div
-          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-6 p-6"
+          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 [@media(min-height:640px)]:gap-6"
           style={{ backgroundColor: PAPER }}
         >
           <h1 className="text-4xl font-bold">おうえん ありがとう!</h1>
@@ -485,6 +485,12 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
             {CHEER.points.unit}
             {board && board.place !== null && ` (${board.place}い)`}
           </p>
+          {board && board.top.length > 0 && (
+            <div className="flex w-full flex-col items-center gap-1">
+              <p className="text-lg font-bold">おうえん ランキング</p>
+              <TopRanks board={board} size="large" />
+            </div>
+          )}
           <p className="text-lg">つぎの きょくが はじまったら また ふってね</p>
         </div>
       )}
@@ -524,11 +530,22 @@ function MyPoints({
   );
 }
 
-// おうえんポイントの上位。自分の行は色を変える。画面が低いスマホでは、ほかの表示を優先して出さない。
-function TopRanks({ board }: { board: CheerBoard | undefined }) {
+// おうえんポイントの上位。自分の行は色を変える。
+// 演奏中 (small) は、画面が低いスマホではほかの表示を優先して出さない。リザルト (large) では大きく出す。
+function TopRanks({
+  board,
+  size = "small",
+}: {
+  board: CheerBoard | undefined;
+  size?: "small" | "large";
+}) {
   if (!board || board.top.length === 0) return null;
+  const sizing =
+    size === "small"
+      ? "hidden border-t-2 pt-1 text-sm [@media(min-height:640px)]:flex"
+      : "flex w-full max-w-xs text-lg";
   return (
-    <ol className="hidden flex-col gap-0.5 border-t-2 pt-1 text-sm tabular-nums [@media(min-height:640px)]:flex">
+    <ol className={`flex-col gap-0.5 tabular-nums ${sizing}`}>
       {board.top.map(({ name, points }, index) => (
         <li
           key={index}

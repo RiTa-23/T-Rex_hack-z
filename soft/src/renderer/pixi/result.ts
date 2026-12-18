@@ -13,11 +13,13 @@ import { canGoBack } from "#/controller/back";
 import { latestPhaseOf } from "#/controller/phase";
 import { bestParts, teamPoints } from "#/controller/points";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
+import { hasRanking } from "#/renderer/pixi/cheer-ranking";
 import { pop } from "#/renderer/pixi/easing";
 import { createInkText, createOutlinedText } from "#/renderer/pixi/text";
 
 // リザルト。「おしまい!」のあとに、チーム全体の点数と、いちばん上手く叩けたパートだけを出す。
 // パートごとの点数や順位は、あえて出さない。
+// 会場の応援のランキング (cheer-ranking) を右に並べるときは、札を左に寄せる。
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
 export function createResult(state: ReadonlyPlayState) {
   const { width, height, radius, paddingX } = RESULT.panel;
@@ -46,6 +48,7 @@ export function createResult(state: ReadonlyPlayState) {
     const result = latestPhaseOf(state.phases, "result", state.now);
     view.visible = result !== undefined;
     if (!result) return;
+    view.x = hasRanking(state) ? RESULT.withRanking.x : MESSAGE.x;
 
     points.text = `${teamPoints(state)}${TEAM_POINTS.unit}`;
     praise.text = praiseFor(bestParts(state));
