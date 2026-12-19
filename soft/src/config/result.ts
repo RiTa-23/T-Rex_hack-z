@@ -223,7 +223,7 @@ export const DANCE = {
     down: 0.1,
     spin: [0.03, 0.5],
     landSquash: 0.45,
-    grow: 1.1,
+    grow: 1.23,
     stopTilt: 10,
   },
 } as const;
