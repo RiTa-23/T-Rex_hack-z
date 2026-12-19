@@ -152,7 +152,9 @@ export function createReceiver(sampleRate: number, listener: ReceiverListener): 
       heard = count;
       listener.onProgress?.(heard, ULTRASONIC.symbols);
     }
-    const room = decodeReadings(readings);
+    // まず一番新しいフレームだけで読む。前のフレームの読み違いに引きずられず、きれいに聞こえた 1 回で入れるように。
+    // 読めなければ、ほかのフレームと足し合わせて読む。
+    const room = decodeReadings([readings.at(-1)!]) ?? decodeReadings(readings);
     if (room) listener.onRoom?.(room);
   };
 

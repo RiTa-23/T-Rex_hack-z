@@ -68,9 +68,16 @@ export function warmUpMicrophone(): MicrophoneWarmup {
   return { context, module, dispose: () => void context.close().catch(() => {}) };
 }
 
+// 読み込めないときは、その場で投げずに失敗した Promise を返す (AudioWorklet のない古いブラウザなど)。
+// そうすれば、先に作った AudioContext を閉じる道筋がいつも残る。
 function loadTap(context: AudioContext): Promise<void> {
   const url = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
-  return context.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+  try {
+    return context.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    return Promise.reject(error);
+  }
 }
 
 // スマホのマイクで超音波を聞く。ボタンを押した処理の中で呼ぶ (iPhone は、そうしないと音の処理を始められない)。
@@ -97,14 +104,19 @@ export function createMicrophone(
         () => loadTap(context),
       );
       // 高い音が消されないよう、エコー除去・雑音除去・音量の自動調整を切る。
-      [stream] = await Promise.all([
-        navigator.mediaDevices.getUserMedia({
+      // 許可が下りたらすぐ覚えておく。読み込みが先に失敗していても、止められるようにするため。
+      const permission = navigator.mediaDevices
+        .getUserMedia({
           audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-        }),
-        module,
-      ]);
+        })
+        .then((granted) => {
+          if (closed) for (const track of granted.getTracks()) track.stop();
+          else stream = granted;
+          return granted;
+        });
+      const [granted] = await Promise.all([permission, module]);
       if (closed) throw new Error("閉じたあとに許可された");
-      const source = new MediaStreamAudioSourceNode(context, { mediaStream: stream });
+      const source = new MediaStreamAudioSourceNode(context, { mediaStream: granted });
       const tap = new AudioWorkletNode(context, "ultrasonic-tap");
       // 音の出口までつながないと、処理されないブラウザがある。音は出さない。
       const silent = new GainNode(context, { gain: 0 });
