@@ -19,10 +19,8 @@ export type Receiver = {
 // 1 つの記号の読み取り。16 本の高さの強さを、合計が 1 になるように割ったもの。読めなかった記号は null。
 type SymbolReading = Float64Array | null;
 
-// 調べるために覚えておく音の長さ。1 フレーム + 畳み込み 1 回ぶんより長くする。
-const HISTORY = 1 << 18;
-// 畳み込みに使う FFT の長さ。チャープより十分長くする。
-const FFT_SIZE = 1 << 13;
+// 畳み込みに使う FFT の長さの最小。チャープより十分長くする (下の fftSizeFor)。
+const MIN_FFT_SIZE = 1 << 13;
 
 // マイクの音を聞き、チャープを探して、そのうしろの記号から部屋の名前を読む。
 //
@@ -33,8 +31,12 @@ const FFT_SIZE = 1 << 13;
 export function createReceiver(sampleRate: number, listener: ReceiverListener): Receiver {
   const layout = frameLayout(sampleRate);
   const highpass = createHighpass(ULTRASONIC.listen.highpassHz, sampleRate);
-  const fft = createFft(FFT_SIZE);
   const template = chirpWave(sampleRate);
+  // サンプリング周波数が高いマイクほどチャープのサンプル数が増えるので、長さはそこから決める。
+  const FFT_SIZE = fftSizeFor(template.length);
+  const fft = createFft(FFT_SIZE);
+  // 調べるために覚えておく音の長さ。1 フレーム + 畳み込み 1 回ぶんより長くする。
+  const HISTORY = powerOfTwoAtLeast(layout.frame + 2 * FFT_SIZE);
   const templateNorm = Math.sqrt(template.reduce((sum, value) => sum + value * value, 0));
   // チャープの波形を FFT しておく。畳み込むたびに使う。
   const templateRe = new Float64Array(FFT_SIZE);
@@ -134,6 +136,17 @@ export function createReceiver(sampleRate: number, listener: ReceiverListener): 
       readFrames();
     },
   };
+}
+
+// 1 回の畳み込みで、チャープの長さと同じくらい先まで調べられる長さ。小さすぎると畳み込みの回数が増えて遅い。
+function fftSizeFor(templateLength: number): number {
+  return Math.max(MIN_FFT_SIZE, powerOfTwoAtLeast(2 * templateLength));
+}
+
+function powerOfTwoAtLeast(value: number): number {
+  let size = 1;
+  while (size < value) size *= 2;
+  return size;
 }
 
 /** 1 つの記号の音から、16 本の高さの強さを測る。いちばん強い高さが目立たなければ、読めなかったとして null。 */

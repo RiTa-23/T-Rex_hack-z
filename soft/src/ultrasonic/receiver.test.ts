@@ -101,6 +101,13 @@ describe("createReceiver", () => {
     expect(heard.rooms).toContain(ROOM);
   });
 
+  it.each([96_000, 192_000])("サンプリング周波数が高いマイク (%d Hz) でも読める", (sampleRate) => {
+    const { out, starts } = mix({ sampleRate });
+    const heard = listen(out, sampleRate);
+    expectNear(heard.chirps, starts, sampleRate);
+    expect(heard.rooms).toContain(ROOM);
+  });
+
   it("譜面の隙間を避けて休んだ記号は、ほかのフレームで補って読む", () => {
     // 1 つめのフレームは前半を、2 つめは後半を休む。どちらか 1 つだけでは読めない。
     const half = ULTRASONIC.symbols / 2;

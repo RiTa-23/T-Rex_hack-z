@@ -1,4 +1,4 @@
-import { createReceiver } from "#/ultrasonic/receiver";
+import { createReceiver, type Receiver } from "#/ultrasonic/receiver";
 
 export type MicrophoneListener = {
   /** チャープが聞こえたとき。heardAt はスマホの時計 (performance.now) の時刻。 */
@@ -54,9 +54,13 @@ export function createMicrophone(initial: MicrophoneListener = {}): Microphone {
   void context.resume().catch(() => {});
   let stream: MediaStream | undefined;
   let closed = false;
+  const { sampleRate } = context;
+  // 作るのは、マイクを使えるようになってから。作れなかったら、ほかの失敗と同じく「使えない」にする。
+  let receiver: Receiver | undefined;
 
   const ready = (async () => {
     try {
+      receiver = createReceiver(sampleRate, forward());
       // 高い音が消されないよう、エコー除去・雑音除去・音量の自動調整を切る。
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
@@ -81,8 +85,6 @@ export function createMicrophone(initial: MicrophoneListener = {}): Microphone {
     }
   })();
 
-  const { sampleRate } = context;
-  let receiver = createReceiver(sampleRate, forward());
   // 受け取り始めた最初のサンプルの、音の時計での番号。と、それから何サンプル渡したか。
   let first: number | undefined;
   let pushed = 0;
@@ -100,6 +102,7 @@ export function createMicrophone(initial: MicrophoneListener = {}): Microphone {
   }
 
   function receive(start: number, samples: Float32Array) {
+    if (!receiver) return;
     // 届いた瞬間は、そのまとまりの最後のサンプルより必ず後ろ。いちばん早く届いた回が、本来の対応にいちばん近い。
     // マイクに入ってから処理されるまでの遅れは測れないので、そのぶんは音で測る遅れに入る。
     const endMs = ((start + samples.length) / sampleRate) * 1000;

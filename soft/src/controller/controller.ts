@@ -117,25 +117,30 @@ export async function createController(
     const info = beacon?.info();
     cheer.report(info ? { ...stage, beacon: info } : stage);
   });
-  app.stage.addChild(
-    await createScene(
-      app.renderer,
-      playStore.state,
-      cheerUrl(window.location.origin, room, ultrasonic),
-      song,
-    ),
-  );
-
-  return {
-    mount: (target) => target.appendChild(app.canvas),
-    unmount: () => {
-      input.stop();
-      window.removeEventListener("keydown", onKeyDown);
-      cheer.close();
-      beacon?.destroy();
-      sound.destroy();
-      music.destroy();
-      app.destroy(true, { children: true });
-    },
+  const unmount = () => {
+    input.stop();
+    window.removeEventListener("keydown", onKeyDown);
+    cheer.close();
+    beacon?.destroy();
+    sound.destroy();
+    music.destroy();
+    app.destroy(true, { children: true });
   };
+  try {
+    app.stage.addChild(
+      await createScene(
+        app.renderer,
+        playStore.state,
+        cheerUrl(window.location.origin, room, ultrasonic),
+        song,
+      ),
+    );
+  } catch (error) {
+    // 画像などを読み込めずに作り終えられなかったら、呼んだ側は後片付けできないので、ここで止める。
+    // 超音波やキーの受け付けが、画面を離れても残らないように。
+    unmount();
+    throw error;
+  }
+
+  return { mount: (target) => target.appendChild(app.canvas), unmount };
 }

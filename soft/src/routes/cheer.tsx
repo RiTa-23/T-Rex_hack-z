@@ -37,7 +37,11 @@ import type { PhaseOrWaiting } from "#/controller/phase";
 import { beatMs } from "#/score/chart";
 import { DEFAULT_SONG } from "#/score/songs";
 import { beatError, createAcousticDelay, isOnBeat } from "#/ultrasonic/delay";
-import { createMicrophone, type Microphone } from "#/ultrasonic/microphone";
+import {
+  createMicrophone,
+  type Microphone,
+  type MicrophoneListener,
+} from "#/ultrasonic/microphone";
 import { isUltrasonicOn, readUltrasonic, type UltrasonicSearch } from "#/ultrasonic/mode";
 
 export const Route = createFileRoute("/cheer")({
@@ -82,7 +86,7 @@ function Cheer() {
     // 音も、ボタンを押した処理の中で用意しないと鳴らせない。マイクも同じ。
     const sound = createCheerSound();
     // 超音波モードなら、ゲーム画面の音が届くまでの遅れを測るためにマイクを使う。使えなくても応援はできる。
-    const microphone = ultrasonic ? createMicrophone() : undefined;
+    const microphone = ultrasonic ? tryMicrophone() : undefined;
     const motion = await asking;
     const cleaned = cleanName(name);
     localStorage.setItem(CHEER.name.storageKey, cleaned);
@@ -558,6 +562,16 @@ function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProp
   );
 }
 
+// マイクを用意する。音の処理を始められない古いブラウザなどでは undefined (マイクなしで続ける)。
+function tryMicrophone(listener?: MicrophoneListener): Microphone | undefined {
+  try {
+    return createMicrophone(listener);
+  } catch (error) {
+    console.warn("マイクを用意できませんでした。", error);
+    return undefined;
+  }
+}
+
 /** 音で部屋を探すようす。 */
 type SearchState = "idle" | "listening" | "failed" | "denied";
 
@@ -571,12 +585,12 @@ function SoundSearch({ debug }: { debug?: boolean }) {
   useEffect(() => () => stopRef.current?.(), []);
 
   const listen = () => {
+    // 前の試みは止める。止めた試みのあとから来た知らせは、どれも画面を変えない。
     stopRef.current?.();
-    let done = false;
-    const microphone = createMicrophone({
+    let finished = false;
+    const microphone = tryMicrophone({
       onRoom: (room) => {
-        if (done) return;
-        done = true;
+        if (finished) return;
         stop();
         void navigate({
           to: "/cheer",
@@ -584,18 +598,24 @@ function SoundSearch({ debug }: { debug?: boolean }) {
         });
       },
     });
+    if (!microphone) {
+      setState("denied");
+      return;
+    }
     const giveUp = setTimeout(() => {
+      if (finished) return;
       stop();
       setState("failed");
     }, ULTRASONIC.listen.giveUpMs);
     function stop() {
+      finished = true;
       clearTimeout(giveUp);
-      microphone.close();
+      microphone?.close();
     }
     stopRef.current = stop;
     setState("listening");
     void microphone.ready.then((ok) => {
-      if (ok || done) return;
+      if (ok || finished) return;
       stop();
       setState("denied");
     });
