@@ -25,7 +25,7 @@ export async function createScene(
 ) {
   // 文字は書体が届いてから作る。先に作ると、代わりの書体で描いたまま残る。
   const [parts, background] = await Promise.all([
-    createParts(state),
+    createParts(state, song),
     createBackground(renderer, state, song),
     loadFont(),
   ]);
