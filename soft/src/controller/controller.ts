@@ -8,7 +8,7 @@ import { createClock } from "#/clock/clock";
 import { COLORS, CUE_LATE_MS, SONG_SELECT, ULTRASONIC, type PartId } from "#/config";
 import { canGoBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
-import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
+import { judgeHit, judgePassed, type Grade, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
 import { phaseAt } from "#/controller/phase";
 import { generateResult, type ResultSummary } from "#/controller/result";
@@ -46,6 +46,7 @@ export async function createController(
   ultrasonic = false,
   joinCode: JoinCodeSwitch = { shown: true },
   onResult?: (result: ResultSummary, cheer: ScreenConnection, stage: CheerStage) => void,
+  onTriangleJudge?: (grade: Grade) => void,
 ): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
@@ -97,7 +98,8 @@ export async function createController(
     beacon?.wake();
     // 始まる前でも音は鳴らす。叩くと鳴ることが、そのまま遊び方の案内になる。
     sound.play(part);
-    judgeHit({ notes, judges }, part, time);
+    const grade = judgeHit({ notes, judges }, part, time);
+    if (part === "triangle" && grade) onTriangleJudge?.(grade);
     // 叩かれたパートは準備ができたとみなす。この打鍵で全パートがそろったら始める。
     // Input は記録してから知らせるので、いまの打鍵も hits に入っている。
     // 判定のあとに始めるので、始めるきっかけになった打鍵は判定されない。

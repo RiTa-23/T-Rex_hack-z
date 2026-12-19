@@ -9,13 +9,15 @@ describe("トライアングルの USB HID", () => {
       open,
     } as unknown as HidDevice;
     const requestDevice = vi.fn().mockResolvedValue([device]);
-    expect(await connectTriangle({ requestDevice })).toBe(device);
+    expect(await connectTriangle(Object.assign(new EventTarget(), { requestDevice }))).toBe(device);
     expect(requestDevice).toHaveBeenCalledWith({ filters: [{ usagePage: 0xff00, usage: 1 }] });
     expect(open).toHaveBeenCalledOnce();
   });
 
   it("選択を取り消したら接続しない", async () => {
-    expect(await connectTriangle({ requestDevice: async () => [] })).toBeUndefined();
+    expect(
+      await connectTriangle(Object.assign(new EventTarget(), { requestDevice: async () => [] })),
+    ).toBeUndefined();
   });
 
   it.each([

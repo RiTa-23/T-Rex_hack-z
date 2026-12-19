@@ -15,6 +15,11 @@ const setup = (...entries: ITimelineEntry<PartId>[]) => {
 };
 
 describe("judgeHit", () => {
+  it("打鍵で出た判定を返し、空打ちでは返さない", () => {
+    const { state } = setup({ time: 1000, value: "triangle" });
+    expect(judgeHit(state, "triangle", 1000)).toBe("perfect");
+    expect(judgeHit(state, "triangle", 1000)).toBeUndefined();
+  });
   it("ぴったり叩いたノーツは消え、叩いた時刻で Perfect が記録される", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
     judgeHit(state, "taiko", 1000);

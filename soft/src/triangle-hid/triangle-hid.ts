@@ -17,7 +17,7 @@ export type HidDevice = {
   sendReport(reportId: number, data: Uint8Array): Promise<void>;
 };
 
-export type HidAccess = {
+export type HidAccess = EventTarget & {
   requestDevice(options: { filters: { usagePage: number; usage: number }[] }): Promise<HidDevice[]>;
 };
 
