@@ -216,6 +216,18 @@ export const JOIN_CODE = {
   label: { text: "スマホで おうえん!", y: 36, fontSize: 28 },
 } as const;
 
+/**
+ * 参加用の QR を出す画面 (/join)。部屋を含まない QR を、大きく出したり印刷したりする。
+ * printSize は印刷したときの QR の一辺。A4 の縦 1 枚に、ことばと URL と一緒に収まる大きさ。
+ */
+export const JOIN_PAGE = {
+  title: JOIN_CODE.label.text,
+  guide: "QR を よみとって「おとで さがす」を おしてね",
+  /** 超音波モードが OFF だと、部屋を含まない QR からは部屋に入れない。 */
+  ultrasonicOff: "いまは おとで さがせないよ。ゲームがめんの QR を よみとってね",
+  printSize: "14cm",
+} as const;
+
 /** 会場の応援の表示。画面の右上に、上から人数・ゲージ・1 人 1 つの丸を出す。ゲージと丸のあいだには CHEER_RANKING が入る。x は中心。中の y はここの y から測る。 */
 export const CHEER_METER = {
   x: 1660,
