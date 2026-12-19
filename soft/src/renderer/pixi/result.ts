@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Texture, type Renderer } from "pixi.js";
 import type { CheerRank } from "#/cheer/protocol";
 import { cssColor } from "#/css-color";
-import { CHEER, PARTS, RESULT, SCREEN, SONG_SELECT, TEAM_POINTS } from "#/config";
+import { CHARACTER, CHEER, PART, PARTS, RESULT, SCREEN, SONG_SELECT, TEAM_POINTS } from "#/config";
 import { latestPhaseOf } from "#/controller/phase";
 import { generateResult, type ResultSummary } from "#/controller/result";
 import { resultPraise } from "#/controller/result-praise";
@@ -41,12 +41,20 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
     const height = backTop + RESULT.back.marginTop + RESULT.back.height;
     const top = area.top + (area.bottom - area.top - height) / 2;
 
+    const only = RESULT.charactersOnly;
+    header.view.visible = back.visible = !only;
     header.view.y = top;
     header.show(result, since);
     const winners = new Set(result.best.map(({ id }) => id));
     for (const [index, part] of parts.entries()) {
-      part.view.x = SCREEN.width / 2 + (index - (parts.length - 1) / 2) * partsStyle.pitch;
-      part.view.y = top + headerHeight + partsStyle.pivotY;
+      const pitch = only ? PART.width + PART.gap : partsStyle.pitch;
+      part.view.x = SCREEN.width / 2 + (index - (parts.length - 1) / 2) * pitch;
+      part.view.y = only
+        ? CHARACTER.bottom -
+          partsStyle.character.size -
+          partsStyle.character.top +
+          partsStyle.pivotY
+        : top + headerHeight + partsStyle.pivotY;
       part.show(
         result.parts[index],
         winners.has(PARTS[index].id),
@@ -55,6 +63,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
     }
     ranking.view.y = top + headerHeight + partsHeight + partsStyle.marginBottom;
     ranking.show(result.ranking);
+    if (only) ranking.view.visible = false;
     back.y = top + backTop + RESULT.back.marginTop;
   };
   return view;

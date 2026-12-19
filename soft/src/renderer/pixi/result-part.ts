@@ -40,12 +40,14 @@ export async function createResultPart(part: Part) {
       view.pivot.y = rise * swing;
       view.angle = tilt * swing;
 
-      label.visible = winner;
-      celebration.halo.visible = winner;
-      celebration.front.visible = winner;
-      character.texture = winner ? hitTexture : texture;
-      character.setSize(figureStyle.size * (winner ? figureStyle.winnerScale : 1));
-      if (winner) celebration.animate(Math.max(0, sinceMs));
+      const decorated = winner && !RESULT.charactersOnly;
+      label.visible = decorated;
+      celebration.halo.visible = decorated;
+      celebration.front.visible = decorated;
+      character.texture = decorated ? hitTexture : texture;
+      character.setSize(figureStyle.size * (decorated ? figureStyle.winnerScale : 1));
+      if (decorated) celebration.animate(Math.max(0, sinceMs));
+      card.view.visible = !RESULT.charactersOnly;
       card.show(result);
     },
     /** 列の高さ。達成の印が出ていると、そのぶん高い。 */
