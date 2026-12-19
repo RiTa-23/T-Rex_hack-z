@@ -87,7 +87,7 @@ function Play() {
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden">
-      <div className="flex shrink-0 justify-end bg-[#fbf3df]">
+      <div className="flex shrink-0 justify-end bg-[#e6f2ef] px-3 py-2">
         <FullscreenButton inToolbar />
       </div>
       <div ref={hostRef} className="min-h-0 w-full flex-1 overflow-hidden" />
