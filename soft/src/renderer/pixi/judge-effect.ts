@@ -9,13 +9,13 @@ import {
   TEXTURES,
   type Part,
 } from "#/config";
-import type { Grade, Judge } from "#/controller/judge";
+import type { HitGrade, Judge } from "#/controller/judge";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import type { ITimelineEntry } from "#/timeline/timeline";
 import { easeOut, lerp, pop } from "./easing";
 import { createPool, type IPoolItem } from "./pool";
 
-type GradeStyle = (typeof JUDGE_EFFECT.grades)[Grade];
+type GradeStyle = (typeof JUDGE_EFFECT.grades)[HitGrade];
 
 // 判定が出たときの演出。左上を原点に、パート 1 つぶんの幅で描く。
 // 描かれるたびに state を読んで、自分のパートの判定のうち、まだ演出が終わっていないぶんを並べ直す。
@@ -26,6 +26,7 @@ export function createJudgeEffect(part: Part, state: ReadonlyPlayState) {
   view.on("destroyed", () => shapes.destroy());
 
   // 判定の種類ごとに形が違うので、使い回しも種類ごとに分ける。
+  // 通り過ぎたノーツ (Pass) は JUDGE_EFFECT.grades にないので、何も出ない。
   const kinds = Object.entries(JUDGE_EFFECT.grades).map(([grade, style]) => ({
     grade,
     takeEffects: createPool(() => addEffect(view, part, style, shapes)),
@@ -51,11 +52,10 @@ function applyEffects(kinds: Kind[], judges: ITimelineEntry<Judge>[], now: numbe
 }
 
 // このパートの判定のうち、いま演出の途中のもの。
-// 叩かれないまま通り過ぎたノーツの Miss には、何も出さない。
 function judgesOnScreen({ now, judges }: ReadonlyPlayState, part: Part) {
   return judges
     .between(now - JUDGE_EFFECT.durationMs, now)
-    .filter((judge) => judge.value.part === part.id && !judge.value.passed);
+    .filter((judge) => judge.value.part === part.id);
 }
 
 type Shapes = { ring: GraphicsContext; dot: GraphicsContext; destroy: () => void };

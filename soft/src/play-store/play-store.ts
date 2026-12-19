@@ -13,7 +13,7 @@ export type PlayState = {
   score: Timeline<PartId>;
   /** score のうち、まだ判定されていないノーツ。 */
   notes: Timeline<PartId>;
-  /** ノーツごとの判定の記録。time は叩かれた時刻。叩かれなかった Miss (passed) は、そのノーツが叩けなくなった時刻。 */
+  /** ノーツごとの判定の記録。time は叩かれた時刻。叩かれなかった Pass は、そのノーツが叩けなくなった時刻。 */
   judges: Timeline<Judge>;
   /** ゲームの段階の記録。time はその段階に入った時刻。空なら、始まるのを待っている。 */
   phases: Timeline<Phase>;
