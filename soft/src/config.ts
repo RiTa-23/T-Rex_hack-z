@@ -674,7 +674,7 @@ export const ULTRASONIC = {
   chirp: { fromHz: 17_500, toHz: 19_500, lengthMs: 60 },
   /** チャープと最初の記号のあいだのすき間。チャープの響きが記号に重ならないようにする。 */
   gapMs: 20,
-  /** データの記号。lowestHz から stepHz ずつ高くした 16 本の高さを使う。 */
+  /** データの記号。lowestHz から stepHz ずつ高くした 16 本の高さを使う。奇数番目の記号は stepHz の半分だけ上にずらす。 */
   tone: { lowestHz: 17_500, stepHz: 125, count: 16 },
   /** 1 記号の長さ。音の切れ目で「プチッ」と鳴らないよう、頭とおしりの rampMs で大きさを滑らかに変える。 */
   symbol: { lengthMs: 80, rampMs: 8 },
