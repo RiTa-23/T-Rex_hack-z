@@ -158,10 +158,10 @@ export const CHEER_POWER = {
   rate: 2,
   /** 出ているあいだのゲージとチームの点数の色。 */
   color: 0xffd23f,
-  /** 左の脇に出すことば。x と y は中心で、lines の y はそこから測る。ゆっくり上下に揺れる。 */
+  /** 左の脇に出すことば。x と y は中心で、lines の y はそこから測る。ゆっくり上下に揺れる。上の NOW_PLAYING と下の JOIN_CODE のあいだに収める。 */
   word: {
     x: 260,
-    y: 210,
+    y: 272,
     lines: [
       { text: "おうえん", y: -84, fontSize: 72, outlineWidth: 14, fill: 0xffd23f },
       { text: "パワー!", y: 0, fontSize: 72, outlineWidth: 14, fill: 0xffd23f },
@@ -190,6 +190,19 @@ export const CHEER_POWER = {
       ],
     },
   },
+} as const;
+
+/**
+ * 遊んでいる曲の名前と作者。途中から見た人にも分かるよう、準備を待つあいだから演奏が終わるまで左上に出しておく。
+ * QR (JOIN_CODE) と同じ列の上端に、同じ幅の紙色の札で書く。x は札の中心、y は札の上端。中の y は札の上端から文字の中心まで。
+ * 名前が長くて maxWidth を超えたら、文字を縮めて収める。
+ */
+export const NOW_PLAYING = {
+  x: 260,
+  y: 24,
+  panel: { width: 280, height: 96, radius: 24 },
+  title: { prefix: "♪ ", y: 38, fontSize: 32, maxWidth: 248 },
+  artist: { prefix: "音楽：", y: 74, fontSize: 22, maxWidth: 248 },
 } as const;
 
 /** 応援に参加するための QR。紙色の札に、ことばと一緒に書く。x は札の中心、y は札の上端。 */
