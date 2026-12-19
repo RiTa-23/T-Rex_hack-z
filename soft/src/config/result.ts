@@ -23,6 +23,8 @@ const GOLD_PALE = mix(COLORS.gold, 0.2, COLORS.white);
  * 大きさと間隔は、設計上の画面 (SCREEN) の px。色は絵本ふうの配色 (COLORS) と、それをまぜた色だけを使う。
  */
 export const RESULT = {
+  /** true のあいだは、キャラだけをプレイ画面と同じ位置に出す。ほかは作ってあるが見せない。 */
+  charactersOnly: true as boolean,
   /** 画面全体に敷く下地。画面の center を中心に、inner から outer へ楕円に広がる。 */
   backdrop: { inner: COLORS.white, outer: COLORS.paper, center: { x: 0.5, y: 0.35 } },
   /** 中身を置く範囲の上端と下端。 */
