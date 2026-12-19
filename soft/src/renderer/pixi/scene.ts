@@ -3,6 +3,7 @@ import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { creditOf, type Song } from "#/score/chart";
 import { createPowerGlow } from "#/renderer/pixi/cheer-power";
 import { createBackground } from "./background";
+import { createHitBloom } from "./hit-bloom";
 import { loadFont } from "./font";
 import { createMessages } from "./message";
 import { createParts } from "./parts";
@@ -26,6 +27,7 @@ export async function createScene(
   return new Container({
     children: [
       background,
+      createHitBloom(renderer, state),
       createPowerGlow(renderer, state),
       createPenlights(renderer, state, song),
       parts,
