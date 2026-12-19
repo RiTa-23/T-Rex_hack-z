@@ -56,6 +56,6 @@ function notesOnLane({ now, notes }: ReadonlyPlayState, part: Part) {
 // 落ちる速さ (px/ms)。レーンの上端からレセプターまでを、ちょうど APPROACH_MS で進む。
 const SPEED = (LANE.receptor.y - LANE.top) / APPROACH_MS;
 
-function noteY(remainingMs: number) {
+export function noteY(remainingMs: number) {
   return LANE.receptor.y - remainingMs * SPEED;
 }

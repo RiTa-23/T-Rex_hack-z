@@ -1,20 +1,23 @@
 import { Container, Graphics } from "pixi.js";
 import { COLORS, LANE, OUTLINE_WIDTH, PART, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { createNotes } from "./notes";
+import { barTimes, type Song } from "#/score/chart";
+import { createNotes, noteY } from "./notes";
 
 const HEIGHT = LANE.bottom - LANE.top;
 
 // 上から落ちてくる式の縦レーン。帯と、その下端のレセプターと、落ちてくるノーツ。
 // 左上を原点に、パート 1 つぶんの幅で描く。
-export function createLane(part: Part, state: ReadonlyPlayState) {
+export function createLane(part: Part, state: ReadonlyPlayState, song: Song) {
   const notes = createNotes(part, state);
+  const lines = createBarLines(state, song);
   const mask = createNotesMask();
-  notes.mask = mask;
+  const moving = new Container({ children: [lines, notes] });
+  moving.mask = mask;
 
   // ノーツはレセプターの上を通る。
   return new Container({
-    children: [createTrack(part.color), createReceptor(part.color), mask, notes],
+    children: [createTrack(part.color), createReceptor(part.color), mask, moving],
   });
 }
 
@@ -49,4 +52,22 @@ function createNotesMask() {
       PART.width / 2 - inset,
     )
     .fill({ color: 0xffffff });
+}
+
+// 小節線はノーツと同じ位置の計算を使い、ノーツの後ろに控えめに描く。
+function createBarLines(state: ReadonlyPlayState, song: Song) {
+  const view = new Graphics();
+  const times = barTimes(song);
+  view.onRender = () => {
+    view.clear();
+    const playing = state.phases.entries.find((entry) => entry.value === "playing");
+    if (!playing) return;
+    for (const time of times) {
+      const y = noteY(playing.time + time - state.now);
+      if (y < LANE.top || y > LANE.bottom) continue;
+      view.moveTo(12, y).lineTo(PART.width - 12, y);
+    }
+    view.stroke({ color: COLORS.ink, alpha: 0.3, width: 3, cap: "round" });
+  };
+  return view;
 }

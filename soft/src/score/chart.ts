@@ -48,6 +48,15 @@ export function beatMs(song: Song): number {
   return 60_000 / song.bpm;
 }
 
+/** 各小節の頭の時刻。startMs は曲を流し始める時刻。 */
+export function barTimes(song: Song, startMs = 0): number[] {
+  const count = song.sections.reduce((total, section) => total + section.bars.taiko.length, 0);
+  return Array.from(
+    { length: count },
+    (_, index) => startMs + song.firstBarMs + index * beatMs(song) * 4,
+  );
+}
+
 // 全パートを 1 本にまとめた譜面。startMs は曲を流し始める時刻。
 export function createScore(song: Song, startMs = 0): IReadonlyTimeline<PartId> {
   const stepMs = beatMs(song) / 2;

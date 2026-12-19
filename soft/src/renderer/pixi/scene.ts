@@ -20,7 +20,7 @@ export async function createScene(
   joinCode: JoinCodeSwitch,
 ) {
   // 文字は書体が届いてから作る。先に作ると、代わりの書体で描いたまま残る。
-  const [parts] = await Promise.all([createParts(renderer, state), loadFont()]);
+  const [parts] = await Promise.all([createParts(renderer, state, song), loadFont()]);
 
   return new Container({
     children: [
