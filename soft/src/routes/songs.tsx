@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
-import { FullscreenButton } from "#/components/fullscreen-button";
+import { SettingsButton } from "#/components/settings-button";
 import { HazeBackground } from "#/components/haze-background";
 import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
@@ -57,7 +57,7 @@ function SongSelect() {
       style={{ fontFamily: FONT_FAMILY }}
     >
       <HazeBackground />
-      <FullscreenButton />
+      <SettingsButton />
 
       <h1 className="text-[min(8vh,6vw)] font-bold">{SONG_SELECT.title}</h1>
 

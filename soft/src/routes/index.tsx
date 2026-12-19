@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
-import { FullscreenButton } from "#/components/fullscreen-button";
+import { SettingsButton } from "#/components/settings-button";
 import { HazeBackground } from "#/components/haze-background";
 import { Logo } from "#/components/logo";
 import { FONT_FAMILY, PARTS, TITLE } from "#/config";
@@ -35,7 +35,7 @@ function Title() {
   return (
     <>
       <HazeBackground />
-      <FullscreenButton />
+      <SettingsButton />
       <button
         type="button"
         onClick={() => setStarted(true)}
