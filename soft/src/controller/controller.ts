@@ -1,5 +1,6 @@
 import { Application } from "pixi.js";
 import { connectScreen } from "#/cheer/connect";
+import type { JoinCodeSwitch } from "#/cheer/qr-mode";
 import type { CheerTally } from "#/cheer/protocol";
 import { cheerUrl } from "#/cheer/room-name";
 import { stageOf } from "#/cheer/stage";
@@ -32,24 +33,39 @@ export type Controller = {
 // room は、会場の応援を受け取る部屋の名前。song は遊ぶ曲。
 // onBack は、リザルトのあとに曲を選ぶ画面へ戻るときに呼ぶ。画面を移るのは呼んだ側に任せる。
 // ultrasonic なら超音波モード。部屋の名前を超音波で流し、曲と楽器の音は超音波の帯域を空けて鳴らす。
+// joinCode は、参加用の QR を出すかどうか。呼んだ側が書き換えれば、遊び直さずにその場で切り替わる。
 export async function createController(
   host: HTMLElement,
   room: string,
   song: Song,
   onBack: () => void,
   ultrasonic = false,
+  joinCode: JoinCodeSwitch = { shown: true },
 ): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
   const musicLoading = createMusic(song, { lowpass: ultrasonic });
-  await app.init({
+  const appLoading = app.init({
     resizeTo: host,
     background: COLORS.paper,
     antialias: true,
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
-  const music = await musicLoading;
+  const [appResult, musicResult] = await Promise.allSettled([appLoading, musicLoading]);
+  if (appResult.status === "rejected") {
+    if (musicResult.status === "fulfilled") musicResult.value.destroy();
+    throw appResult.reason;
+  }
+  if (musicResult.status === "rejected") {
+    app.destroy(true, { children: true });
+    throw musicResult.reason;
+  }
+  const music = musicResult.value;
+
+  // ボタンなどで表示領域だけの大きさが変わった場合も、canvas を合わせる。
+  const resizeObserver = new ResizeObserver(() => app.queueResize());
+  resizeObserver.observe(host);
 
   const clock = createClock();
   const input = createInput(clock);
@@ -118,6 +134,7 @@ export async function createController(
     cheer.report(info ? { ...stage, beacon: info } : stage);
   });
   const unmount = () => {
+    resizeObserver.disconnect();
     input.stop();
     window.removeEventListener("keydown", onKeyDown);
     cheer.close();
@@ -133,6 +150,7 @@ export async function createController(
         playStore.state,
         cheerUrl(window.location.origin, room, ultrasonic),
         song,
+        joinCode,
       ),
     );
   } catch (error) {

@@ -5,6 +5,19 @@ export type MicrophoneListener = {
   onChirp?: (heardAt: number) => void;
   /** 部屋の名前が読めたとき。 */
   onRoom?: (room: string) => void;
+  /** 12 個の記号のうち、いくつを読めたか。増えたときに呼ぶ。 */
+  onProgress?: (heard: number, total: number) => void;
+};
+
+/**
+ * 先に済ませておくマイクの準備 (音の処理の用意と AudioWorklet の読み込み)。
+ * 「おとで さがす」を押す前に済ませておき、押してから聞き始めるまでを短くする。
+ * マイクそのものは押すまで使わない (使っている印が出てしまうため)。
+ */
+export type MicrophoneWarmup = {
+  context: AudioContext;
+  module: Promise<void>;
+  dispose: () => void;
 };
 
 export type Microphone = {
@@ -21,7 +34,7 @@ const TAP = `
 class UltrasonicTap extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.buffer = new Float32Array(2048);
+    this.buffer = new Float32Array(1024);
     this.filled = 0;
     this.start = 0;
   }
@@ -46,11 +59,35 @@ const MAX_GAP_SECONDS = 1;
 // 音の時計と performance.now の対応を、直近のいくつの届き方から決めるか。
 const CLOCK_SAMPLES = 50;
 
-// スマホのマイクで超音波を聞く。ボタンを押した処理の中で呼ぶ (iPhone は、そうしないと音の処理を始められない)。
-// HTTPS か localhost でしか使えない。
-export function createMicrophone(initial: MicrophoneListener = {}): Microphone {
-  let listener = initial;
+/** マイクの準備を先に済ませる。ボタンを押す前に呼んでよい (音の処理は止まったまま用意される)。 */
+export function warmUpMicrophone(): MicrophoneWarmup {
   const context = new AudioContext();
+  const module = loadTap(context);
+  // 読み込みに失敗しても、押したときにもう一度読み込む。ここでは知らせない。
+  module.catch(() => {});
+  return { context, module, dispose: () => void context.close().catch(() => {}) };
+}
+
+// 読み込めないときは、その場で投げずに失敗した Promise を返す (AudioWorklet のない古いブラウザなど)。
+// そうすれば、先に作った AudioContext を閉じる道筋がいつも残る。
+function loadTap(context: AudioContext): Promise<void> {
+  const url = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
+  try {
+    return context.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    return Promise.reject(error);
+  }
+}
+
+// スマホのマイクで超音波を聞く。ボタンを押した処理の中で呼ぶ (iPhone は、そうしないと音の処理を始められない)。
+// HTTPS か localhost でしか使えない。warmup があれば、先に済ませた準備を使う (使い終わったら閉じる)。
+export function createMicrophone(
+  initial: MicrophoneListener = {},
+  warmup?: MicrophoneWarmup,
+): Microphone {
+  let listener = initial;
+  const context = warmup?.context ?? new AudioContext();
   void context.resume().catch(() => {});
   let stream: MediaStream | undefined;
   let closed = false;
@@ -61,15 +98,25 @@ export function createMicrophone(initial: MicrophoneListener = {}): Microphone {
   const ready = (async () => {
     try {
       receiver = createReceiver(sampleRate, forward());
+      // AudioWorklet の読み込みと、マイクの許可を待つのを同時に進める。
+      // 先に読み込んであれば、それを使う。失敗していたら読み込み直す。
+      const module = (warmup?.module ?? Promise.reject(new Error("先に読み込んでいない"))).catch(
+        () => loadTap(context),
+      );
       // 高い音が消されないよう、エコー除去・雑音除去・音量の自動調整を切る。
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-      });
+      // 許可が下りたらすぐ覚えておく。読み込みが先に失敗していても、止められるようにするため。
+      const permission = navigator.mediaDevices
+        .getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        })
+        .then((granted) => {
+          if (closed) for (const track of granted.getTracks()) track.stop();
+          else stream = granted;
+          return granted;
+        });
+      const [granted] = await Promise.all([permission, module]);
       if (closed) throw new Error("閉じたあとに許可された");
-      const url = URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }));
-      await context.audioWorklet.addModule(url);
-      URL.revokeObjectURL(url);
-      const source = new MediaStreamAudioSourceNode(context, { mediaStream: stream });
+      const source = new MediaStreamAudioSourceNode(context, { mediaStream: granted });
       const tap = new AudioWorkletNode(context, "ultrasonic-tap");
       // 音の出口までつながないと、処理されないブラウザがある。音は出さない。
       const silent = new GainNode(context, { gain: 0 });
@@ -98,6 +145,7 @@ export function createMicrophone(initial: MicrophoneListener = {}): Microphone {
         listener.onChirp?.(((first + index) / sampleRate) * 1000 + Math.min(...offsets));
       },
       onRoom: (room: string) => listener.onRoom?.(room),
+      onProgress: (heard: number, total: number) => listener.onProgress?.(heard, total),
     };
   }
 

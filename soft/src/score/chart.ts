@@ -29,9 +29,18 @@ export type Song = {
 /** 1 小節に入る 8 分音符の数。 */
 export const STEPS_PER_BAR = 8;
 
-/** プレイ画面の案内の札の下に書く、曲の名前と作者。 */
-export function creditOf({ title, artist }: Song): string {
-  return `きょく: ${title} (音楽：${artist})`;
+/** じぶんの曲の作者の欄に書くことば。 */
+export const MY_SONG_ARTIST = "じぶんで いれた きょく";
+
+/** 画面に「音楽：〜」を出す曲か。じぶんで入れた曲は作者がいないので出さない。 */
+export function showsArtist({ artist }: Song): boolean {
+  return artist !== MY_SONG_ARTIST;
+}
+
+/** プレイ画面の案内の札の下に書く、曲の名前と作者。じぶんの曲は名前だけ。 */
+export function creditOf(song: Song): string {
+  const name = `きょく: ${song.title}`;
+  return showsArtist(song) ? `${name} (音楽：${song.artist})` : name;
 }
 
 /** 1 拍のミリ秒。 */

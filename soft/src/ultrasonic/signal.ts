@@ -35,8 +35,10 @@ export const FRAME_MS =
   ULTRASONIC.chirp.lengthMs + ULTRASONIC.gapMs + ULTRASONIC.symbols * ULTRASONIC.symbol.lengthMs;
 
 /** k 番目の高さ (Hz)。 */
-export function toneHz(k: number): number {
-  return ULTRASONIC.tone.lowestHz + k * ULTRASONIC.tone.stepHz;
+export function toneHz(k: number, position = 0): number {
+  const { lowestHz, stepHz } = ULTRASONIC.tone;
+  // 奇数番目の記号は音の並びを半分ずらす。前の記号の残響が、次の記号の候補の音に重ならないようにする。
+  return lowestHz + (k + (position % 2) / 2) * stepHz;
 }
 
 /** チャープの波形。聞く側は、これと似ている場所を探す。 */
@@ -69,7 +71,7 @@ export function renderFrame(
   symbols.forEach((symbol, k) => {
     if (rests(k)) return;
     const start = layout.symbolAt(k);
-    const step = (2 * Math.PI * toneHz(symbol)) / sampleRate;
+    const step = (2 * Math.PI * toneHz(symbol, k)) / sampleRate;
     for (let n = 0; n < layout.symbol; n++) {
       frame[start + n] = Math.sin(step * n) * envelope(n, layout.symbol, layout.ramp);
     }

@@ -9,6 +9,8 @@ export type ReceiverListener = {
   onChirp?: (index: number) => void;
   /** 部屋の名前が読めたとき。読めるたびに呼ぶ。 */
   onRoom?: (room: string) => void;
+  /** 12 個の記号のうち、いくつを一度でも読めたか。増えたときに呼ぶ。待っているあいだの手ごたえに使う。 */
+  onProgress?: (heard: number, total: number) => void;
 };
 
 export type Receiver = {
@@ -19,6 +21,10 @@ export type Receiver = {
 // 1 つの記号の読み取り。16 本の高さの強さを、合計が 1 になるように割ったもの。読めなかった記号は null。
 type SymbolReading = Float64Array | null;
 
+// 1 つのフレームの読み取り。start はフレームの頭 (チャープの始まり) のサンプルの番号。
+// 記号は届いたものから順に読む。read[k] は、k 番目の記号をもう調べたか (読めなかったものも含む)。
+type FrameReading = { start: number; symbols: SymbolReading[]; read: boolean[] };
+
 // 畳み込みに使う FFT の長さの最小。チャープより十分長くする (下の fftSizeFor)。
 const MIN_FFT_SIZE = 1 << 13;
 
@@ -28,6 +34,11 @@ const MIN_FFT_SIZE = 1 << 13;
 // 2. チャープの波形と畳み込み、似ている度合い (正規化した相互相関、0 から 1) が高い場所を探す
 // 3. 見つかったら、その場所を基準に 12 個の記号の位置で 16 本の高さの強さを測る
 // 4. 直近のフレームの読み取りを足し合わせて読む。休んだ記号やかき消された記号を、ほかのフレームで補う
+//
+// すぐ読めるように、2 つの工夫をする。
+// - 同じフレームが繰り返し流れているので、聞き始めて最初のチャープより前に聞いた音も、1 つ前のフレームの後半として読む。
+//   チャープを待ってからフレームを聞き直さなくてよいので、どこから聞き始めても、ほぼ 1 フレームの長さで読める
+// - フレームの終わりを待たず、記号が届くたびに読み、12 個がそろった時点で読む
 export function createReceiver(sampleRate: number, listener: ReceiverListener): Receiver {
   const layout = frameLayout(sampleRate);
   const highpass = createHighpass(ULTRASONIC.listen.highpassHz, sampleRate);
@@ -50,9 +61,12 @@ export function createReceiver(sampleRate: number, listener: ReceiverListener): 
   let correlated = 0;
   // チャープの候補。いちばん似ていた場所と、その度合い。
   let candidate: { index: number; score: number } | undefined;
-  // 見つけたチャープのうち、うしろの記号がまだ届ききっていないもの。
-  let waiting: number[] = [];
-  let readings: SymbolReading[][] = [];
+  // 直近のフレームの読み取り。
+  let frames: FrameReading[] = [];
+  // 最後に見つけたチャープの位置。
+  let lastChirp: number | undefined;
+  let heard = 0;
+  const window = layout.symbol - 2 * layout.ramp;
 
   const at = (index: number) => history[index % HISTORY];
   const copy = (start: number, length: number) => {
@@ -103,28 +117,45 @@ export function createReceiver(sampleRate: number, listener: ReceiverListener): 
 
   const found = (index: number) => {
     listener.onChirp?.(index);
-    waiting.push(index);
+    // しばらくチャープを聞いていなかったら (聞き始めたばかりなど)、1 つ前のフレームも読む。
+    // そのころにはまだ聞いていなかった記号は、読めなかったものになる。
+    const first = lastChirp === undefined || index - lastChirp > layout.frame * 1.5;
+    lastChirp = index;
+    const starts = first ? [index - layout.frame, index] : [index];
+    const added = starts.map((start) => ({
+      start,
+      symbols: Array.from({ length: ULTRASONIC.symbols }, (): SymbolReading => null),
+      read: Array.from({ length: ULTRASONIC.symbols }, () => false),
+    }));
+    frames = [...frames, ...added].slice(-ULTRASONIC.listen.frames);
   };
 
-  // チャープのうしろの記号が届ききったフレームを読む。
-  const readFrames = () => {
-    const ready = waiting.filter((start) => start + layout.frame <= received);
-    waiting = waiting.filter((start) => start + layout.frame > received);
-    for (const start of ready) {
-      // 古すぎて覚えていない音は読めない。
-      if (received - start > HISTORY) continue;
-      readings = [...readings, readFrame(start)].slice(-ULTRASONIC.listen.frames);
-      const room = decodeReadings([readings.at(-1)!]) ?? decodeReadings(readings);
-      if (room) listener.onRoom?.(room);
+  // 届いた記号を読み、そろったら部屋の名前を読む。
+  const readSymbols = () => {
+    let changed = false;
+    for (const frame of frames) {
+      for (let k = 0; k < ULTRASONIC.symbols; k++) {
+        if (frame.read[k]) continue;
+        const from = frame.start + layout.symbolAt(k) + layout.ramp;
+        if (from + window > received) continue;
+        frame.read[k] = true;
+        // 聞き始める前の音と、古すぎて覚えていない音は読めない。
+        if (from < 0 || received - from > HISTORY) continue;
+        frame.symbols[k] = readSymbol(copy(from, window), sampleRate, k);
+        changed ||= frame.symbols[k] !== null;
+      }
     }
-  };
-
-  const readFrame = (start: number): SymbolReading[] => {
-    const window = layout.symbol - 2 * layout.ramp;
-    return Array.from({ length: ULTRASONIC.symbols }, (_, k) => {
-      const samples = copy(start + layout.symbolAt(k) + layout.ramp, window);
-      return readSymbol(samples, sampleRate);
-    });
+    if (!changed) return;
+    const readings = frames.map((frame) => frame.symbols);
+    const count = heardSymbols(readings);
+    if (count > heard) {
+      heard = count;
+      listener.onProgress?.(heard, ULTRASONIC.symbols);
+    }
+    // まず一番新しいフレームだけで読む。前のフレームの読み違いに引きずられず、きれいに聞こえた 1 回で入れるように。
+    // 読めなければ、ほかのフレームと足し合わせて読む。
+    const room = decodeReadings([readings.at(-1)!]) ?? decodeReadings(readings);
+    if (room) listener.onRoom?.(room);
   };
 
   return {
@@ -133,7 +164,7 @@ export function createReceiver(sampleRate: number, listener: ReceiverListener): 
       for (let n = 0; n < filtered.length; n++) history[(received + n) % HISTORY] = filtered[n];
       received += filtered.length;
       correlate();
-      readFrames();
+      readSymbols();
     },
   };
 }
@@ -150,16 +181,25 @@ function powerOfTwoAtLeast(value: number): number {
 }
 
 /** 1 つの記号の音から、16 本の高さの強さを測る。いちばん強い高さが目立たなければ、読めなかったとして null。 */
-export function readSymbol(samples: Float32Array, sampleRate: number): SymbolReading {
+export function readSymbol(samples: Float32Array, sampleRate: number, position = 0): SymbolReading {
   const { count } = ULTRASONIC.tone;
   const energies = new Float64Array(count);
   for (let k = 0; k < count; k++) {
-    energies[k] = toneEnergy(samples, 0, samples.length, toneHz(k), sampleRate);
+    energies[k] = toneEnergy(samples, 0, samples.length, toneHz(k, position), sampleRate);
   }
   const sorted = Array.from(energies).sort((a, b) => b - a);
   if (!(sorted[0] > 0) || sorted[0] < sorted[1] * ULTRASONIC.listen.toneMargin) return null;
   const total = sorted.reduce((sum, value) => sum + value, 0);
   return energies.map((value) => value / total);
+}
+
+// 12 個の記号のうち、どれかのフレームで一度でも読めたものの数。
+function heardSymbols(frames: readonly SymbolReading[][]): number {
+  let count = 0;
+  for (let k = 0; k < ULTRASONIC.symbols; k++) {
+    if (frames.some((frame) => frame[k] !== null)) count += 1;
+  }
+  return count;
 }
 
 /** フレームごとの読み取りを足し合わせて、部屋の名前を読む。どこかの記号が一度も読めていなければ undefined。 */

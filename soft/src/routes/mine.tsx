@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
+import { FullscreenButton } from "#/components/fullscreen-button";
 import { FONT_FAMILY } from "#/config";
 import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
 import { CdPicker } from "#/my-songs/cd-picker";
 import { folderOfDrop, folderOfInput, type Folder } from "#/my-songs/folder";
 import { toPreviewSong, type MySongRecord } from "#/my-songs/store";
+import type { PreviewTarget } from "#/song-select/preview";
 import { useMySongs, type Running } from "#/my-songs/use-my-songs";
 import { nextSelect, type SelectInput, type SelectState } from "#/song-select/song-select";
 import {
@@ -21,12 +24,17 @@ import {
   SongCardBody,
 } from "#/song-select/ui";
 import { useSelectKeys } from "#/song-select/use-select-keys";
+import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 import { readUltrasonic } from "#/ultrasonic/mode";
 
 export const Route = createFileRoute("/mine")({
   component: MySongs,
-  // ?room= と ?ultrasonic= は、そのまま /play と / に引き継ぐ。
-  validateSearch: (search) => ({ ...readRoom(search), ...readUltrasonic(search) }),
+  // ?room= と ?ultrasonic= と ?qr= は、そのまま /play と / に引き継ぐ。
+  validateSearch: (search) => ({
+    ...readRoom(search),
+    ...readUltrasonic(search),
+    ...readQr(search),
+  }),
 });
 
 // じぶんの曲の画面。端末に保存した曲を並べ、右の「きょくを ふやす」で曲を足す。
@@ -121,6 +129,10 @@ function MySongs() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedSong, select.confirming, picking]);
 
+  // 選んでいる曲の聞きどころを流す。CD から選んでいるあいだは、そちらの邪魔をしないよう止める。
+  const previewSong = picking ? undefined : selectedSong;
+  useSongPreview(useMemo(() => previewSong && previewOfMySong(previewSong), [previewSong]));
+
   return (
     <div
       className="flex min-h-dvh flex-col items-center justify-center gap-[3vh] overflow-hidden px-[4vw] py-[4vh] select-none"
@@ -140,6 +152,7 @@ function MySongs() {
         mine.add(event.dataTransfer.files);
       }}
     >
+      <FullscreenButton />
       <h1 className="text-[min(9vh,7vw)] font-bold">じぶんの きょく</h1>
       <p className={`${CARD_TEXT.body} min-h-[1.6em] text-center font-bold`}>
         {mine.error ??
@@ -357,4 +370,9 @@ function DeleteConfirm({
       </div>
     </div>
   );
+}
+
+/** じぶんの曲を流すとき。曲のファイルは、保存してあるものを読む。 */
+function previewOfMySong(record: MySongRecord): PreviewTarget {
+  return { ...previewOfSong(toPreviewSong(record)), load: () => record.file.arrayBuffer() };
 }
