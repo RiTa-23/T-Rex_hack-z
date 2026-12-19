@@ -1,94 +1,222 @@
-import { Container, Graphics } from "pixi.js";
-import {
-  COLORS,
-  JUDGE_EFFECT,
-  MESSAGE,
-  OUTLINE_WIDTH,
-  PARTS,
-  RESULT,
-  SONG_SELECT,
-  TEAM_POINTS,
-  type Part,
-} from "#/config";
-import { canGoBack } from "#/controller/back";
+import { Container, Graphics, Sprite, Texture, type Renderer } from "pixi.js";
+import type { CheerRank } from "#/cheer/protocol";
+import { CHEER, PARTS, RESULT, SCREEN, SONG_SELECT, TEAM_POINTS } from "#/config";
 import { latestPhaseOf } from "#/controller/phase";
-import { bestParts, teamPoints } from "#/controller/points";
-import { countPartJudges, teamHitPercentage } from "#/controller/result";
+import { generateResult, type ResultSummary } from "#/controller/result";
+import { resultPraise } from "#/controller/result-praise";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { hasRanking } from "#/renderer/pixi/cheer-ranking";
-import { pop } from "#/renderer/pixi/easing";
-import { createInkText, createOutlinedText } from "#/renderer/pixi/text";
+import { lerp, sway } from "#/renderer/pixi/easing";
+import { fitToScreen } from "#/renderer/pixi/fit";
+import { createResultPart, lineUp } from "#/renderer/pixi/result-part";
+import { createText, fitText } from "#/renderer/pixi/text";
 
-// リザルト。「おしまい!」のあとに、チーム全体の点数と叩けた率、いちばん上手く叩けたパートを出す。
-// 会場の応援のランキング (cheer-ranking) を右に並べるときは、札を左に寄せる。
+// リザルト。「おしまい!」のあとに、プレイ画面をまるごと覆って出す。
+// 上から、見出しとお祝いのことばとチームの点数・キャラと楽器ごとの札・会場の応援のランキング・戻る案内。
+// 中身は設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。下地だけは画面いっぱいに敷く。
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
-export function createResult(state: ReadonlyPlayState) {
-  const { width, height, radius, paddingX } = RESULT.panel;
-  const panel = new Graphics()
-    .roundRect(-width / 2, -height / 2, width, height, radius)
-    .fill({ color: COLORS.paper })
-    .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
+export async function createResult(renderer: Renderer, state: ReadonlyPlayState) {
+  const backdrop = createBackdrop(renderer);
+  const header = createHeader();
+  const parts = await Promise.all(PARTS.map(createResultPart));
+  const ranking = createRanking();
+  const back = createBack();
 
-  const title = createInkText(RESULT.title.fontSize);
-  title.text = RESULT.title.text;
-  title.y = RESULT.title.y;
-  const points = createOutlinedText(RESULT.points);
-  points.y = RESULT.points.y;
-  const hitRate = createInkText(RESULT.hitRate.fontSize);
-  hitRate.y = RESULT.hitRate.y;
-  const praise = createInkText(RESULT.praise.fontSize);
-  praise.y = RESULT.praise.y;
-
-  const { fontSize, columnOffset, rowGap, y } = RESULT.partJudges;
-  const partRows = PARTS.map((part, index) => {
-    const label = createInkText(fontSize);
-    label.x = index % 2 === 0 ? -columnOffset : columnOffset;
-    label.y = y + Math.floor(index / 2) * rowGap;
-    return { part, label };
+  const content = new Container({
+    children: [header.view, ...parts.map(({ view }) => view), ranking.view, back],
   });
+  fitToScreen(content, renderer, "middle");
 
-  // 曲を選ぶ画面へ戻る案内。札は pop でふくらむので、案内はその外に置いて揺らす。
-  const back = createOutlinedText(RESULT.back);
-  back.text = `${PARTS.find(({ id }) => id === SONG_SELECT.cancel)!.name}${RESULT.back.text}`;
-
-  const card = new Container({
-    children: [panel, title, points, hitRate, praise, ...partRows.map(({ label }) => label)],
-  });
-  const view = new Container({ children: [card, back] });
-  view.position.set(MESSAGE.x, RESULT.y);
-
+  const view = new Container({ children: [backdrop, content] });
+  view.visible = false;
   view.onRender = () => {
-    const result = latestPhaseOf(state.phases, "result", state.now);
-    view.visible = result !== undefined;
-    if (!result) return;
-    view.x = hasRanking(state) ? RESULT.withRanking.x : MESSAGE.x;
+    const phase = latestPhaseOf(state.phases, "result", state.now);
+    view.visible = phase !== undefined;
+    if (!phase) return;
+    const since = state.now - phase.time;
+    const result = generateResult(state);
 
-    points.text = `${teamPoints(state)}${TEAM_POINTS.unit}`;
-    hitRate.text = `たたけた率 ${teamHitPercentage(state).toFixed(1)}%`;
-    for (const { part, label } of partRows) {
-      const { perfect, good, miss } = countPartJudges(state, part.id);
-      const { grades } = JUDGE_EFFECT;
-      label.text = `${part.name}  ${grades.perfect.word} ${perfect}  ${grades.good.word} ${good}  ${grades.miss.word} ${miss}`;
-      label.scale.set(1);
-      label.scale.set(Math.min(1, (width / 2 - paddingX * 2) / label.width));
+    // 上から順に積む。高さが変わるのは、達成の印が出た列と、ランキングの行の数。
+    const { area, headerHeight, parts: partsStyle } = RESULT;
+    const partsHeight = Math.max(...parts.map((part, index) => part.height(result.parts[index])));
+    const rankingHeight = ranking.height(result.ranking);
+    const backTop = headerHeight + partsHeight + partsStyle.marginBottom + rankingHeight;
+    const height = backTop + RESULT.back.marginTop + RESULT.back.height;
+    const top = area.top + (area.bottom - area.top - height) / 2;
+
+    header.view.y = top;
+    header.show(result, since);
+    const winners = new Set(result.best.map(({ id }) => id));
+    for (const [index, part] of parts.entries()) {
+      part.view.x = SCREEN.width / 2 + (index - (parts.length - 1) / 2) * partsStyle.pitch;
+      part.view.y = top + headerHeight + partsStyle.pivotY;
+      part.show(
+        result.parts[index],
+        winners.has(PARTS[index].id),
+        since - index * partsStyle.bob.delayMs,
+      );
     }
-    praise.text = praiseFor(bestParts(state));
-    // 同点のパートが多くて長くなったら、札に収まるまで縮める。
-    praise.scale.set(1);
-    praise.scale.set(Math.min(1, (width - paddingX * 2) / praise.width));
-    card.scale.set(pop((state.now - result.time) / RESULT.pop.popMs, RESULT.pop.from, 1));
-
-    const { waitMs, fadeMs, bob, y } = RESULT.back;
-    back.visible = canGoBack(state.phases, state.now);
-    back.alpha = Math.min(1, (state.now - result.time - waitMs) / fadeMs);
-    back.y = y + Math.sin((state.now / bob.periodMs) * Math.PI * 2) * bob.height;
+    ranking.view.y = top + headerHeight + partsHeight + partsStyle.marginBottom;
+    ranking.show(result.ranking);
+    back.y = top + backTop + RESULT.back.marginTop;
   };
   return view;
 }
 
-function praiseFor(best: Part[]): string {
-  const { one, all, none } = RESULT.praise;
-  if (best.length === 0) return none;
-  if (best.length === PARTS.length) return all;
-  return `${best.map((part) => part.name).join("と")}${one}`;
+// 画面いっぱいに敷く下地。中心から外へ楕円に色が変わる。小さな canvas に描いて、画面の大きさに引きのばす。
+function createBackdrop(renderer: Renderer) {
+  const { inner, outer, center } = RESULT.backdrop;
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const context = canvas.getContext("2d");
+  if (context) {
+    // いちばん遠い角を通る楕円まで広げる。
+    const radiusX = Math.max(center.x, 1 - center.x) * Math.SQRT2 * size;
+    const radiusY = Math.max(center.y, 1 - center.y) * Math.SQRT2 * size;
+    context.translate(center.x * size, center.y * size);
+    context.scale(radiusX, radiusY);
+    const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
+    gradient.addColorStop(0, inner);
+    gradient.addColorStop(1, outer);
+    context.fillStyle = gradient;
+    context.fillRect(-2, -2, 4, 4);
+  }
+  const texture = Texture.from(canvas);
+  const sprite = new Sprite(texture);
+  const fit = () => sprite.setSize(renderer.screen.width, renderer.screen.height);
+  fit();
+  renderer.on("resize", fit);
+  sprite.on("destroyed", () => {
+    renderer.off("resize", fit);
+    texture.destroy(true);
+  });
+  return sprite;
+}
+
+// 見出しと、お祝いのことばと、チーム全体の点数の札。上端が原点で、横は画面の中央。
+function createHeader() {
+  const { heading, praise, total } = RESULT;
+  const title = createText(heading.fontSize, heading.color);
+  title.text = heading.text;
+  title.y = heading.y;
+  const word = createText(praise.fontSize, RESULT.ink);
+  word.y = praise.y;
+
+  const panel = new Graphics();
+  const label = createText(total.fontSize, RESULT.ink);
+  label.text = TEAM_POINTS.label;
+  const points = createText(total.points.fontSize, total.points.color);
+  const unit = createText(total.fontSize, RESULT.ink);
+  unit.text = TEAM_POINTS.unit;
+  label.y = unit.y = total.textY;
+  points.y = total.points.y;
+  const card = new Container({ children: [panel, label, points, unit] });
+  card.y = total.y;
+
+  const view = new Container({ children: [title, word, card] });
+  view.x = SCREEN.width / 2;
+  let drawnWidth = 0;
+  return {
+    view,
+    show: (result: ResultSummary, since: number) => {
+      const { text, celebration } = resultPraise(result);
+      const celebrates = celebration !== "good";
+      fitText(word, text, praise.maxWidth);
+      word.style.fill = celebrates ? praise.celebrate.color : RESULT.ink;
+      const { scale, halfMs } = praise.celebrate;
+      if (celebrates) word.scale.set(word.scale.x * lerp(1, scale, sway(since, halfMs)));
+
+      points.text = result.points.toLocaleString();
+      const width = lineUp([label, points, unit], total.points.gaps) + total.paddingX * 2;
+      if (width === drawnWidth) return;
+      drawnWidth = width;
+      panel
+        .clear()
+        .roundRect(
+          -width / 2,
+          -total.height / 2 + total.shadow.y,
+          width,
+          total.height,
+          total.radius,
+        )
+        .fill({ color: total.shadow.color })
+        .roundRect(-width / 2, -total.height / 2, width, total.height, total.radius)
+        .fill({ color: total.color });
+    },
+  };
+}
+
+// 会場の応援のランキング。上の余白の上端が原点で、横は画面の中央。誰にもポイントがなければ出さず、高さも取らない。
+function createRanking() {
+  const { title, marginY, width, paddingX, paddingBottom, radius, color, rows } = RESULT.ranking;
+  const panel = new Graphics();
+  const heading = createText(title.fontSize, RESULT.ink);
+  heading.text = title.text;
+  heading.y = title.y;
+  const lines = Array.from({ length: CHEER.ranking.screen }, (_, index) => {
+    const name = createText(rows.fontSize, RESULT.ink);
+    name.anchor.set(0, 0.5);
+    name.position.set(-width / 2 + paddingX, rows.y + rows.pitch * index);
+    const points = createText(rows.fontSize, RESULT.ink);
+    points.anchor.set(1, 0.5);
+    points.position.set(width / 2 - paddingX, name.y);
+    return { name, points };
+  });
+  const card = new Container({
+    children: [panel, heading, ...lines.flatMap(({ name, points }) => [name, points])],
+  });
+  card.y = marginY;
+  const view = new Container({ children: [card] });
+  view.x = SCREEN.width / 2;
+
+  const cardHeight = (count: number) => rows.y + rows.pitch * (count - 0.5) + paddingBottom;
+  let drawn = "";
+  return {
+    view,
+    height: (ranking: readonly CheerRank[]) =>
+      ranking.length > 0 ? marginY * 2 + cardHeight(Math.min(ranking.length, lines.length)) : 0,
+    show: (ranking: readonly CheerRank[]) => {
+      view.visible = ranking.length > 0;
+      // 集計は 1 秒に 1 回しか届かないので、変わったときだけ書き直す。
+      const key = JSON.stringify(ranking);
+      if (key === drawn) return;
+      drawn = key;
+      for (const [index, { name, points }] of lines.entries()) {
+        const rank = ranking[index];
+        name.visible = points.visible = rank !== undefined;
+        if (!rank) continue;
+        fitText(name, `${index + 1}. ${rank.name}`, rows.nameMaxWidth);
+        points.text = `${rank.points} ${CHEER.points.unit}`;
+      }
+      const count = Math.min(ranking.length, lines.length);
+      panel
+        .clear()
+        .roundRect(-width / 2, 0, width, cardHeight(count), radius)
+        .fill({ color });
+    },
+  };
+}
+
+// 曲を選ぶ画面へ戻る案内。上端が原点で、横は画面の中央。
+function createBack() {
+  const { text, height, paddingX, fontSize, color, border } = RESULT.back;
+  const word = createText(fontSize, RESULT.ink);
+  word.text = `${PARTS.find(({ id }) => id === SONG_SELECT.cancel)!.name}${text}`;
+  word.y = height / 2;
+  const width = word.width + paddingX * 2;
+  const inset = border.width / 2;
+  const panel = new Graphics()
+    .roundRect(
+      -width / 2 + inset,
+      inset,
+      width - border.width,
+      height - border.width,
+      height / 2 - inset,
+    )
+    .fill({ color })
+    .stroke({ color: border.color, width: border.width });
+  const view = new Container({ children: [panel, word] });
+  view.x = SCREEN.width / 2;
+  return view;
 }

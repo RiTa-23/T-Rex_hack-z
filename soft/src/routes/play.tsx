@@ -9,7 +9,6 @@ import {
   type QrSearch,
 } from "#/cheer/qr-mode";
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
-import { setResultSession } from "#/controller/result-session";
 import { JOIN_CODE } from "#/config";
 import type { Controller } from "#/controller/controller";
 import { isMySongId } from "#/my-songs/id";
@@ -118,18 +117,6 @@ function Play() {
         back,
         ultrasonic,
         qrRef.current,
-        (result, cheer, stage) => {
-          setResultSession({ result, cheer, stage, room, keep, mySong: isMySongId(songId) });
-          void navigate({
-            to: "/result",
-            search: {
-              room,
-              ...(keep !== undefined && { ultrasonic: keep }),
-              mySong: isMySongId(songId),
-              ...keepQr(qrRef.current),
-            },
-          });
-        },
       );
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
@@ -147,7 +134,7 @@ function Play() {
     };
   }, [room, songId, navigate, ultrasonic, keep]);
 
-  // 画面に出すのは Pixi の canvas だけ。窓全体を canvas に渡す。
+  // 画面に出すのは Pixi の canvas だけ。窓全体を canvas に渡す。リザルトも同じ canvas に出る。
   return <div ref={hostRef} className="h-dvh w-full overflow-hidden" />;
 }
 

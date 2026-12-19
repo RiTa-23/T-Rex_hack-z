@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { FONT_FAMILY } from "#/config";
 import { INK, PAPER, SELECTED } from "#/song-select/ui";
 
-export function FullscreenButton({ inToolbar = false }: { inToolbar?: boolean }) {
+export function FullscreenButton() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [available, setAvailable] = useState(false);
   const [error, setError] = useState(false);
@@ -34,7 +34,7 @@ export function FullscreenButton({ inToolbar = false }: { inToolbar?: boolean })
   if (!available) return null;
 
   return (
-    <div className={`flex flex-col items-end gap-1 ${inToolbar ? "" : "fixed top-3 right-3 z-40"}`}>
+    <div className="fixed top-3 right-3 z-40 flex flex-col items-end gap-1">
       <button
         type="button"
         onClick={toggleFullscreen}

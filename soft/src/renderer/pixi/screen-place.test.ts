@@ -28,4 +28,10 @@ describe("placeOnScreen", () => {
     expect(y).toBeGreaterThan(0);
     expect(y + SCREEN.height * scale).toBeCloseTo(height);
   });
+
+  it("middle なら、縮めて余った高さを上下に分ける", () => {
+    const { scale, y } = placeOnScreen({ width: 1024, height: 768 }, "middle");
+    expect(y).toBeCloseTo((768 - SCREEN.height * scale) / 2);
+    expect(placeOnScreen({ width: 1920, height: 1080 }, "middle").y).toBeCloseTo(0);
+  });
 });
