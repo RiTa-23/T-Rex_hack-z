@@ -6,6 +6,8 @@ import { createCheerMeter } from "#/renderer/pixi/cheer-meter";
 import { createPowerWord } from "#/renderer/pixi/cheer-power";
 import { createCheerRanking, createResultRanking } from "#/renderer/pixi/cheer-ranking";
 import { createJoinCode } from "#/renderer/pixi/join-code";
+import { createNowPlaying } from "#/renderer/pixi/now-playing";
+import { creditOf, type Song } from "#/score/chart";
 import { createCountdown } from "./countdown";
 import { easeOut } from "./easing";
 import { createFinish } from "#/renderer/pixi/finish";
@@ -15,13 +17,13 @@ import { createTeamPoints } from "#/renderer/pixi/team-points";
 import { createOutlinedText } from "#/renderer/pixi/text";
 
 // 案内の文字の層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-// 準備を待つあいだの札、始まる合図、演奏中のチームの点数、会場の応援とランキングと参加用の QR、曲が終わった知らせ、リザルトを出す。
-// credit は、準備を待つあいだの札の下に書く、曲の名前と作者。
+// 準備を待つあいだの札、始まる合図、演奏中のチームの点数、遊んでいる曲、会場の応援とランキングと参加用の QR、曲が終わった知らせ、リザルトを出す。
+// song は遊んでいる曲。準備を待つあいだの札の下と、左上の札に名前と作者を書く。
 export function createMessages(
   renderer: Renderer,
   state: ReadonlyPlayState,
   joinUrl: string,
-  credit: string,
+  song: Song,
 ) {
   const view = new Container({
     children: [
@@ -29,8 +31,9 @@ export function createMessages(
       createCheerMeter(state),
       createCheerRanking(state),
       createJoinCode(state, joinUrl),
+      createNowPlaying(state, song),
       createPowerWord(state),
-      createStartMessage(state, credit),
+      createStartMessage(state, creditOf(song)),
       createCountdown(state),
       createTeamPoints(state),
       createFinish(state),
