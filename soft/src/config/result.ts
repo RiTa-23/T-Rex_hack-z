@@ -1,21 +1,37 @@
+import { COLORS } from "#/config/screen";
+
 // リザルト。曲が終わったあとに、プレイ画面をまるごと覆って出す。
+
+// 2 つの色を混ぜる。ratio が 1 なら color、0 なら base。styles.css の color-mix(in srgb, …) と同じ混ぜ方。
+function mix(color: number, ratio: number, base: number) {
+  const channel = (shift: number) =>
+    Math.round(((color >> shift) & 0xff) * ratio + ((base >> shift) & 0xff) * (1 - ratio)) << shift;
+  return channel(16) | channel(8) | channel(0);
+}
+
+// styles.css の @theme にある、まぜて作る色と同じもの。HTML の画面 (曲を選ぶ画面など) と色をそろえる。
+/** 札の下に落とす、うすい影。 */
+const SHADE = mix(COLORS.ink, 0.22, COLORS.paper);
+/** 金色をうすめた地の色。 */
+const GOLD_SOFT = mix(COLORS.gold, 0.45, COLORS.white);
+const GOLD_PALE = mix(COLORS.gold, 0.2, COLORS.white);
 
 /**
  * リザルト。「おしまい!」のあとに、プレイ画面をまるごと覆って出す。出したままにする。
  * 上から、見出し・お祝いのことば・チームの点数の札・キャラと楽器ごとの札・応援のランキング・戻る案内を縦に積む。
  * 積んだ全体を area の上下のあいだの中央に置くので、ランキングや達成の印が出ると、そのぶん全体が上にずれる。
- * 大きさと間隔は、設計上の画面 (SCREEN) の px。色は絵本ふうの配色より少し明るい、リザルトだけのもの。
+ * 大きさと間隔は、設計上の画面 (SCREEN) の px。色は絵本ふうの配色 (COLORS) と、それをまぜた色だけを使う。
  */
 export const RESULT = {
   /** 画面全体に敷く下地。画面の center を中心に、inner から outer へ楕円に広がる。 */
-  backdrop: { inner: "#fff9e8", outer: "#e1f0dc", center: { x: 0.5, y: 0.35 } },
+  backdrop: { inner: COLORS.white, outer: COLORS.paper, center: { x: 0.5, y: 0.35 } },
   /** 中身を置く範囲の上端と下端。 */
   area: { top: 53, bottom: 1048 },
   /** 文字の色。strong は点数などの数字。 */
-  ink: 0x493029,
-  strong: 0xbb6144,
+  ink: COLORS.ink,
+  strong: COLORS.accent,
   /** 見出し。y は、積んだ全体の上端から文字の中心まで (header の中はどれも同じ)。 */
-  heading: { text: "♪ えんそう おつかれさま ♪", y: 18, fontSize: 24, color: 0xb66d52 },
+  heading: { text: "♪ えんそう おつかれさま ♪", y: 18, fontSize: 24, color: COLORS.accent },
   /**
    * お祝いのことば (controller/result-praise.ts)。達成したときと、よく叩けたときは、色を変えてゆっくり拡大縮小する。
    * scale まで halfMs かけて大きくなり、同じ時間で戻る。maxWidth を超えたら、文字を縮めて収める。
@@ -24,7 +40,7 @@ export const RESULT = {
     y: 80.6,
     fontSize: 52.8,
     maxWidth: 1700,
-    celebrate: { color: 0xad603e, scale: 1.035, halfMs: 1400 },
+    celebrate: { color: COLORS.accent, scale: 1.035, halfMs: 1400 },
   },
   /** チーム全体の点数の札。幅は中身に合わせる。textY は札の中心から文字の中心まで。gaps は数字の左と右のすき間。 */
   total: {
@@ -32,11 +48,11 @@ export const RESULT = {
     height: 69,
     radius: 32,
     paddingX: 22.4,
-    color: 0xfff8df,
-    shadow: { color: 0xd4bd8f, y: 3 },
+    color: COLORS.white,
+    shadow: { color: SHADE, y: 3 },
     fontSize: 24,
     textY: 3.5,
-    points: { y: -1.5, fontSize: 38.4, color: 0xc36841, gaps: [21, 14] },
+    points: { y: -1.5, fontSize: 38.4, color: COLORS.accent, gaps: [21, 14] },
   },
   /** header の高さ。ここから下にキャラの列を置く。 */
   headerHeight: 215,
@@ -57,10 +73,10 @@ export const RESULT = {
       width: 116,
       height: 33,
       fontSize: 16,
-      color: 0xffedb8,
-      border: { color: 0xc98c4e, width: 2 },
-      shadow: { color: 0xe2bd7d, y: 3 },
-      ink: 0x96502e,
+      color: GOLD_SOFT,
+      border: { color: COLORS.ink, width: 2 },
+      shadow: { color: SHADE, y: 3 },
+      ink: COLORS.ink,
     },
     /** キャラ。top は列の上端から絵の上端まで。いちばんのパートは叩いたときの絵にして、winnerScale 倍にする。 */
     character: { top: 34, size: 200, winnerScale: 1.08 },
@@ -74,11 +90,11 @@ export const RESULT = {
       y: 26,
       width: 180,
       height: 166,
-      inner: "#fff4c9",
-      outer: "#f6de9d",
+      inner: GOLD_PALE,
+      outer: GOLD_SOFT,
       /** 中心から inner の色のままの範囲と、outer の色になりきるところ。楕円の中心から角までの長さに対する割合。 */
       stops: [0.3, 0.72],
-      border: { color: "#e8c17b", width: 3, dash: [7, 4] },
+      border: { color: COLORS.gold, width: 3, dash: [7, 4] },
       pulse: { scale: 1.06, alpha: 0.7, halfMs: 2000 },
     },
     crown: {
@@ -86,18 +102,18 @@ export const RESULT = {
       y: 9.75,
       scale: 0.75,
       angle: -12,
-      fill: 0xf8cf69,
-      line: 0x66412f,
-      jewel: 0xe98a70,
-      shadow: { color: 0xfff7df, y: 2 },
+      fill: COLORS.gold,
+      line: COLORS.ink,
+      jewel: COLORS.accent,
+      shadow: { color: COLORS.white, y: 2 },
     },
     sparkles: {
       fontSize: 25.6,
       twinkle: { rise: 5, scale: 1.18, alpha: 0.6, halfMs: 1300 },
       marks: [
-        { text: "✦", x: 19, y: 50, color: 0xd99a42, delayMs: 0 },
-        { text: "✦", x: 185, y: 84, color: 0xd99a42, delayMs: 500 },
-        { text: "♪", x: 23, y: 150, color: 0xd47d64, delayMs: 250 },
+        { text: "✦", x: 19, y: 50, color: COLORS.gold, delayMs: 0 },
+        { text: "✦", x: 185, y: 84, color: COLORS.gold, delayMs: 500 },
+        { text: "♪", x: 23, y: 150, color: COLORS.accent, delayMs: 250 },
       ],
     },
     /**
@@ -110,8 +126,8 @@ export const RESULT = {
       height: 196,
       radius: 22.4,
       borderWidth: 4,
-      color: 0xfffaf0,
-      shadow: { color: 0xdbcdb5, y: 4 },
+      color: COLORS.white,
+      shadow: { color: SHADE, y: 4 },
       name: { y: 32, fontSize: 22.4, maxWidth: 233 },
       /** 点と、さいこうコンボの行。数字だけ大きく、色を変える。gap は数字の左右のすき間。 */
       row: { fontSize: 16, strongFontSize: 19.2, gap: 7 },
@@ -119,7 +135,7 @@ export const RESULT = {
       combo: { y: 99.5, before: "さいこう", after: "コンボ" },
       /** 判定ごとの数。上に破線を引き、ことばの下に数を書く。xs は札の中心からの、perfect・good・miss の列の位置。 */
       judges: {
-        line: { y: 123, width: 233, color: 0xdac9ab, dash: [3, 3] },
+        line: { y: 123, width: 233, color: SHADE, dash: [3, 3] },
         xs: [-73, 3.5, 76.5],
         word: { y: 143, fontSize: 15.2 },
         count: { y: 167.5, fontSize: 17.5 },
@@ -133,7 +149,7 @@ export const RESULT = {
         paddingX: 9.6,
         grow: 36,
         fontSize: 16,
-        color: 0xfae4a6,
+        color: GOLD_SOFT,
       },
     },
     /** 列の下に空けるすき間。 */
@@ -150,7 +166,7 @@ export const RESULT = {
     paddingX: 24,
     paddingBottom: 11.6,
     radius: 22.4,
-    color: 0xfff7e4,
+    color: COLORS.white,
     rows: { y: 62, pitch: 24, fontSize: 16, nameMaxWidth: 150 },
   },
   /**
@@ -165,7 +181,7 @@ export const RESULT = {
     height: 50,
     paddingX: 23,
     fontSize: 16,
-    color: 0xfffaf0,
-    border: { color: 0x80664e, width: 2 },
+    color: COLORS.white,
+    border: { color: COLORS.ink, width: 2 },
   },
 } as const;

@@ -8,7 +8,7 @@ import { createClock } from "#/clock/clock";
 import { COLORS, CUE_LATE_MS, SONG_SELECT, ULTRASONIC, type PartId } from "#/config";
 import { canGoBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
-import { judgeHit, judgePassed, type Grade, type Judge } from "#/controller/judge";
+import { judgeHit, judgePassed, type HitGrade, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
 import { phaseAt } from "#/controller/phase";
 import { isAllReady } from "#/controller/ready";
@@ -42,7 +42,7 @@ export async function createController(
   onBack: () => void,
   ultrasonic = false,
   joinCode: JoinCodeSwitch = { shown: true },
-  onTriangleJudge?: (grade: Grade) => void,
+  onTriangleJudge?: (grade: HitGrade) => void,
 ): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。

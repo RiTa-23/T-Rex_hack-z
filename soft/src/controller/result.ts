@@ -1,5 +1,6 @@
 import { PARTS, type Part, type PartId } from "#/config";
 import { cheerPowers } from "#/cheer/gauge";
+import { isMissed } from "#/controller/judge";
 import { bestParts, tallyPart, teamPoints } from "#/controller/points";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 
@@ -26,7 +27,7 @@ export function countPartJudges(state: ReadonlyPlayState, part: PartId) {
   const counts = { perfect: 0, good: 0, miss: 0 };
   for (const { value } of state.judges.entries) {
     if (value.part === part) {
-      counts[value.grade] += 1;
+      counts[isMissed(value.grade) ? "miss" : value.grade] += 1;
     }
   }
   return counts;
@@ -50,7 +51,7 @@ function generatePartResult(state: ReadonlyPlayState, part: Part) {
   for (const { time, value } of state.judges.entries) {
     if (time > state.now) break;
     if (value.part !== part.id) continue;
-    combo = value.grade === "miss" ? 0 : combo + 1;
+    combo = isMissed(value.grade) ? 0 : combo + 1;
     maxCombo = Math.max(maxCombo, combo);
   }
   const complete = totalNotes > 0 && counts.perfect + counts.good + counts.miss === totalNotes;

@@ -1,6 +1,6 @@
 import { cheerPowers, type CheerPower, type CheerState } from "#/cheer/gauge";
 import { CHEER_POWER, PARTS, POINTS, type Part, type PartId } from "#/config";
-import type { Judge } from "#/controller/judge";
+import { isMissed, type Judge } from "#/controller/judge";
 import type { IReadonlyTimeline } from "#/timeline/timeline";
 
 // 点数とコンボ。どちらも判定の記録 (judges) から毎回数え直し、別には覚えない。
@@ -18,7 +18,7 @@ export type PartTally = {
 };
 
 // now の時点までの、パート 1 つの点数とコンボ。
-// コンボはパートごとに数える。Perfect と Good で続き、Miss で途切れる。
+// コンボはパートごとに数える。Perfect と Good で続き、Miss と Pass で途切れる。
 // 空打ちは判定に残らないので、コンボには響かない。
 // powers を渡すと、そのあいだに叩いたぶんの点数を CHEER_POWER.rate 倍にする。
 export function tallyPart(
@@ -30,7 +30,7 @@ export function tallyPart(
   for (const { time, value } of judges.entries) {
     if (time > now) break;
     if (value.part !== part) continue;
-    if (value.grade === "miss") {
+    if (isMissed(value.grade)) {
       tally.combo = 0;
       tally.comboAt = undefined;
       continue;

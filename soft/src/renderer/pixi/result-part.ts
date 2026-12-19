@@ -1,4 +1,5 @@
 import { Container, Graphics, Sprite, Texture, type Text } from "pixi.js";
+import { cssColor } from "#/css-color";
 import { JUDGE_EFFECT, RESULT, TEXTURES, type Part } from "#/config";
 import type { ResultSummary } from "#/controller/result";
 import { loadTexture } from "#/renderer/pixi/character";
@@ -148,13 +149,13 @@ function createHalo() {
       height / 2,
       corner,
     );
-    gradient.addColorStop(stops[0], inner);
-    gradient.addColorStop(stops[1], outer);
+    gradient.addColorStop(stops[0], cssColor(inner));
+    gradient.addColorStop(stops[1], cssColor(outer));
     context.fillStyle = gradient;
     context.beginPath();
     context.ellipse(width / 2, height / 2, width / 2, height / 2, 0, 0, Math.PI * 2);
     context.fill();
-    context.strokeStyle = border.color;
+    context.strokeStyle = cssColor(border.color);
     context.lineWidth = border.width;
     context.setLineDash([...border.dash]);
     context.beginPath();

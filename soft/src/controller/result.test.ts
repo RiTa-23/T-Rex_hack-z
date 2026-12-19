@@ -32,6 +32,13 @@ describe("楽器ごとのリザルト", () => {
       ap: false,
     });
   });
+  it("通り過ぎたノーツは Miss に数え、コンボも途切れる", () => {
+    expect(result(["perfect", "pass", "miss", "perfect"])[0]).toMatchObject({
+      maxCombo: 1,
+      fc: false,
+      counts: { perfect: 2, good: 0, miss: 2 },
+    });
+  });
   it("全ノーツを叩けば FC、すべて perfect なら AP も付く", () => {
     expect(result(["perfect", "good"])[0]).toMatchObject({ fc: true, ap: false });
     expect(result(["perfect", "perfect"])[0]).toMatchObject({ fc: true, ap: true });

@@ -1,5 +1,6 @@
 import { Container, Graphics, Sprite, Texture, type Renderer } from "pixi.js";
 import type { CheerRank } from "#/cheer/protocol";
+import { cssColor } from "#/css-color";
 import { CHEER, PARTS, RESULT, SCREEN, SONG_SELECT, TEAM_POINTS } from "#/config";
 import { latestPhaseOf } from "#/controller/phase";
 import { generateResult, type ResultSummary } from "#/controller/result";
@@ -77,8 +78,8 @@ function createBackdrop(renderer: Renderer) {
     context.translate(center.x * size, center.y * size);
     context.scale(radiusX, radiusY);
     const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-    gradient.addColorStop(0, inner);
-    gradient.addColorStop(1, outer);
+    gradient.addColorStop(0, cssColor(inner));
+    gradient.addColorStop(1, cssColor(outer));
     context.fillStyle = gradient;
     context.fillRect(-2, -2, 4, 4);
   }

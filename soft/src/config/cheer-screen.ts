@@ -1,3 +1,5 @@
+import { COLORS } from "#/config/screen";
+
 // 会場の応援のうち、ゲーム画面に出すもの。ゲージとおうえんパワー、参加用の QR、応援の丸とランキング、ペンライト。
 
 /**
@@ -18,14 +20,14 @@ export const CHEER_POWER = {
   durationMs: 10_000,
   rate: 2,
   /** 出ているあいだのゲージとチームの点数の色。 */
-  color: 0xffd23f,
+  color: COLORS.gold,
   /** 左の脇に出すことば。x と y は中心で、lines の y はそこから測る。ゆっくり上下に揺れる。上の NOW_PLAYING と下の JOIN_CODE のあいだに収める。 */
   word: {
     x: 260,
     y: 272,
     lines: [
-      { text: "おうえん", y: -84, fontSize: 72, outlineWidth: 14, fill: 0xffd23f },
-      { text: "パワー!", y: 0, fontSize: 72, outlineWidth: 14, fill: 0xffd23f },
+      { text: "おうえん", y: -84, fontSize: 72, outlineWidth: 14, fill: COLORS.gold },
+      { text: "パワー!", y: 0, fontSize: 72, outlineWidth: 14, fill: COLORS.gold },
       { text: "スコア 2ばい", y: 76, fontSize: 44, outlineWidth: 10 },
     ],
     bob: { height: 8, periodMs: 1600 },
@@ -39,7 +41,7 @@ export const CHEER_POWER = {
     stars: {
       count: 24,
       radius: 22,
-      color: 0xffd23f,
+      color: COLORS.gold,
       riseMs: 4000,
       /** 星が昇る x の区間。ノーツと見間違えないよう、レーンを避ける。 */
       x: [
@@ -88,7 +90,7 @@ export const CHEER_METER = {
   /** 人数の桁が増えて maxWidth を超えたら、文字を縮めて収める。 */
   label: { text: "おうえん", unit: "にん", fontSize: 44, outlineWidth: 10, maxWidth: 300 },
   /** y は棒の上端。 */
-  gauge: { width: 280, height: 32, y: 38, color: 0xf2a39b },
+  gauge: { width: 280, height: 32, y: 38, color: COLORS.accent },
   /**
    * 応援している人の丸。y・width・height は並べる枠で、収まらなくなったら丸を小さくする。
    * CHEER_RANKING が出ているあいだは、枠の上端を belowRanking にずらす。
@@ -102,7 +104,7 @@ export const CHEER_METER = {
     pitch: 56,
     radius: 19,
     outline: 4,
-    on: 0xffd23f,
+    on: COLORS.accent,
     off: { color: 0x8c8078, alpha: 0.45 },
     glow: { scale: 1.45, alpha: 0.45 },
   },
@@ -124,8 +126,8 @@ export const CHEER_RANKING = {
     x: -128,
     radius: 17,
     fontSize: 22,
-    colors: [0xffd23f, 0xd9dde3, 0xe8a66b],
-    other: 0xfbf3df,
+    colors: [COLORS.gold, 0xd9dde3, 0xe8a66b],
+    other: COLORS.paper,
   },
   name: { x: -102, maxWidth: 156 },
   /** 点数の右端。 */

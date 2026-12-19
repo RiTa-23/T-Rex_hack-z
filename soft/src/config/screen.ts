@@ -7,10 +7,21 @@
  */
 export const SCREEN = { width: 1920, height: 1080, safeWidth: 1728 } as const;
 
-/** 絵本ふうの配色。紙の生成り色と、キャラ SVG の線と同じこげ茶。 */
+/**
+ * 絵本ふうの配色。Pixi の画面はここから色を取る。パートの色 (PARTS) とは別で、どのパートの色とも被らせない。
+ * HTML の画面は styles.css の @theme の色を使うので、値を変えるときは両方を変える (colors.test.ts が確かめる)。
+ */
 export const COLORS = {
+  /** 生成りの紙。画面の地と、札の色。 */
   paper: 0xfbf3df,
+  /** 白い紙。選んでいる札と、プレイ画面の地。 */
+  white: 0xfffdf8,
+  /** キャラ SVG の線と同じこげ茶。字と枠の色。 */
   ink: 0x3b2a2a,
+  /** 朱色。押すボタンと、応援のゲージや丸。 */
+  accent: 0xd9533b,
+  /** 金色。おうえんパワーと 1 位にだけ使う、ごほうびの色。 */
+  gold: 0xffd23f,
 } as const;
 
 /** こげ茶の輪郭線の太さ。 */
@@ -38,7 +49,7 @@ export const TEXTURES = {
  */
 export const BACKGROUND = {
   /** 紙の色。 */
-  paper: 0xfffdf8,
+  paper: COLORS.white,
   picture: {
     /** 絵の viewBox と同じ大きさ。 */
     width: 1600,

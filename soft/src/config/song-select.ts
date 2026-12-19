@@ -21,8 +21,6 @@ export const SONG_SELECT = {
     { upTo: 150, label: "ふつう" },
     { upTo: Infinity, label: "はやい" },
   ],
-  /** 選んでいる曲の札の色。 */
-  selectedColor: 0xf5d07a,
 } as const satisfies {
   prev: PartId;
   next: PartId;
