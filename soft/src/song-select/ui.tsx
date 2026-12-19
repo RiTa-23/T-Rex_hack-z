@@ -11,11 +11,12 @@ export const SELECTED = cssColor(SONG_SELECT.selectedColor);
 
 export const partOf = (id: PartId) => PARTS.find((part) => part.id === id)!;
 
-/** 札の文字の大きさ。札を 4 枚並べても 1 行に収まる大きさにしている。 */
+// 札の文字の大きさ。札を 4 枚並べても 1 行に収まる大きさにしている。
+// もっと並べる画面では、並べる側で --card-text に 1 より小さい倍率を入れて縮める。
 export const CARD_TEXT = {
-  title: "text-[min(4.6vh,1.9vw)] leading-tight font-bold",
-  body: "text-[min(3vh,1.35vw)] leading-relaxed",
-  note: "text-[min(2.2vh,1.1vw)]",
+  title: "text-[length:calc(min(4.6vh,1.9vw)*var(--card-text,1))] leading-tight font-bold",
+  body: "text-[length:calc(min(3vh,1.35vw)*var(--card-text,1))] leading-relaxed",
+  note: "text-[length:calc(min(2.2vh,1.1vw)*var(--card-text,1))]",
 } as const;
 
 /** 曲の札。選んでいる札は大きく、色を付けて出す。dashed なら枠を点線にする (曲ではない札に使う)。 */
@@ -54,7 +55,8 @@ export function Card({
 export function SongCardBody({ song }: { song: Song }) {
   return (
     <>
-      <span className={`${CARD_TEXT.title} whitespace-nowrap`}>{song.title}</span>
+      {/* 名前が長いときは、空白のところで折り返す。 */}
+      <span className={`${CARD_TEXT.title} text-center [word-break:keep-all]`}>{song.title}</span>
       <span className={`${CARD_TEXT.body} whitespace-nowrap`}>
         はやさ: {speedLabel(song)}
         <br />
@@ -113,7 +115,7 @@ export function Confirm({
         className="flex flex-col items-center gap-[4vh] rounded-[3vw] border-[6px] px-[5vw] py-[5vh]"
         style={{ borderColor: INK, backgroundColor: PAPER }}
       >
-        <p className="text-[min(7vh,4vw)] font-bold whitespace-nowrap">
+        <p className="text-[min(7vh,3.4vw)] font-bold whitespace-nowrap">
           「{title}」{SONG_SELECT.confirm}
         </p>
         <div className="flex gap-[4vw] text-[min(4.5vh,2.6vw)] font-bold">
