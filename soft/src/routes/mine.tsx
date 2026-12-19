@@ -154,7 +154,8 @@ function MySongs() {
       <input
         ref={inputRef}
         type="file"
-        accept="audio/*"
+        // Chrome は .aiff を audio/* に入れないことがあるので、拡張子でも挙げる (Mac の音楽 CD の曲)。
+        accept="audio/*,.aif,.aiff,.aifc"
         multiple
         className="hidden"
         onChange={(event) => {

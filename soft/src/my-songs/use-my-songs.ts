@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { toSongSource } from "#/autochart/export";
 import { ANALYSIS_VERSION, type Analysis } from "#/autochart/build";
 import type { AnalysisJob } from "#/autochart/load";
+import { aiffToWav, isAiff } from "#/my-songs/aiff";
 import { newMySongId } from "#/my-songs/id";
 import {
   deleteMySong,
@@ -69,7 +70,7 @@ export function useMySongs() {
     if (!head) return;
     let active = true;
     let job: AnalysisJob | undefined;
-    const file = head.kind === "add" ? head.file : head.record.file;
+    const original = head.kind === "add" ? head.file : head.record.file;
     const name = head.kind === "add" ? head.file.name : head.record.fileName;
     const finish = (message?: string) => {
       if (!active) return;
@@ -82,8 +83,23 @@ export function useMySongs() {
     // 解析は Web Worker と Web Audio を使うブラウザ専用のモジュールなので、SSR で読まれないようにここで読み込む。
     void import("#/autochart/load").then(async ({ analyzeFile, titleOf }) => {
       if (!active) return;
+      // Mac の音楽 CD の曲 (.aiff) は、Safari でしか読めないので WAV にしてから解析・保存する。
+      // CD から読むのは遅いので、読むのに進み具合の前半を、解析に後半を使う。
+      let file = original;
+      let from = 0;
+      if (await isAiff(original)) {
+        try {
+          file = await aiffToWav(original, (ratio) => {
+            if (active) setRunning({ title: name, progress: ratio / 2 });
+          });
+        } catch {
+          return finish(`「${titleOf(name)}」を よみこめませんでした`);
+        }
+        if (!active) return;
+        from = 0.5;
+      }
       job = analyzeFile(file, (progress) => {
-        if (active) setRunning({ title: name, progress });
+        if (active) setRunning({ title: name, progress: from + progress * (1 - from) });
       });
       let analysis: Analysis;
       try {

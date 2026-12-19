@@ -70,8 +70,13 @@ async function decode(file: Blob): Promise<Audio> {
   return { channels, sampleRate: buffer.sampleRate };
 }
 
-/** "my song.mp3" → "my song"。 */
+/**
+ * "my song.mp3" → "my song"。
+ * Mac の音楽 CD の曲は "01 曲名.aiff" のようにトラック番号が付くので、AIFF のときだけ先頭の番号を除く。
+ */
 export function titleOf(fileName: string): string {
-  const title = fileName.replace(/\.[^.]+$/, "").trim() || "じぶんの きょく";
+  let title = fileName.replace(/\.[^.]+$/, "").trim();
+  if (/\.aif[fc]?$/i.test(fileName)) title = title.replace(/^\d{1,2}[\s.\-_]+(?=\S)/, "");
+  title ||= "じぶんの きょく";
   return title.length > MAX_TITLE_LENGTH ? `${title.slice(0, MAX_TITLE_LENGTH)}…` : title;
 }
