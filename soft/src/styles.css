@@ -166,3 +166,20 @@ body {
   font-size: 1.15em;
   font-weight: bold;
 }
+
+.result-celebration-ap h1,
+.result-celebration-fc h1,
+.result-celebration-great h1 {
+  animation: result-celebrate 1.4s ease-in-out infinite alternate;
+  color: #ad603e;
+}
+@keyframes result-celebrate {
+  to {
+    transform: scale(1.035);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .result-header h1 {
+    animation: none;
+  }
+}

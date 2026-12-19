@@ -8,6 +8,7 @@ import {
   releaseResultSession,
   retainResultSession,
 } from "#/controller/result-session";
+import { resultPraise } from "#/controller/result-praise";
 import { createInput } from "#/input/input";
 import { FullscreenButton } from "#/components/fullscreen-button";
 
@@ -52,18 +53,15 @@ function Result() {
   if (!session) return null;
   const { result } = session;
   const winners = new Set(result.best.map((part) => part.id));
-  const praise =
-    winners.size === 0
-      ? "みんなで たたいて たのしかったね！"
-      : "みんなで すてきな えんそうが できたね！";
+  const praise = resultPraise(result);
   return (
     <main className="result-page">
       <div className="result-toolbar">
         <FullscreenButton inToolbar />
       </div>
-      <header className="result-header">
+      <header className={`result-header result-celebration-${praise.celebration}`}>
         <p>♪ えんそう おつかれさま ♪</p>
-        <h1>{praise}</h1>
+        <h1>{praise.text}</h1>
         <div className="result-total">
           みんなの スコア <strong>{result.points.toLocaleString()}</strong> てん
         </div>
