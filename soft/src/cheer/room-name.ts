@@ -1,4 +1,6 @@
 import { defaultStringifySearch } from "@tanstack/react-router";
+import { ULTRASONIC } from "#/config";
+import { ultrasonicParam } from "#/ultrasonic/mode";
 
 // 応援の部屋の名前。ゲーム画面 (/play) ごとに別の部屋を作り、QR でスマホを同じ部屋に呼ぶ。
 // 部屋が同じだと、スマホの応援がその部屋につながっているすべてのゲーム画面に届いてしまう。
@@ -36,11 +38,18 @@ function randomChars(chars: string, length: number): string {
   return result;
 }
 
-/** 観客がスマホで開くページの URL。ultrasonic なら、スマホも超音波モードにする (音で遅れを測る)。 */
-export function cheerUrl(origin: string, room: string, ultrasonic = false): string {
+/**
+ * 観客がスマホで開くページの URL。ultrasonic なら、スマホも超音波モードにする (音で遅れを測る)。
+ * 設定どおりなら ?ultrasonic= は付けず、違うときだけ付ける。
+ */
+export function cheerUrl(
+  origin: string,
+  room: string,
+  ultrasonic: boolean = ULTRASONIC.enabled,
+): string {
   // ルーターと同じ方法で URL にする。1e0001 や true のように JSON として読める名前だけが "" で囲まれ、
   // スマホでも同じ文字列として読める。ほかの名前はそのまま入るので、QR は細かくならない。
-  // ルーターが ?ultrasonic=1 を書き直すのと同じ形 (true) にして、開いたときに URL が書き換わらないようにする。
-  const search = ultrasonic ? { room, ultrasonic: true } : { room };
+  // ?ultrasonic= はルーターが書き直すのと同じ形 (true / false) にして、開いたときに URL が書き換わらないようにする。
+  const search = { room, ...ultrasonicParam(ultrasonic) };
   return `${origin}/cheer${defaultStringifySearch(search)}`;
 }
