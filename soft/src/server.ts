@@ -12,7 +12,7 @@ export default {
   async fetch(request: Request, env: Parameters<typeof routePartykitRequest>[1]) {
     return (
       (await routePartykitRequest(request, env)) ??
-      (await routeDiscRequest(request)) ??
+      (await routeDiscRequest(request, env)) ??
       handler.fetch(request)
     );
   },

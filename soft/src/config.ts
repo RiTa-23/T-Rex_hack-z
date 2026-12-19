@@ -723,13 +723,15 @@ export const DISC_INFO = {
   /** 1 回の問い合わせを待つミリ秒。これを過ぎたら、見つからなかったことにする。 */
   timeoutMs: 10_000,
   /** 調べ始めてから、全体で待つミリ秒。曲の取り込みはこれを待つので、長くしすぎない。 */
-  totalTimeoutMs: 20_000,
+  totalTimeoutMs: 25_000,
   /** 保存する画像の大きさの上限 (バイト)。500px の画像はふつう 100KB ほど。 */
   maxCoverBytes: 2_000_000,
   /**
-   * MusicBrainz で画像が見つからなかったときは、Workers の中継 (my-songs/disc-server.ts) が iTunes を検索する。
-   * Workers から iTunes に問い合わせるときに、1 回ごとに待つミリ秒。
+   * MusicBrainz で画像が見つからなかったときに使う、Workers の中継 (my-songs/disc-server.ts)。
+   * gnudb で CD の TOC からアルバムの名前を引き、その名前で iTunes を検索してジャケットを取る。
    */
+  gnudb: "https://gnudb.gnudb.org/~cddb/cddb.cgi",
+  /** Workers から gnudb・iTunes に問い合わせるときに、1 回ごとに待つミリ秒。 */
   serverTimeoutMs: 5000,
 } as const;
 
