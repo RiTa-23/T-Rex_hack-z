@@ -10,7 +10,7 @@ import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
 import { phaseAt, type Phase } from "#/controller/phase";
 import { isAllReady } from "#/controller/ready";
-import { createResultSummary, type ResultSummary } from "#/controller/result";
+import { generateResult, type ResultSummary } from "#/controller/result";
 import { startGame } from "#/controller/start";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
@@ -121,7 +121,7 @@ export async function createController(
     cheer.report(info ? { ...stage, beacon: info } : stage);
     if (!resultShown && phaseAt(phases, now) === "result") {
       resultShown = true;
-      onResult?.(createResultSummary(playStore.state));
+      onResult?.(generateResult(playStore.state));
     }
   });
   const unmount = () => {

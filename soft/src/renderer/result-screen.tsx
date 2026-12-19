@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import meadow from "#/assets/backgrounds/meadow.svg";
 import { CHEER, CHEER_RANKING, FONT_FAMILY, JUDGE_EFFECT, TEAM_POINTS } from "#/config";
 import type { ResultSummary } from "#/controller/result";
+import { loadFont } from "#/renderer/pixi/font";
 
 export function ResultScreen({ result, onBack }: { result: ResultSummary; onBack: () => void }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -11,6 +12,7 @@ export function ResultScreen({ result, onBack }: { result: ResultSummary; onBack
   const { grades } = JUDGE_EFFECT;
 
   useEffect(() => {
+    void loadFont();
     heading.current?.focus();
   }, []);
 
