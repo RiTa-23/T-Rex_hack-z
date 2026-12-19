@@ -73,8 +73,29 @@ function Result() {
             key={part.id}
             style={{ animationDelay: `${index * 120}ms` }}
           >
-            <div className="result-winner">{winners.has(part.id) ? "★ いちばん！ ★" : " "}</div>
-            <img src={winners.has(part.id) ? part.hitImage : part.image} alt="" />
+            <div className="result-winner">{winners.has(part.id) && <span>いちばん！</span>}</div>
+            <div className="result-character-stage">
+              {winners.has(part.id) && (
+                <div className="result-celebration" aria-hidden="true">
+                  <span className="result-halo" />
+                  <span className="result-sparkle result-sparkle-one">✦</span>
+                  <span className="result-sparkle result-sparkle-two">✦</span>
+                  <span className="result-sparkle result-sparkle-three">♪</span>
+                  <svg className="result-crown" viewBox="0 0 80 58" fill="none">
+                    <path
+                      d="M10 16 26 27 40 8 54 27 70 16 65 45H15L10 16Z"
+                      fill="#f8cf69"
+                      stroke="#66412f"
+                      strokeWidth="4"
+                      strokeLinejoin="round"
+                    />
+                    <path d="M16 50h48" stroke="#66412f" strokeWidth="4" strokeLinecap="round" />
+                    <circle cx="40" cy="35" r="4" fill="#e98a70" />
+                  </svg>
+                </div>
+              )}
+              <img src={winners.has(part.id) ? part.hitImage : part.image} alt="" />
+            </div>
             <div
               className="result-card"
               style={{ borderColor: `#${part.color.toString(16).padStart(6, "0")}` }}

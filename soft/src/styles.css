@@ -64,19 +64,92 @@ body {
 .result-part {
   animation: result-bob 1.8s ease-in-out infinite alternate;
 }
-.result-part img {
+.result-character-stage {
+  position: relative;
+  isolation: isolate;
   width: min(100%, 200px);
+  margin: auto;
+}
+.result-part img {
+  display: block;
+  width: 100%;
   height: auto;
   margin: auto;
 }
 .result-part.is-winner img {
-  transform: scale(1.12);
+  transform: scale(1.08);
 }
 .result-winner {
-  min-height: 1.7em;
-  color: #bd7440;
+  min-height: 2.1em;
+  color: #96502e;
   font-weight: bold;
 }
+.result-winner span {
+  display: inline-block;
+  padding: 0.15rem 1rem;
+  border: 2px solid #c98c4e;
+  border-radius: 1rem;
+  background: #ffedb8;
+  box-shadow: 0 3px 0 #e2bd7d;
+}
+.result-celebration {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.result-halo {
+  position: absolute;
+  z-index: -1;
+  inset: 13% 5% 4%;
+  border: 3px dashed #e8c17b;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff4c9 30%, #f6de9d 72%, transparent 73%);
+  animation: result-halo-pulse 2s ease-in-out infinite alternate;
+}
+.result-crown {
+  position: absolute;
+  z-index: 1;
+  top: -6%;
+  left: 50%;
+  width: 30%;
+  transform: translateX(-50%) rotate(-12deg);
+  filter: drop-shadow(0 2px 0 #fff7df);
+}
+.result-sparkle {
+  position: absolute;
+  z-index: 2;
+  color: #d99a42;
+  font-size: clamp(1rem, 2vw, 1.6rem);
+  animation: result-sparkle 1.3s ease-in-out infinite alternate;
+}
+.result-sparkle-one {
+  top: 14%;
+  left: 2%;
+}
+.result-sparkle-two {
+  top: 31%;
+  right: 0;
+  animation-delay: 0.5s;
+}
+.result-sparkle-three {
+  bottom: 14%;
+  left: 4%;
+  color: #d47d64;
+  animation-delay: 0.25s;
+}
+@keyframes result-halo-pulse {
+  to {
+    transform: scale(1.06);
+    opacity: 0.7;
+  }
+}
+@keyframes result-sparkle {
+  to {
+    transform: translateY(-5px) scale(1.18);
+    opacity: 0.6;
+  }
+}
+
 .result-card {
   position: relative;
   padding: 0.7rem;
@@ -141,12 +214,14 @@ body {
   .result-characters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .result-part img {
+  .result-character-stage {
     width: min(100%, 140px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .result-part {
+  .result-part,
+  .result-halo,
+  .result-sparkle {
     animation: none;
   }
 }
