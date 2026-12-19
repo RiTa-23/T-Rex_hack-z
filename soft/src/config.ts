@@ -481,18 +481,20 @@ export const RESULT = {
    */
   withRanking: { x: 735 },
   ranking: { x: 1580, y: 400, scale: 1.3 },
-  /** リザルトの操作案内。曲選択に戻れる時刻に合わせて、再プレイも受け付ける。 */
-  back: {
+  /** スコアの下に並べるボタン。waitMs が過ぎると操作を受け付ける。 */
+  actions: {
     waitMs: 2000,
-    text: "で きょくを えらびなおす (Esc)",
-    y: 366,
-    fontSize: 48,
-    lineHeight: 72,
-    outlineWidth: 10,
     fadeMs: 400,
-    bob: { height: 8, periodMs: 1600 },
+    y: 360,
+    width: 520,
+    height: 140,
+    gap: 32,
+    radius: 28,
+    labelSize: 48,
+    hintSize: 32,
+    replayLabel: "もう一度遊ぶ",
+    backLabel: "楽曲を選ぶ",
   },
-  replayText: "で もういちど (Enter)",
 } as const;
 
 export const READY_MARK = {

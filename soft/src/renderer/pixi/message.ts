@@ -1,5 +1,6 @@
 import { Container, Graphics, Text, type Renderer } from "pixi.js";
 import { COLORS, FONT_FAMILY, MESSAGE, OUTLINE_WIDTH, TEXTURES } from "#/config";
+import type { ResultActions } from "#/controller/back";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCheerMeter } from "#/renderer/pixi/cheer-meter";
@@ -22,6 +23,7 @@ export function createMessages(
   state: ReadonlyPlayState,
   joinUrl: string,
   credit: string,
+  resultActions: ResultActions,
 ) {
   const view = new Container({
     children: [
@@ -34,7 +36,7 @@ export function createMessages(
       createCountdown(state),
       createTeamPoints(state),
       createFinish(state),
-      createResult(state),
+      createResult(state, resultActions),
       createResultRanking(state),
     ],
   });

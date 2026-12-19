@@ -5,7 +5,7 @@ import { cheerUrl } from "#/cheer/room-name";
 import { stageOf } from "#/cheer/stage";
 import { createClock } from "#/clock/clock";
 import { COLORS, CUE_LATE_MS, SONG_SELECT, ULTRASONIC, type PartId } from "#/config";
-import { canGoBack } from "#/controller/back";
+import { canChooseResultAction } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
@@ -76,8 +76,7 @@ export async function createController(
     : undefined;
   let leavingResult = false;
   const chooseResultAction = (action: () => void, time: number) => {
-    // 再プレイも、曲選択に戻れるようになるまで待つ。
-    if (leavingResult || !canGoBack(phases, time)) return;
+    if (leavingResult || !canChooseResultAction(phases, time)) return;
     // 画面が切り替わるまでに続けて叩かれても、最初の操作だけを受け付ける。
     leavingResult = true;
     action();
@@ -99,7 +98,10 @@ export async function createController(
   // 曲を選ぶ画面と同じキーで、決定とキャンセルを受け付ける。
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.repeat) return;
-    if (event.code === "Enter") chooseResultAction(onReplay, clock.elapsed());
+    // フォーカス中のボタンは、Enter でそのボタン自身のクリックを発火する。
+    if (event.code === "Enter" && !(event.target instanceof HTMLButtonElement)) {
+      chooseResultAction(onReplay, clock.elapsed());
+    }
     if (event.code === "Escape") chooseResultAction(onBack, clock.elapsed());
   };
   window.addEventListener("keydown", onKeyDown);
@@ -147,6 +149,10 @@ export async function createController(
         playStore.state,
         cheerUrl(window.location.origin, room, ultrasonic),
         song,
+        {
+          replay: () => chooseResultAction(onReplay, clock.elapsed()),
+          back: () => chooseResultAction(onBack, clock.elapsed()),
+        },
       ),
     );
   } catch (error) {

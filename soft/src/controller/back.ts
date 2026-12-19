@@ -2,11 +2,13 @@ import { RESULT } from "#/config";
 import { latestPhaseOf, type Phase } from "#/controller/phase";
 import type { IReadonlyTimeline } from "#/timeline/timeline";
 
+export type ResultActions = { replay: () => void; back: () => void };
+
 /**
- * now の時点で、曲を選ぶ画面へ戻れるか。リザルトが出てから RESULT.back.waitMs が過ぎていれば戻れる。
- * リザルトが出た直後は、叩き続けている勢いで戻ってしまわないよう、まだ戻れない。
+ * now の時点で、リザルトから次の操作を選べるか。スコア表示から RESULT.actions.waitMs だけ待つ。
+ * リザルトが出た直後の打鍵で、再プレイや曲選択に進んでしまうのを防ぐ。
  */
-export function canGoBack(phases: IReadonlyTimeline<Phase>, now: number): boolean {
+export function canChooseResultAction(phases: IReadonlyTimeline<Phase>, now: number): boolean {
   const result = latestPhaseOf(phases, "result", now);
-  return result !== undefined && now - result.time >= RESULT.back.waitMs;
+  return result !== undefined && now - result.time >= RESULT.actions.waitMs;
 }
