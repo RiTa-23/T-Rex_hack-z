@@ -1,5 +1,5 @@
-import { Container, Graphics, GraphicsContext, type Renderer } from "pixi.js";
-import { PARTS, SHEET, type Part, type PartId } from "#/config";
+import { Container, Graphics, type Renderer } from "pixi.js";
+import { PARTS, SHEET, type PartId } from "#/config";
 import type { Grade } from "#/controller/judge";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
@@ -8,7 +8,7 @@ import { barAt, pageStartMs, sheetPlace } from "#/score/sheet";
 import type { ITimelineEntry } from "#/timeline/timeline";
 import { lerp, pop } from "./easing";
 import { fitToScreen } from "./fit";
-import { createPool, type IPoolItem } from "./pool";
+import { createSheetMarks } from "./sheet-marks";
 
 // 背景の楽譜。白い紙のすぐ手前に置く。
 // 五線譜を画面いっぱいに並べ、演奏中に叩いたところへ印を置く。横が拍で、高さがパート。
@@ -21,7 +21,7 @@ export function createSheet(renderer: Renderer, state: ReadonlyPlayState, song: 
   const view = new Container({ children: [createStaff()] });
   // 五線の 4 つの間に、高い音のパートから順に上から置く。
   const kinds = PARTS.map((part, index) => ({
-    ...createKind(view, part),
+    ...createSheetMarks(view, part),
     space: PARTS.length - 1 - index,
   }));
   view.on("destroyed", () => kinds.forEach((kind) => kind.destroy()));
@@ -125,43 +125,4 @@ function createStaff() {
     }
   }
   return staff.stroke({ color: line.color, width: line.width, cap: "round" });
-}
-
-// パート 1 つぶんの花と点。形はパートの色で 1 度だけ作り、使い回す。
-function createKind(parent: Container, part: Part) {
-  const shapes = {
-    flower: createFlowerShape(part.color),
-    dot: createCircleShape(part.color, SHEET.dot.radius),
-  };
-  const poolOf = (shape: GraphicsContext) =>
-    createPool((): IPoolItem => ({ view: parent.addChild(new Graphics(shape)) }));
-  return {
-    part,
-    takeFlowers: poolOf(shapes.flower),
-    takeDots: poolOf(shapes.dot),
-    destroy: () => Object.values(shapes).forEach((shape) => shape.destroy()),
-  };
-}
-
-// 白いふちのついた丸。
-function createCircleShape(color: number, radius: number) {
-  return new GraphicsContext()
-    .circle(0, 0, radius)
-    .fill({ color })
-    .stroke({ color: SHEET.rim.color, width: SHEET.rim.width });
-}
-
-// 花びら 5 枚の花。白いふちをつける。
-function createFlowerShape(color: number) {
-  const { radius, center } = SHEET.flower;
-  const petals = Array.from({ length: 5 }, (_, index) => {
-    const angle = (index / 5) * Math.PI * 2 - Math.PI / 2;
-    return { x: Math.cos(angle) * radius * 0.56, y: Math.sin(angle) * radius * 0.56 };
-  });
-  const shape = new GraphicsContext();
-  for (const { x, y } of petals) shape.circle(x, y, radius * 0.46 + SHEET.rim.width);
-  shape.fill({ color: SHEET.rim.color });
-  for (const { x, y } of petals) shape.circle(x, y, radius * 0.46);
-  shape.fill({ color });
-  return shape.circle(0, 0, radius * 0.36).fill({ color: center });
 }
