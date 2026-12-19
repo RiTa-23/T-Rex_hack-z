@@ -33,7 +33,7 @@ export const SONG_SELECT = {
 export type CoverMotif = "star" | "shooting-star" | "heart" | "steps";
 export type Cover = { color: string; motif?: CoverMotif; lines?: readonly string[] };
 
-export const DEFAULT_COVER: Cover = { color: "#e6d3b0" };
+export const DEFAULT_COVER: Cover = { color: "var(--color-white)" };
 
 export const SONG_COVERS: Record<string, Cover> = {
   "shining-star": { color: "#f6dc8c", motif: "star", lines: ["シャイニング", "スター"] },
