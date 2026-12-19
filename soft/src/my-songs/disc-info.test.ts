@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { pickRelease, readToc, trackMetaOf, type DiscInfo } from "#/my-songs/disc-info";
+import {
+  mergeLookup,
+  pickRelease,
+  readToc,
+  trackMetaOf,
+  type DiscInfo,
+} from "#/my-songs/disc-info";
 import type { Toc } from "#/my-songs/disc-toc";
 import type { Folder } from "#/my-songs/folder";
 
@@ -123,14 +129,26 @@ describe("フォルダの曲と CD の曲を合わせる", () => {
     });
   });
 
-  it("同じトラック番号のファイルが 2 つあれば、どちらにも付けない", () => {
+  it("同じトラック番号のファイルが 2 つあれば、どちらにも曲の名前は付けない (ジャケットは付ける)", () => {
     const folder: Folder = {
       name: "CD",
       files: [new File([], "1 a.aiff"), new File([], "1 b.aiff"), new File([], "2 c.aiff")],
     };
-    expect(trackMetaOf(info, folder, 0)).toBeUndefined();
-    expect(trackMetaOf(info, folder, 1)).toBeUndefined();
+    expect(trackMetaOf(info, folder, 0)).toEqual({
+      title: "",
+      artist: "A",
+      album: "アルバム",
+      cover: "https://example.com/c.jpg",
+    });
+    expect(trackMetaOf(info, folder, 1)?.title).toBe("");
     expect(trackMetaOf(info, folder, 2)?.title).toBe("に");
+  });
+
+  it("曲の名前が取れていなくても、ジャケットは付ける", () => {
+    const folder: Folder = { name: "CD", files: [new File([], "1 a.aiff")] };
+    const meta = trackMetaOf({ ...info, tracks: [] }, folder, 0);
+    expect(meta?.title).toBe("");
+    expect(meta?.cover).toBe("https://example.com/c.jpg");
   });
 
   it("番号がなければ並びの順で合わせる", () => {
@@ -158,5 +176,36 @@ describe("フォルダから TOC を読む", () => {
   it(".TOC.plist がなく、AIFF でない曲があれば探さない", async () => {
     const folder: Folder = { name: "x", files: [new File(["abc"], "a.mp3")] };
     expect(await readToc(folder)).toBeUndefined();
+  });
+});
+
+describe("MusicBrainz と中継の答えを合わせる", () => {
+  const fromMusicBrainz: DiscInfo = {
+    album: "MB のアルバム",
+    artist: "MB",
+    first: 1,
+    tracks: [{ title: "いち", artist: "MB" }],
+  };
+
+  it("MusicBrainz で見つかっていれば、名前はそのまま、画像だけ中継のものを足す", () => {
+    expect(mergeLookup(fromMusicBrainz, { cover: "/api/disc/cover?src=x" }, 1, "blob")).toEqual({
+      ...fromMusicBrainz,
+      cover: "blob",
+    });
+  });
+
+  it("中継だけで見つかったら、iTunes のアルバムの名前と画像を使う (曲の名前はない)", () => {
+    expect(mergeLookup(undefined, { album: "アルバム", artist: "A" }, 1, "blob")).toEqual({
+      album: "アルバム",
+      artist: "A",
+      first: 1,
+      tracks: [],
+      cover: "blob",
+    });
+  });
+
+  it("どちらからも何も分からなければ undefined", () => {
+    expect(mergeLookup(undefined, {}, 1, undefined)).toBeUndefined();
+    expect(mergeLookup(undefined, undefined, 1, undefined)).toBeUndefined();
   });
 });

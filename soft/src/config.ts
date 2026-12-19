@@ -723,9 +723,14 @@ export const DISC_INFO = {
   /** 1 回の問い合わせを待つミリ秒。これを過ぎたら、見つからなかったことにする。 */
   timeoutMs: 10_000,
   /** 調べ始めてから、全体で待つミリ秒。曲の取り込みはこれを待つので、長くしすぎない。 */
-  totalTimeoutMs: 15_000,
+  totalTimeoutMs: 20_000,
   /** 保存する画像の大きさの上限 (バイト)。500px の画像はふつう 100KB ほど。 */
   maxCoverBytes: 2_000_000,
+  /**
+   * MusicBrainz で画像が見つからなかったときは、Workers の中継 (my-songs/disc-server.ts) が iTunes を検索する。
+   * Workers から iTunes に問い合わせるときに、1 回ごとに待つミリ秒。
+   */
+  serverTimeoutMs: 5000,
 } as const;
 
 // ============================================================

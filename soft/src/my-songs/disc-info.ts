@@ -1,12 +1,15 @@
 import { DISC_INFO } from "#/config";
 import { readAiffFrameCount } from "#/my-songs/aiff";
 import { discIdOf, tocOfLengths, tocOfPlist, tocParam, type Toc } from "#/my-songs/disc-toc";
+import type { DiscLookup } from "#/my-songs/disc-server";
 import { trackNumberOf, type Folder } from "#/my-songs/folder";
 
 // CD から曲を入れるとき、どの CD かを MusicBrainz で調べ、アルバムの名前・曲の名前・ジャケットの画像を取ってくる。
 // 音楽 CD には画像も曲の名前も入っていないので、CD の TOC (disc-toc.ts) を鍵にして外から探す。
+// MusicBrainz で画像が見つからなければ、Workers の中継 (disc-server.ts) に頼む。中継はアルバムの名前
+// (MusicBrainz で分かった名前か、Mac が付けた CD のフォルダの名前) で iTunes を検索してジャケットを取る。
 // 見つからなくても、つながらなくても、曲はいつもどおり入る (undefined を返すだけで、エラーにはしない)。
-// MusicBrainz には、Disc ID と TOC だけを送る。曲そのものはどこにも送らない。
+// 外に送るのは、Disc ID・TOC・アルバムや CD のフォルダの名前だけ。曲そのものはどこにも送らない。
 
 /** 1 曲ぶん。 */
 export type TrackInfo = { title: string; artist: string };
@@ -38,32 +41,82 @@ export function lookupDisc(folder: Folder): Promise<DiscInfo | undefined> {
 async function lookup(folder: Folder): Promise<DiscInfo | undefined> {
   try {
     const toc = await readToc(folder);
-    if (!toc) return undefined;
-    const discId = await discIdOf(toc);
-    const response = await fetchJson(
-      `${DISC_INFO.musicBrainz}/discid/${discId}?toc=${tocParam(toc)}&inc=artists+recordings+release-groups&fmt=json`,
-    );
-    const found = pickRelease(response, discId, toc);
-    if (!found) return undefined;
-    return { ...found.info, cover: await fetchCover(found.covers) };
+    const fromMusicBrainz = toc ? await lookupMusicBrainz(toc).catch(() => undefined) : undefined;
+    if (fromMusicBrainz?.cover) return fromMusicBrainz;
+    // TOC が読めなくても、CD のフォルダの名前で探せることがあるので、中継には頼む。
+    const fromServer = await lookupServer(folder.name, fromMusicBrainz).catch(() => undefined);
+    const cover = fromServer?.cover ? await fetchCover([fromServer.cover]) : undefined;
+    return mergeLookup(fromMusicBrainz, fromServer, toc?.first ?? 1, cover);
   } catch {
     return undefined;
   }
 }
 
+async function lookupMusicBrainz(toc: Toc): Promise<DiscInfo | undefined> {
+  const discId = await discIdOf(toc);
+  const response = await fetchJson(
+    `${DISC_INFO.musicBrainz}/discid/${discId}?toc=${tocParam(toc)}&inc=artists+recordings+release-groups&fmt=json`,
+  );
+  const found = pickRelease(response, discId, toc);
+  if (!found) return undefined;
+  return { ...found.info, cover: await fetchCover(found.covers) };
+}
+
+/** Workers の中継に頼む。MusicBrainz でアルバムの名前が分かっていれば、それで探してもらう。 */
+async function lookupServer(
+  name: string,
+  known: DiscInfo | undefined,
+): Promise<DiscLookup | undefined> {
+  const params = new URLSearchParams({
+    name,
+    ...(known?.album && { album: known.album, artist: known.artist }),
+  });
+  // 中継は iTunes に 2 回問い合わせることがあるので、1 回ぶんより長く待つ。全体の打ち切りは lookupDisc がする。
+  return (await fetchJson(`/api/disc/lookup?${params}`, DISC_INFO.totalTimeoutMs)) as
+    | DiscLookup
+    | undefined;
+}
+
+/**
+ * MusicBrainz と中継の答えを合わせる。名前は MusicBrainz を先に、画像は中継のものを使う。
+ * 中継だけで見つかったときは、曲の名前は分からないので、ファイルの名前のままになる。
+ * どちらからも何も分からなければ undefined。
+ */
+export function mergeLookup(
+  fromMusicBrainz: DiscInfo | undefined,
+  fromServer: DiscLookup | undefined,
+  first: number,
+  cover: Blob | string | undefined,
+): DiscInfo | undefined {
+  if (fromMusicBrainz) return { ...fromMusicBrainz, ...(cover && { cover }) };
+  if (!fromServer?.album && !cover) return undefined;
+  return {
+    album: fromServer?.album ?? "",
+    artist: fromServer?.artist ?? "",
+    first,
+    tracks: [],
+    cover,
+  };
+}
+
 /**
  * フォルダの index 番目の曲の情報。CD の何曲目かは、ファイルの名前のトラック番号で決める。
- * 同じトラック番号のファイルが 2 つ以上あれば (下のフォルダに別の曲があるなど)、どれがその曲か分からないので返さない。
+ * 曲の名前が分からないとき (同じトラック番号のファイルが 2 つ以上あってどれがその曲か分からない、
+ * 曲の名前が取れなかった) は title を空にする。アルバムの名前とジャケットは CD 全体のものなので付ける。
  */
 export function trackMetaOf(info: DiscInfo, folder: Folder, index: number): TrackMeta | undefined {
   const file = folder.files[index];
   if (!file) return undefined;
   const numberOf = (at: number) => trackNumberOf(folder.files[at].name) ?? info.first + at;
   const number = numberOf(index);
-  if (folder.files.some((_, at) => at !== index && numberOf(at) === number)) return undefined;
-  const track = info.tracks[number - info.first];
-  if (!track) return undefined;
-  return { ...track, album: info.album, cover: info.cover };
+  const ambiguous = folder.files.some((_, at) => at !== index && numberOf(at) === number);
+  const track = ambiguous ? undefined : info.tracks[number - info.first];
+  return {
+    title: track?.title ?? "",
+    artist: track?.artist || info.artist,
+    album: info.album,
+    cover: info.cover,
+  };
 }
 
 /** TOC を読む。.TOC.plist があればそれを、なければ AIFF の長さから組み立てる。 */
@@ -189,10 +242,10 @@ function creditOf(credit: ArtistCredit | undefined): string {
 
 // ---- 問い合わせ ----
 
-async function fetchJson(url: string): Promise<unknown> {
+async function fetchJson(url: string, timeoutMs: number = DISC_INFO.timeoutMs): Promise<unknown> {
   const response = await fetch(url, {
     headers: { Accept: "application/json" },
-    signal: AbortSignal.timeout(DISC_INFO.timeoutMs),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   // 見つからないときは 404 が返る。
   if (!response.ok) return undefined;
