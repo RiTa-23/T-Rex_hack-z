@@ -5,6 +5,7 @@ import { readRoom } from "#/cheer/room-name";
 import { SettingsButton } from "#/components/settings-button";
 import { HazeBackground } from "#/components/haze-background";
 import { FONT_FAMILY } from "#/config";
+import { playUiSound, soundOf } from "#/renderer/sound/ui-sound";
 import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
 import { CdPicker } from "#/my-songs/cd-picker";
 import { folderOfDrop, folderOfInput, type Folder } from "#/my-songs/folder";
@@ -66,34 +67,55 @@ function MySongs() {
     setPicking({ folder, state: initialPick(folder.files.length) });
   };
 
+  const closePick = () => {
+    playUiSound("cancel");
+    setPicking(undefined);
+  };
+
   const applyPick = (result: PickResult) => {
     if (!picking) return;
-    if (result.close) return setPicking(undefined);
+    if (result.close) return closePick();
     if (result.import) {
+      playUiSound("decide");
       mine.add(result.import.map((at) => picking.folder.files[at]));
       setPicking(undefined);
       return;
     }
+    // 何も起きない入力では鳴らさない。
+    const { cursor, selected } = picking.state;
+    const changed =
+      result.state.cursor !== cursor || result.state.selected.some((on, at) => on !== selected[at]);
+    if (changed) playUiSound("select");
     setPicking({ ...picking, state: result.state });
+  };
+
+  const askDelete = (song: MySongRecord) => {
+    playUiSound("decide");
+    setDeleting(song);
+  };
+  const cancelDelete = () => {
+    playUiSound("cancel");
+    setDeleting(undefined);
   };
 
   const apply = (input: SelectInput) => {
     if (picking) return applyPick(nextPick(picking.state, input));
     // 消すかどうかを聞いているあいだに楽器を叩いたら、消さずに閉じる。
-    if (deleting) {
-      setDeleting(undefined);
-      return;
-    }
+    if (deleting) return cancelDelete();
     if (!select.confirming && input === "cancel") {
+      playUiSound("cancel");
       void navigate({ to: "/songs", search });
       return;
     }
     const next = nextSelect({ ...select, index }, input, cdIndex + 1);
     // 「きょくを ふやす」「CD から いれる」で決めたら、「これで あそぶ?」の代わりにファイルを選ぶ。
     if (next.state.confirming && !select.confirming && next.state.index >= addIndex) {
+      playUiSound("decide");
       (next.state.index === addIndex ? inputRef : folderRef).current?.click();
       return;
     }
+    const changed = next.state.index !== index || next.state.confirming !== select.confirming;
+    if (changed || next.start !== undefined) playUiSound(soundOf(input));
     setSelect(next.state);
     if (next.start !== undefined) {
       void navigate({ to: "/play", search: { ...search, song: songs[next.start].id } });
@@ -115,7 +137,7 @@ function MySongs() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "Delete" && event.code !== "Backspace") return;
-      if (selectedSong && !select.confirming && !picking) setDeleting(selectedSong);
+      if (selectedSong && !select.confirming && !picking) askDelete(selectedSong);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -176,7 +198,10 @@ function MySongs() {
                 selected={at === index}
                 disabled={select.confirming}
                 // クリックした曲に決めて、「これで あそぶ?」を聞く。
-                onClick={() => setSelect({ index: at, confirming: true })}
+                onClick={() => {
+                  playUiSound("decide");
+                  setSelect({ index: at, confirming: true });
+                }}
               />
             </li>
           ))}
@@ -191,6 +216,7 @@ function MySongs() {
                 selected={index === addIndex}
                 disabled={select.confirming}
                 onClick={() => {
+                  playUiSound("decide");
                   setSelect({ index: addIndex, confirming: false });
                   inputRef.current?.click();
                 }}
@@ -210,6 +236,7 @@ function MySongs() {
                 selected={index === cdIndex}
                 disabled={select.confirming}
                 onClick={() => {
+                  playUiSound("decide");
                   setSelect({ index: cdIndex, confirming: false });
                   folderRef.current?.click();
                 }}
@@ -223,10 +250,15 @@ function MySongs() {
         <div className="flex h-[8.4cqw] items-start gap-[1cqw] pt-[1.3cqw] text-[1.15cqw] font-bold">
           {selectedSong && (
             <>
-              <SmallButton onClick={() => mine.download(selectedSong)}>
+              <SmallButton
+                onClick={() => {
+                  playUiSound("decide");
+                  mine.download(selectedSong);
+                }}
+              >
                 ふめんを かきだす
               </SmallButton>
-              <SmallButton onClick={() => setDeleting(selectedSong)}>けす</SmallButton>
+              <SmallButton onClick={() => askDelete(selectedSong)}>けす</SmallButton>
             </>
           )}
         </div>
@@ -266,18 +298,19 @@ function MySongs() {
           folder={picking.folder}
           state={picking.state}
           onPress={(cursor) => applyPick(press(picking.state, cursor))}
-          onClose={() => setPicking(undefined)}
+          onClose={closePick}
         />
       )}
       {deleting && (
         <DeleteConfirm
           title={deleting.title}
           onDelete={() => {
+            playUiSound("decide");
             const id = deleting.id;
             setDeleting(undefined);
             void mine.remove(id);
           }}
-          onCancel={() => setDeleting(undefined)}
+          onCancel={cancelDelete}
         />
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { playUiSound } from "#/renderer/sound/ui-sound";
 import { SettingsDialog } from "#/settings/settings-dialog";
 
 /** 歯車の外の形。24 × 24 の中に、歯を 8 枚並べる。 */
@@ -13,7 +14,10 @@ export function SettingsButton() {
       <button
         type="button"
         aria-label="せってい"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          playUiSound("decide");
+          setOpen(true);
+        }}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.stopPropagation();
         }}
@@ -32,7 +36,14 @@ export function SettingsButton() {
           <circle cx="12" cy="12" r="2.9" fill="var(--color-paper)" />
         </svg>
       </button>
-      {open && <SettingsDialog onClose={() => setOpen(false)} />}
+      {open && (
+        <SettingsDialog
+          onClose={() => {
+            playUiSound("cancel");
+            setOpen(false);
+          }}
+        />
+      )}
     </>
   );
 }

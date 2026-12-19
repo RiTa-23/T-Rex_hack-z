@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Toggle } from "#/components/toggle";
 import { FONT_FAMILY, PARTS, SONG_SELECT } from "#/config";
+import { playUiSound } from "#/renderer/sound/ui-sound";
 import { useFullscreen } from "#/settings/use-fullscreen";
 import { Character, partOf } from "#/song-select/ui";
 
@@ -46,7 +47,10 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               label="ぜんがめん"
               checked={fullscreen.isFullscreen}
               disabled={!fullscreen.available}
-              onChange={() => void fullscreen.toggle()}
+              onChange={() => {
+                playUiSound("select");
+                void fullscreen.toggle();
+              }}
             />
           </Row>
         </ul>

@@ -4,6 +4,7 @@ import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { SettingsButton } from "#/components/settings-button";
 import { HazeBackground } from "#/components/haze-background";
+import { playUiSound, soundOf } from "#/renderer/sound/ui-sound";
 import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
 import { SONGS } from "#/score/songs";
@@ -23,14 +24,21 @@ export const Route = createFileRoute("/songs")({
   }),
 });
 
-// 曲を選ぶ画面。楽器を叩いて選び、決めて「これで あそぶ?」にもう一度こたえたら /play で遊ぶ。
+// 曲を選ぶ画面。楽器を叩いて選び、決めて「これで あそぶ?」にもう一度こたえたら /play で遊ぶ。「もどる」の楽器でタイトル画面に戻る。
 function SongSelect() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [select, setSelect] = useState<SelectState>({ index: 0, confirming: false });
 
   const apply = (input: SelectInput) => {
+    if (!select.confirming && input === "cancel") {
+      playUiSound("cancel");
+      void navigate({ to: "/", search });
+      return;
+    }
     const next = nextSelect(select, input, SONGS.length);
+    // 何も起きない入力では鳴らさない。
+    if (next.state !== select || next.start !== undefined) playUiSound(soundOf(input));
     setSelect(next.state);
     if (next.start !== undefined) {
       void navigate({ to: "/play", search: { ...search, song: SONGS[next.start].id } });
@@ -60,7 +68,10 @@ function SongSelect() {
                 selected={at === select.index}
                 disabled={select.confirming}
                 // クリックした曲に決めて、「これで あそぶ?」を聞く。
-                onClick={() => setSelect({ index: at, confirming: true })}
+                onClick={() => {
+                  playUiSound("decide");
+                  setSelect({ index: at, confirming: true });
+                }}
               />
             </li>
           ))}
@@ -69,7 +80,7 @@ function SongSelect() {
           <ShelfBoard />
         </div>
         <div className="absolute right-[2cqw] bottom-[1.4cqw]">
-          <SmallGuide />
+          <SmallGuide back />
         </div>
       </div>
 

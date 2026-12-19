@@ -4,7 +4,7 @@ import type { PartId } from "#/config/parts";
 
 /**
  * 曲を選ぶ画面。楽器を叩いて選ぶ。左はしの楽器で左の曲へ、右はしの楽器で右の曲へ動き、decide で決める。
- * 決めると「これで あそぶ?」と聞くので、もう一度 decide で始め、cancel で選び直す。
+ * 決めると「これで あそぶ?」と聞くので、もう一度 decide で始め、cancel で選び直す。選んでいるあいだの cancel は、前の画面に戻る。
  * キーボードの ← → Enter Escape と、クリックでも選べる。
  */
 export const SONG_SELECT = {
