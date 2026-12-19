@@ -1,4 +1,5 @@
-import type { PartId } from "#/config";
+import { PARTS, type PartId } from "#/config";
+import { bestParts, teamPoints } from "#/controller/points";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 
 export function hitPercentage(hits: number, totalNotes: number): number {
@@ -29,3 +30,23 @@ export function countPartJudges(state: ReadonlyPlayState, part: PartId) {
   }
   return counts;
 }
+
+export function createResultSummary(state: ReadonlyPlayState) {
+  return {
+    percentage: teamHitPercentage(state),
+    points: teamPoints(state),
+    best: bestParts(state),
+    ranking: state.cheers.entries.at(-1)?.value.ranking ?? [],
+    parts: PARTS.map((part) => {
+      const counts = countPartJudges(state, part.id);
+      const totalNotes = state.score.entries.filter(({ value }) => value === part.id).length;
+      return {
+        part,
+        counts,
+        percentage: hitPercentage(counts.perfect + counts.good, totalNotes),
+      };
+    }),
+  };
+}
+
+export type ResultSummary = ReturnType<typeof createResultSummary>;

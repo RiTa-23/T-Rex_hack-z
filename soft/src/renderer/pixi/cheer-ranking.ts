@@ -1,13 +1,12 @@
 import { Container, Graphics, type Text } from "pixi.js";
 import type { CheerRank } from "#/cheer/protocol";
-import { CHEER, CHEER_RANKING, COLORS, OUTLINE_WIDTH, RESULT } from "#/config";
-import { latestPhaseOf, phaseAt } from "#/controller/phase";
+import { CHEER, CHEER_RANKING, COLORS, OUTLINE_WIDTH } from "#/config";
+import { phaseAt } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { pop } from "#/renderer/pixi/easing";
 import { createInkText } from "#/renderer/pixi/text";
 
 // 会場の応援のランキング。おうえんポイントの多い順に、名前とポイントを紙色の札に書く。
-// 演奏中は右上に小さく、リザルトではリザルトの札の右に大きく出す。
+// 演奏中は右上に出す。
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
 
 /** 演奏中に右上に出すランキング。ポイントがたまる演奏中と、曲が終わった知らせのあいだだけ出す。 */
@@ -20,34 +19,6 @@ export function createCheerRanking(state: ReadonlyPlayState) {
     if (card.view.visible) card.show(latestRanking(state));
   };
   return card.view;
-}
-
-/**
- * リザルトで、リザルトの札の右に出すランキング。誰かにポイントがあるときだけ出す。
- * リザルトの札と同じときに、同じようにふくらんで出る。
- */
-export function createResultRanking(state: ReadonlyPlayState) {
-  const { x, y, scale } = RESULT.ranking;
-  const { panel } = CHEER_RANKING;
-  const card = createRankingCard();
-  // ふくらむときの中心を、札の真ん中にする。
-  card.view.pivot.y = panel.height / 2;
-  card.view.position.set(x, y);
-  card.view.onRender = () => {
-    const result = latestPhaseOf(state.phases, "result", state.now);
-    card.view.visible = result !== undefined && hasRanking(state);
-    if (!result || !card.view.visible) return;
-    card.show(latestRanking(state));
-    card.view.scale.set(
-      scale * pop((state.now - result.time) / RESULT.pop.popMs, RESULT.pop.from, 1),
-    );
-  };
-  return card.view;
-}
-
-/** いま届いているランキングに、ポイントのある人が 1 人でもいるか。 */
-export function hasRanking(state: ReadonlyPlayState): boolean {
-  return latestRanking(state).length > 0;
 }
 
 function latestRanking(state: ReadonlyPlayState): readonly CheerRank[] {

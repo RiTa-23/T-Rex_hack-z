@@ -1,6 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
+import { ResultScreen } from "#/renderer/result-screen";
+import type { ResultSummary } from "#/controller/result";
 import type { Controller } from "#/controller/controller";
 import { isMySongId } from "#/my-songs/id";
 import type { Song } from "#/score/chart";
@@ -40,7 +42,14 @@ function Play() {
   const navigate = useNavigate();
   const hostRef = useRef<HTMLDivElement>(null);
 
+  const [result, setResult] = useState<ResultSummary>();
+  const back = useCallback(() => {
+    const to = isMySongId(songId) ? "/mine" : "/";
+    void navigate({ to, search: { room, ...(keep !== undefined && { ultrasonic: keep }) } });
+  }, [songId, navigate, room, keep]);
+
   useEffect(() => {
+    setResult(undefined);
     const host = hostRef.current;
     if (!host) return;
 
@@ -53,9 +62,6 @@ function Play() {
       const { createController } = await import("#/controller/controller");
       // 曲を選ぶ画面へは、同じ部屋のまま戻る。応援しているスマホがつながったままになる。
       // 超音波モードの切り替えも引き継ぐ。じぶんの曲で遊んだあとは、じぶんの曲の画面 (/mine) に戻る。
-      const to = isMySongId(songId) ? "/mine" : "/";
-      const back = () =>
-        void navigate({ to, search: { room, ...(keep !== undefined && { ultrasonic: keep }) } });
       const loaded = await loadSong(songId);
       if (disposed) {
         loaded?.release();
@@ -67,7 +73,16 @@ function Play() {
         return;
       }
       release = loaded.release;
-      const created = await createController(host, room, loaded.song, back, ultrasonic);
+      const created = await createController(
+        host,
+        room,
+        loaded.song,
+        back,
+        ultrasonic,
+        (summary) => {
+          if (!disposed) setResult(summary);
+        },
+      );
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
         created.unmount();
@@ -82,9 +97,14 @@ function Play() {
       controller?.unmount();
       release?.();
     };
-  }, [room, songId, navigate, ultrasonic, keep]);
+  }, [room, songId, back, ultrasonic]);
 
-  return <div ref={hostRef} className="h-dvh w-full overflow-hidden" />;
+  return (
+    <>
+      <div ref={hostRef} hidden={result !== undefined} className="h-dvh w-full overflow-hidden" />
+      {result && <ResultScreen result={result} onBack={back} />}
+    </>
+  );
 }
 
 // 遊ぶ曲。用意してある曲はそのまま、じぶんの曲は端末 (IndexedDB) から読み込む。

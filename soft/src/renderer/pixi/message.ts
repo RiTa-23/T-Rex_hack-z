@@ -4,18 +4,17 @@ import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCheerMeter } from "#/renderer/pixi/cheer-meter";
 import { createPowerWord } from "#/renderer/pixi/cheer-power";
-import { createCheerRanking, createResultRanking } from "#/renderer/pixi/cheer-ranking";
+import { createCheerRanking } from "#/renderer/pixi/cheer-ranking";
 import { createJoinCode } from "#/renderer/pixi/join-code";
 import { createCountdown } from "./countdown";
 import { easeOut } from "./easing";
 import { createFinish } from "#/renderer/pixi/finish";
 import { fitToScreen } from "./fit";
-import { createResult } from "#/renderer/pixi/result";
 import { createTeamPoints } from "#/renderer/pixi/team-points";
 import { createOutlinedText } from "#/renderer/pixi/text";
 
 // 案内の文字の層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-// 準備を待つあいだの札、始まる合図、演奏中のチームの点数、会場の応援とランキングと参加用の QR、曲が終わった知らせ、リザルトを出す。
+// 準備を待つあいだの札、始まる合図、演奏中のチームの点数、会場の応援とランキングと参加用の QR、曲が終わった知らせを出す。
 // credit は、準備を待つあいだの札の下に書く、曲の名前と作者。
 export function createMessages(
   renderer: Renderer,
@@ -34,8 +33,6 @@ export function createMessages(
       createCountdown(state),
       createTeamPoints(state),
       createFinish(state),
-      createResult(state),
-      createResultRanking(state),
     ],
   });
   fitToScreen(view, renderer);

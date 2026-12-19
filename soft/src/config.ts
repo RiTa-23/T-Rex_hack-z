@@ -453,50 +453,9 @@ export const FINISH = {
   bob: { height: 10, periodMs: 1600 },
 } as const;
 
-/**
- * リザルト。札にチーム全体の点数と、いちばん上手く叩けたパートだけを書く。出したままにする。
- * y は札の中心の高さ。title・points・praise の y は、札の中心からの高さ。
- */
+// 演奏直後の打鍵でリザルトを閉じないように待つ時間。
 export const RESULT = {
-  y: 400,
-  panel: { width: 1200, height: 620, radius: 48, paddingX: 64 },
-  title: { text: "みんなの スコア", y: -170, fontSize: 60 },
-  points: { y: -25, fontSize: 150, outlineWidth: 18, fill: 0xf5d07a },
-  hitRate: { y: 83, fontSize: 42 },
-  partJudges: { y: 202, fontSize: 29, columnOffset: 275, rowGap: 53 },
-  praise: {
-    /** パートの名前のうしろに続ける。同点なら、名前を「と」でつなぐ。 */
-    one: "が いちばん うまく たたけてたよ!",
-    /** 全パートが同点のとき。 */
-    all: "みんな おなじくらい うまく たたけてたよ!",
-    /** 誰も点を取っていないとき。 */
-    none: "また みんなで たたいてみよう!",
-    y: 155,
-    fontSize: 56,
-  },
-  /** 出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
-  pop: { from: 0.4, popMs: 500 },
-  /**
-   * 会場の応援のランキングを、札の右に並べるとき。誰かにおうえんポイントがあるときだけ並べる。
-   * withRanking.x は、そのときの札の中心。ranking は CHEER_RANKING の札を scale 倍にして置き、x と y はその中心。
-   * 札とランキングを合わせた幅が、SCREEN.safeWidth に収まるようにする。
-   */
-  withRanking: { x: 735 },
-  ranking: { x: 1580, y: 400, scale: 1.3 },
-  /**
-   * 曲を選ぶ画面へ戻る案内。リザルトが出てから waitMs 後に、札の下へ出す。それまでは叩いても戻らない。
-   * 戻るのは、曲を選ぶ画面で「もどる」の楽器 (SONG_SELECT.cancel) を叩いたとき。text はその楽器の名前のうしろに続ける。
-   * y は札の中心から文字の中心まで。fadeMs で現れ、ゆっくり上下に揺れる。
-   */
-  back: {
-    waitMs: 2000,
-    text: "で きょくを えらびなおす",
-    y: 330,
-    fontSize: 48,
-    outlineWidth: 10,
-    fadeMs: 400,
-    bob: { height: 8, periodMs: 1600 },
-  },
+  back: { waitMs: 2000 },
 } as const;
 
 export const READY_MARK = {
