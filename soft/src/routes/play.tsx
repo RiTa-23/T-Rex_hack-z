@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
 import type { Controller } from "#/controller/controller";
-import { findSong, readSong, type SongSearch } from "#/score/songs";
+import { findSong, isCustomSongMissing, readSong, type SongSearch } from "#/score/songs";
 import {
   isUltrasonicOn,
   keepUltrasonic,
@@ -21,7 +21,15 @@ export const Route = createFileRoute("/play")({
   }),
   // 部屋を指定せずに開いたら、新しい部屋を作って URL に入れる。選んだ曲はそのまま残す。
   // URL に残すので、読み込み直しても同じ部屋のままで、つながっているスマホも離れない。
+  // 持ち込んだ曲は端末のメモリにしかないので、読み込み直すと消える。そのときは曲を選ぶ画面に戻る。
   beforeLoad: ({ search }) => {
+    if (isCustomSongMissing(search)) {
+      throw redirect({
+        to: "/",
+        search: { ...(search.room && { room: search.room }), ...keepUltrasonic(search) },
+        replace: true,
+      });
+    }
     if (!search.room) {
       throw redirect({ to: "/play", search: { ...search, room: createRoomName() }, replace: true });
     }
