@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
 import type { Controller } from "#/controller/controller";
@@ -37,6 +37,7 @@ function Play() {
   const keep = keepUltrasonic(search).ultrasonic;
   const navigate = useNavigate();
   const hostRef = useRef<HTMLDivElement>(null);
+  const [playAttempt, setPlayAttempt] = useState(0);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -55,7 +56,11 @@ function Play() {
           to: "/",
           search: { room, ...(keep !== undefined && { ultrasonic: keep }) },
         });
-      const created = await createController(host, room, song, back, ultrasonic);
+      const created = await createController(host, room, song, {
+        onBack: back,
+        onReplay: () => setPlayAttempt((attempt) => attempt + 1),
+        ultrasonic,
+      });
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
         created.unmount();
@@ -69,7 +74,7 @@ function Play() {
       disposed = true;
       controller?.unmount();
     };
-  }, [room, song, navigate, ultrasonic, keep]);
+  }, [room, song, navigate, ultrasonic, keep, playAttempt]);
 
   return <div ref={hostRef} className="h-dvh w-full overflow-hidden" />;
 }

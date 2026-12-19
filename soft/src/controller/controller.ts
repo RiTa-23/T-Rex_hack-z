@@ -5,11 +5,11 @@ import { cheerUrl } from "#/cheer/room-name";
 import { stageOf } from "#/cheer/stage";
 import { createClock } from "#/clock/clock";
 import { COLORS, CUE_LATE_MS, SONG_SELECT, ULTRASONIC, type PartId } from "#/config";
-import { canGoBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
 import { isAllReady } from "#/controller/ready";
+import { canChooseResultAction } from "#/controller/result-actions";
 import { startGame } from "#/controller/start";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
@@ -30,14 +30,17 @@ export type Controller = {
 // pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
 // ここでは準備だけ行い、canvas を画面に出すのは mount。
 // room は、会場の応援を受け取る部屋の名前。song は遊ぶ曲。
-// onBack は、リザルトのあとに曲を選ぶ画面へ戻るときに呼ぶ。画面を移るのは呼んだ側に任せる。
+// リザルトで選ばれた操作を呼び出し元に知らせ、画面の切り替えを任せる。
 // ultrasonic なら超音波モード。部屋の名前を超音波で流し、曲と楽器の音は超音波の帯域を空けて鳴らす。
 export async function createController(
   host: HTMLElement,
   room: string,
   song: Song,
-  onBack: () => void,
-  ultrasonic = false,
+  {
+    onBack,
+    onReplay,
+    ultrasonic,
+  }: { onBack: () => void; onReplay: () => void; ultrasonic: boolean },
 ): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
@@ -71,6 +74,14 @@ export async function createController(
         busy: (from, to) => score.between(from, to).some(({ value }) => avoided.has(value)),
       })
     : undefined;
+  let leavingResult = false;
+  const chooseResultAction = (action: () => void, time: number) => {
+    if (leavingResult || !canChooseResultAction(phases, time)) return;
+    // 画面が切り替わるまでに続けて叩かれても、最初の操作だけを受け付ける。
+    leavingResult = true;
+    action();
+  };
+
   input.onHit((part, time) => {
     // ブラウザは操作のあとでしか音を出せない。曲を選ぶ画面から来ていれば、もう出せる。
     beacon?.wake();
@@ -81,12 +92,14 @@ export async function createController(
     // Input は記録してから知らせるので、いまの打鍵も hits に入っている。
     // 判定のあとに始めるので、始めるきっかけになった打鍵は判定されない。
     if (isAllReady({ hits, phases }, time)) startGame({ score, notes, phases }, time, song);
-    // リザルトのあとは、曲を選ぶ画面と同じ「もどる」の楽器で戻る。
-    if (part === SONG_SELECT.cancel && canGoBack(phases, time)) onBack();
+    if (part === SONG_SELECT.decide) chooseResultAction(onReplay, time);
+    if (part === SONG_SELECT.cancel) chooseResultAction(onBack, time);
   });
-  // 楽器がないときは Escape で戻る。
+  // 曲を選ぶ画面と同じキーで、決定とキャンセルを受け付ける。
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.code === "Escape" && canGoBack(phases, clock.elapsed())) onBack();
+    if (event.repeat) return;
+    if (event.code === "Enter") chooseResultAction(onReplay, clock.elapsed());
+    if (event.code === "Escape") chooseResultAction(onBack, clock.elapsed());
   };
   window.addEventListener("keydown", onKeyDown);
 
