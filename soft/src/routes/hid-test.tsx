@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import {
   browserHid,
   connectTriangle,
@@ -8,7 +8,13 @@ import {
   type TriangleGrade,
 } from "#/triangle-hid/triangle-hid";
 
-export const Route = createFileRoute("/hid-test")({ component: HidTest });
+export const Route = createFileRoute("/hid-test")({
+  // 開発用のページなので、開発サーバーでだけ開ける。
+  beforeLoad: () => {
+    if (!import.meta.env.DEV) throw notFound();
+  },
+  component: HidTest,
+});
 
 function HidTest() {
   const device = useRef<HidDevice | undefined>(undefined);
