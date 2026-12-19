@@ -1,3 +1,4 @@
+import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { readUltrasonic } from "#/ultrasonic/mode";
 
@@ -5,6 +6,7 @@ import { readUltrasonic } from "#/ultrasonic/mode";
 export function readResultSearch(search: Record<string, unknown>) {
   return {
     ...readRoom(search),
+    ...readQr(search),
     ...readUltrasonic(search),
     mySong: search.mySong === true || search.mySong === 1 || search.mySong === "1",
   };

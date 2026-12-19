@@ -3,10 +3,13 @@ import { readResultSearch } from "#/controller/result-search";
 
 describe("リザルトの復帰先", () => {
   it("部屋、超音波設定、じぶんの曲の戻り先を読み取る", () => {
-    expect(readResultSearch({ room: "abc123", ultrasonic: false, mySong: true })).toEqual({
+    expect(
+      readResultSearch({ room: "abc123", ultrasonic: false, mySong: true, qr: false }),
+    ).toEqual({
       room: "abc123",
       ultrasonic: false,
       mySong: true,
+      qr: false,
     });
     expect(readResultSearch({ room: "abc123", ultrasonic: 1, mySong: "1" })).toEqual({
       room: "abc123",

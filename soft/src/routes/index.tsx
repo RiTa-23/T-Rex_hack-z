@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { FullscreenButton } from "#/components/fullscreen-button";
 import { readUltrasonic } from "#/ultrasonic/mode";
@@ -12,8 +13,12 @@ import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 
 export const Route = createFileRoute("/")({
   component: SongSelect,
-  // ?room= と ?ultrasonic= は、そのまま /play と /mine に引き継ぐ。
-  validateSearch: (search) => ({ ...readRoom(search), ...readUltrasonic(search) }),
+  // ?room= と ?ultrasonic= と ?qr= は、そのまま /play と /mine に引き継ぐ。
+  validateSearch: (search) => ({
+    ...readRoom(search),
+    ...readUltrasonic(search),
+    ...readQr(search),
+  }),
 });
 
 /** 「じぶんの きょく」の札の番号。用意してある曲のうしろ (いちばん右) に置く。 */

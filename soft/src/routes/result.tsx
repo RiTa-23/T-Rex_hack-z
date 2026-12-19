@@ -21,7 +21,7 @@ export const Route = createFileRoute("/result")({
 function Result() {
   const navigate = useNavigate();
   const session = getResultSession();
-  const { room, ultrasonic, mySong } = Route.useSearch();
+  const { room, ultrasonic, mySong, qr } = Route.useSearch();
   const tally = useSyncExternalStore(
     session?.cheer.subscribeTally ?? subscribeNone,
     session?.cheer.getTally ?? getNoTally,
@@ -31,7 +31,11 @@ function Result() {
     if (!session) {
       void navigate({
         to: mySong ? "/mine" : "/",
-        search: { ...(room && { room }), ...(ultrasonic !== undefined && { ultrasonic }) },
+        search: {
+          ...(room && { room }),
+          ...(ultrasonic !== undefined && { ultrasonic }),
+          ...(qr !== undefined && { qr }),
+        },
         replace: true,
       });
       return;
@@ -44,7 +48,11 @@ function Result() {
       clearResultSession();
       void navigate({
         to: mySong ? "/mine" : "/",
-        search: { room, ...(keep !== undefined && { ultrasonic: keep }) },
+        search: {
+          room,
+          ...(keep !== undefined && { ultrasonic: keep }),
+          ...(qr !== undefined && { qr }),
+        },
       });
     };
     const input = createInput(createClock());
@@ -63,7 +71,7 @@ function Result() {
       window.clearInterval(timer);
       releaseResultSession();
     };
-  }, [navigate, session, room, ultrasonic, mySong]);
+  }, [navigate, session, room, ultrasonic, mySong, qr]);
   if (!session) return null;
   const { result } = session;
   const ranking = tally?.ranking ?? result.ranking;
@@ -159,7 +167,11 @@ function Result() {
           clearResultSession();
           void navigate({
             to: mySong ? "/mine" : "/",
-            search: { room, ...(keep !== undefined && { ultrasonic: keep }) },
+            search: {
+              room,
+              ...(keep !== undefined && { ultrasonic: keep }),
+              ...(qr !== undefined && { qr }),
+            },
           });
         }}
       >
