@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { FullscreenButton } from "#/components/fullscreen-button";
+import { ScreenStage } from "#/components/screen-stage";
 import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
 import { SONGS } from "#/score/songs";
@@ -51,56 +52,61 @@ function SongSelect() {
   useSongPreview(useMemo(() => selected && previewOfSong(selected), [selected]));
 
   return (
-    <div
-      className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] pt-[10vh] pb-[4vh] select-none"
-      style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
-    >
+    <>
+      {/* 全画面ボタンは操作用なので、設計上の画面には入れず、実際の画面の右上に置く。 */}
       <FullscreenButton />
+      <ScreenStage
+        className="select-none"
+        style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
+      >
+        {/* 左右は、選んで大きくなった端の札も SCREEN.safeWidth に収まるだけ空ける。 */}
+        <div className="flex h-full flex-col items-center justify-center gap-[43px] px-[108px] pt-[108px] pb-[43px]">
+          <h1 className="text-[97px] font-bold">{SONG_SELECT.title}</h1>
 
-      <h1 className="text-[min(9vh,7vw)] font-bold">{SONG_SELECT.title}</h1>
+          {/* 札が 5 枚あるので、すき間をつめ、文字を少し小さくして 1 行に収める。 */}
+          <ul className="flex w-full items-stretch justify-center gap-[23px] [--card-text:0.82]">
+            {SONGS.map((song, at) => (
+              <li key={song.id} className="flex flex-1">
+                <Card
+                  selected={at === select.index}
+                  disabled={select.confirming}
+                  // クリックした曲に決めて、「これで あそぶ?」を聞く。
+                  onClick={() => setSelect({ index: at, confirming: true })}
+                >
+                  <SongCardBody song={song} />
+                </Card>
+              </li>
+            ))}
+            <li className="flex flex-1">
+              <Card
+                selected={select.index === MINE_INDEX}
+                disabled={select.confirming}
+                dashed
+                onClick={openMine}
+              >
+                <span className={`${CARD_TEXT.title} whitespace-nowrap`}>じぶんの きょく</span>
+                <span className={`${CARD_TEXT.body} text-center`}>
+                  {count === undefined || count === 0 ? (
+                    <>
+                      すきな きょくで
+                      <br />
+                      あそべるよ
+                    </>
+                  ) : (
+                    `${count} きょく ほぞんしてあるよ`
+                  )}
+                </span>
+              </Card>
+            </li>
+          </ul>
 
-      {/* 札が 5 枚あるので、すき間をつめ、文字を少し小さくして 1 行に収める。 */}
-      <ul className="flex w-full max-w-[1800px] items-stretch justify-center gap-[1.2vw] [--card-text:0.82]">
-        {SONGS.map((song, at) => (
-          <li key={song.id} className="flex flex-1">
-            <Card
-              selected={at === select.index}
-              disabled={select.confirming}
-              // クリックした曲に決めて、「これで あそぶ?」を聞く。
-              onClick={() => setSelect({ index: at, confirming: true })}
-            >
-              <SongCardBody song={song} />
-            </Card>
-          </li>
-        ))}
-        <li className="flex flex-1">
-          <Card
-            selected={select.index === MINE_INDEX}
-            disabled={select.confirming}
-            dashed
-            onClick={openMine}
-          >
-            <span className={`${CARD_TEXT.title} whitespace-nowrap`}>じぶんの きょく</span>
-            <span className={`${CARD_TEXT.body} text-center`}>
-              {count === undefined || count === 0 ? (
-                <>
-                  すきな きょくで
-                  <br />
-                  あそべるよ
-                </>
-              ) : (
-                `${count} きょく ほぞんしてあるよ`
-              )}
-            </span>
-          </Card>
-        </li>
-      </ul>
-
-      <Guide />
-      {select.confirming && select.index < MINE_INDEX && (
-        <Confirm title={SONGS[select.index].title} onInput={(input) => apply(input)} />
-      )}
-    </div>
+          <Guide />
+        </div>
+        {select.confirming && select.index < MINE_INDEX && (
+          <Confirm title={SONGS[select.index].title} onInput={(input) => apply(input)} />
+        )}
+      </ScreenStage>
+    </>
   );
 }
 

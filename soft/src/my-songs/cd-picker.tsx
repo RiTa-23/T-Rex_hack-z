@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { ScreenCover } from "#/components/screen-stage";
 import { SONG_SELECT } from "#/config";
 import { titleOf } from "#/autochart/title";
 import { rowOf, selectedIndices, type PickState } from "#/my-songs/cd-pick";
@@ -40,34 +41,33 @@ export function CdPicker({
   };
 
   return (
-    <div
+    <ScreenCover
       role="dialog"
       aria-modal="true"
       aria-label="どの きょくを いれる?"
-      className="fixed inset-0 flex items-center justify-center"
       style={{ backgroundColor: `${INK}66` }}
     >
       <div
-        className="flex max-h-[92vh] w-[min(70vw,1000px)] flex-col items-center gap-[2vh] rounded-[3vw] border-[6px] px-[3vw] py-[3vh]"
+        className="flex max-h-[994px] w-[1000px] flex-col items-center gap-[22px] rounded-[58px] border-[6px] px-[58px] py-[32px]"
         style={{ borderColor: INK, backgroundColor: PAPER }}
       >
-        <p className="text-[min(5.5vh,3vw)] font-bold">どの きょくを いれる?</p>
-        <p className="max-w-full truncate text-[min(3vh,1.6vw)]">
+        <p className="text-[58px] font-bold">どの きょくを いれる?</p>
+        <p className="max-w-full truncate text-[31px]">
           「{folder.name || "CD"}」の {count}きょく
         </p>
 
-        <div className="flex w-full flex-col gap-[1vh] text-[min(3.4vh,1.8vw)] font-bold">
+        <div className="flex w-full flex-col gap-[11px] text-[35px] font-bold">
           <button
             ref={ref(0)}
             type="button"
             onClick={() => onPress(0)}
-            className="flex items-center gap-[1.5vw] rounded-full border-[4px] px-[2vw] py-[0.8vh]"
+            className="flex items-center gap-[29px] rounded-full border-[4px] px-[38px] py-[9px]"
             style={rowStyle(0)}
           >
             <Check on={all} />
             ぜんぶ
           </button>
-          <ul className="flex max-h-[45vh] flex-col gap-[1vh] overflow-y-auto px-[0.5vw] py-[0.5vh]">
+          <ul className="flex max-h-[486px] flex-col gap-[11px] overflow-y-auto px-[10px] py-[5px]">
             {folder.files.map((file, index) => {
               const cursor = index + 1;
               const length = estimateLengthMs(file);
@@ -76,7 +76,7 @@ export function CdPicker({
                   <button
                     type="button"
                     onClick={() => onPress(cursor)}
-                    className="flex w-full items-center gap-[1.5vw] rounded-[2vw] border-[4px] px-[2vw] py-[0.8vh] text-left"
+                    className="flex w-full items-center gap-[29px] rounded-[38px] border-[4px] px-[38px] py-[9px] text-left"
                     style={rowStyle(cursor)}
                   >
                     <Check on={state.selected[index]} />
@@ -94,13 +94,13 @@ export function CdPicker({
           </ul>
         </div>
 
-        <div className="flex items-center gap-[3vw] text-[min(4.2vh,2.4vw)] font-bold">
+        <div className="flex items-center gap-[58px] text-[45px] font-bold">
           <button
             ref={ref(count + 1)}
             type="button"
             onClick={() => onPress(count + 1)}
             disabled={chosen === 0}
-            className="flex items-center gap-[1vw] rounded-full border-[5px] px-[2vw] py-[0.8vh] disabled:opacity-40"
+            className="flex items-center gap-[19px] rounded-full border-[5px] px-[38px] py-[9px] disabled:opacity-40"
             style={{
               borderColor: INK,
               backgroundColor: rowOf(state.cursor, count) === "import" ? SELECTED : PAPER,
@@ -112,20 +112,20 @@ export function CdPicker({
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-[1vw] rounded-full border-[5px] px-[2vw] py-[0.8vh]"
+            className="flex items-center gap-[19px] rounded-full border-[5px] px-[38px] py-[9px]"
             style={{ borderColor: INK }}
           >
             <Small part={SONG_SELECT.cancel} />
             やめる
           </button>
         </div>
-        <p className="flex items-center gap-[1vw] text-[min(2.6vh,1.4vw)]">
+        <p className="flex items-center gap-[19px] text-[27px]">
           <Small part={SONG_SELECT.prev} />↑
           <Small part={SONG_SELECT.next} />↓ で えらんで、
           <Small part={SONG_SELECT.decide} />で きめてね
         </p>
       </div>
-    </div>
+    </ScreenCover>
   );
 }
 
@@ -144,7 +144,7 @@ function Check({ on }: { on: boolean }) {
 // 案内に出す、小さな楽器の絵。
 function Small({ part }: { part: Parameters<typeof partOf>[0] }) {
   return (
-    <span className="inline-block h-[6vh] w-[6vh] [&>img]:h-full [&>img]:w-full">
+    <span className="inline-block h-[65px] w-[65px] [&>img]:h-full [&>img]:w-full">
       <Character part={partOf(part)} />
     </span>
   );

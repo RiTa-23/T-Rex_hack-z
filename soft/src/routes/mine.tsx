@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { FullscreenButton } from "#/components/fullscreen-button";
+import { ScreenCover, ScreenStage } from "#/components/screen-stage";
 import { FONT_FAMILY } from "#/config";
 import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
 import { CdPicker } from "#/my-songs/cd-picker";
@@ -134,147 +135,155 @@ function MySongs() {
   useSongPreview(useMemo(() => previewSong && previewOfMySong(previewSong), [previewSong]));
 
   return (
-    <div
-      className="flex min-h-dvh flex-col items-center justify-center gap-[3vh] overflow-hidden px-[4vw] py-[4vh] select-none"
-      style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
-      // 曲のファイルは、画面のどこにドラッグしても受け取る。まとめて入れてもよい。
-      // CD (フォルダ) をドラッグしたら、「CD から いれる」と同じく、どの曲を入れるか聞く。
-      onDragOver={(event) => event.preventDefault()}
-      onDrop={(event) => {
-        event.preventDefault();
-        const folder = folderOfDrop(event.dataTransfer);
-        if (folder) {
-          folder.then(openFolder, (reason: unknown) =>
-            mine.report(`CD を よみこめませんでした (${String(reason)})`),
-          );
-          return;
-        }
-        mine.add(event.dataTransfer.files);
-      }}
-    >
+    <>
+      {/* 全画面ボタンは操作用なので、設計上の画面には入れず、実際の画面の右上に置く。 */}
       <FullscreenButton />
-      <h1 className="text-[min(9vh,7vw)] font-bold">じぶんの きょく</h1>
-      <p className={`${CARD_TEXT.body} min-h-[1.6em] text-center font-bold`}>
-        {mine.error ??
-          (mine.songs?.length === 0 && mine.tasks.length === 0
-            ? "「きょくを ふやす」か「CD から いれる」から、すきな きょくを いれてね"
-            : "")}
-      </p>
-
-      <ul className="flex w-full max-w-[1600px] items-stretch justify-center-safe gap-[2vw] overflow-x-auto px-[2vw] py-[3vh] [scrollbar-width:none]">
-        {mine.songs === undefined && (
-          <li className={`${CARD_TEXT.body} w-full text-center`}>よみこみちゅう…</li>
-        )}
-        {songs.map((record, at) => (
-          <li
-            key={record.id}
-            ref={(element) => {
-              cardRefs.current[at] = element;
-            }}
-            className="flex w-[22vw] flex-none flex-col gap-[1.5vh]"
-          >
-            <Card
-              selected={at === index}
-              disabled={select.confirming}
-              // クリックした曲に決めて、「これで あそぶ?」を聞く。
-              onClick={() => setSelect({ index: at, confirming: true })}
-            >
-              <SongCardBody song={toPreviewSong(record)} />
-            </Card>
-            <div className={`flex justify-center gap-[1vw] font-bold ${CARD_TEXT.note}`}>
-              <SmallButton onClick={() => mine.download(record)}>ふめんを かきだす</SmallButton>
-              <SmallButton onClick={() => setDeleting(record)}>けす</SmallButton>
-            </div>
-          </li>
-        ))}
-        {mine.songs !== undefined && (
-          <li
-            ref={(element) => {
-              cardRefs.current[addIndex] = element;
-            }}
-            className="flex w-[22vw] flex-none flex-col"
-          >
-            <Card
-              selected={index === addIndex}
-              disabled={select.confirming}
-              dashed
-              onClick={() => {
-                setSelect({ index: addIndex, confirming: false });
-                inputRef.current?.click();
-              }}
-            >
-              <AddCardBody running={mine.running} waiting={Math.max(0, mine.tasks.length - 1)} />
-            </Card>
-          </li>
-        )}
-        {mine.songs !== undefined && (
-          <li
-            ref={(element) => {
-              cardRefs.current[cdIndex] = element;
-            }}
-            className="flex w-[22vw] flex-none flex-col"
-          >
-            <Card
-              selected={index === cdIndex}
-              disabled={select.confirming}
-              dashed
-              onClick={() => {
-                setSelect({ index: cdIndex, confirming: false });
-                folderRef.current?.click();
-              }}
-            >
-              <CdCardBody />
-            </Card>
-          </li>
-        )}
-      </ul>
-      <input
-        ref={inputRef}
-        type="file"
-        // Chrome は .aiff を audio/* に入れないことがあるので、拡張子でも挙げる (Mac の音楽 CD の曲)。
-        accept="audio/*,.aif,.aiff,.aifc"
-        multiple
-        className="hidden"
-        onChange={(event) => {
-          if (event.target.files) mine.add(event.target.files);
-          // 同じファイルをもう一度選んでも onChange が来るように、空にしておく。
-          event.target.value = "";
+      <ScreenStage
+        className="select-none"
+        style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
+        // 曲のファイルは、画面のどこにドラッグしても受け取る。まとめて入れてもよい。
+        // CD (フォルダ) をドラッグしたら、「CD から いれる」と同じく、どの曲を入れるか聞く。
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          const folder = folderOfDrop(event.dataTransfer);
+          if (folder) {
+            folder.then(openFolder, (reason: unknown) =>
+              mine.report(`CD を よみこめませんでした (${String(reason)})`),
+            );
+            return;
+          }
+          mine.add(event.dataTransfer.files);
         }}
-      />
-      <input
-        ref={folderRef}
-        type="file"
-        className="hidden"
-        onChange={(event) => {
-          if (event.target.files) openFolder(folderOfInput(event.target.files));
-          event.target.value = "";
-        }}
-      />
+      >
+        <div className="flex h-full flex-col items-center justify-center gap-[32px] px-[108px] py-[43px]">
+          <h1 className="text-[97px] font-bold">じぶんの きょく</h1>
+          <p className={`${CARD_TEXT.body} min-h-[1.6em] text-center font-bold`}>
+            {mine.error ??
+              (mine.songs?.length === 0 && mine.tasks.length === 0
+                ? "「きょくを ふやす」か「CD から いれる」から、すきな きょくを いれてね"
+                : "")}
+          </p>
 
-      <Guide back />
-      {select.confirming && selectedSong && (
-        <Confirm title={selectedSong.title} onInput={(input) => apply(input)} />
-      )}
-      {picking && (
-        <CdPicker
-          folder={picking.folder}
-          state={picking.state}
-          onPress={(cursor) => applyPick(press(picking.state, cursor))}
-          onClose={() => setPicking(undefined)}
-        />
-      )}
-      {deleting && (
-        <DeleteConfirm
-          title={deleting.title}
-          onDelete={() => {
-            const id = deleting.id;
-            setDeleting(undefined);
-            void mine.remove(id);
-          }}
-          onCancel={() => setDeleting(undefined)}
-        />
-      )}
-    </div>
+          <ul className="flex w-full max-w-[1600px] items-stretch justify-center-safe gap-[38px] overflow-x-auto px-[38px] py-[32px] [scrollbar-width:none]">
+            {mine.songs === undefined && (
+              <li className={`${CARD_TEXT.body} w-full text-center`}>よみこみちゅう…</li>
+            )}
+            {songs.map((record, at) => (
+              <li
+                key={record.id}
+                ref={(element) => {
+                  cardRefs.current[at] = element;
+                }}
+                className="flex w-[422px] flex-none flex-col gap-[16px]"
+              >
+                <Card
+                  selected={at === index}
+                  disabled={select.confirming}
+                  // クリックした曲に決めて、「これで あそぶ?」を聞く。
+                  onClick={() => setSelect({ index: at, confirming: true })}
+                >
+                  <SongCardBody song={toPreviewSong(record)} />
+                </Card>
+                <div className={`flex justify-center gap-[19px] font-bold ${CARD_TEXT.note}`}>
+                  <SmallButton onClick={() => mine.download(record)}>ふめんを かきだす</SmallButton>
+                  <SmallButton onClick={() => setDeleting(record)}>けす</SmallButton>
+                </div>
+              </li>
+            ))}
+            {mine.songs !== undefined && (
+              <li
+                ref={(element) => {
+                  cardRefs.current[addIndex] = element;
+                }}
+                className="flex w-[422px] flex-none flex-col"
+              >
+                <Card
+                  selected={index === addIndex}
+                  disabled={select.confirming}
+                  dashed
+                  onClick={() => {
+                    setSelect({ index: addIndex, confirming: false });
+                    inputRef.current?.click();
+                  }}
+                >
+                  <AddCardBody
+                    running={mine.running}
+                    waiting={Math.max(0, mine.tasks.length - 1)}
+                  />
+                </Card>
+              </li>
+            )}
+            {mine.songs !== undefined && (
+              <li
+                ref={(element) => {
+                  cardRefs.current[cdIndex] = element;
+                }}
+                className="flex w-[422px] flex-none flex-col"
+              >
+                <Card
+                  selected={index === cdIndex}
+                  disabled={select.confirming}
+                  dashed
+                  onClick={() => {
+                    setSelect({ index: cdIndex, confirming: false });
+                    folderRef.current?.click();
+                  }}
+                >
+                  <CdCardBody />
+                </Card>
+              </li>
+            )}
+          </ul>
+          <input
+            ref={inputRef}
+            type="file"
+            // Chrome は .aiff を audio/* に入れないことがあるので、拡張子でも挙げる (Mac の音楽 CD の曲)。
+            accept="audio/*,.aif,.aiff,.aifc"
+            multiple
+            className="hidden"
+            onChange={(event) => {
+              if (event.target.files) mine.add(event.target.files);
+              // 同じファイルをもう一度選んでも onChange が来るように、空にしておく。
+              event.target.value = "";
+            }}
+          />
+          <input
+            ref={folderRef}
+            type="file"
+            className="hidden"
+            onChange={(event) => {
+              if (event.target.files) openFolder(folderOfInput(event.target.files));
+              event.target.value = "";
+            }}
+          />
+
+          <Guide back />
+        </div>
+        {select.confirming && selectedSong && (
+          <Confirm title={selectedSong.title} onInput={(input) => apply(input)} />
+        )}
+        {picking && (
+          <CdPicker
+            folder={picking.folder}
+            state={picking.state}
+            onPress={(cursor) => applyPick(press(picking.state, cursor))}
+            onClose={() => setPicking(undefined)}
+          />
+        )}
+        {deleting && (
+          <DeleteConfirm
+            title={deleting.title}
+            onDelete={() => {
+              const id = deleting.id;
+              setDeleting(undefined);
+              void mine.remove(id);
+            }}
+            onCancel={() => setDeleting(undefined)}
+          />
+        )}
+      </ScreenStage>
+    </>
   );
 }
 
@@ -306,7 +315,7 @@ function AddCardBody({ running, waiting }: { running: Running | undefined; waiti
         </span>
       )}
       {/* 曲の権利のため、持ち込んだ曲はどこにも送らない。それを伝える。 */}
-      <span className="text-[min(2vh,1vw)]">この たんまつの なかだけに のこすよ</span>
+      <span className="text-[19px]">この たんまつの なかだけに のこすよ</span>
     </>
   );
 }
@@ -321,7 +330,7 @@ function CdCardBody() {
         <br />
         いれる きょくを きめてね
       </span>
-      <span className="text-[min(2vh,1vw)]">Mac に いれた おんがく CD</span>
+      <span className="text-[19px]">Mac に いれた おんがく CD</span>
     </>
   );
 }
@@ -337,23 +346,22 @@ function DeleteConfirm({
   onCancel: () => void;
 }) {
   return (
-    <div
+    <ScreenCover
       role="dialog"
       aria-modal="true"
       aria-label={`「${title}」を けす?`}
-      className="fixed inset-0 flex items-center justify-center"
       style={{ backgroundColor: `${INK}66` }}
     >
       <div
-        className="flex flex-col items-center gap-[4vh] rounded-[3vw] border-[6px] px-[5vw] py-[5vh]"
+        className="flex flex-col items-center gap-[43px] rounded-[58px] border-[6px] px-[96px] py-[54px]"
         style={{ borderColor: INK, backgroundColor: PAPER }}
       >
-        <p className="text-[min(6vh,3.4vw)] font-bold whitespace-nowrap">「{title}」を けす?</p>
-        <div className="flex gap-[4vw] text-[min(4.5vh,2.6vw)] font-bold">
+        <p className="text-[65px] font-bold whitespace-nowrap">「{title}」を けす?</p>
+        <div className="flex gap-[77px] text-[49px] font-bold">
           <button
             type="button"
             onClick={onDelete}
-            className="rounded-full border-[5px] px-[3vw] py-[1.5vh]"
+            className="rounded-full border-[5px] px-[58px] py-[16px]"
             style={{ borderColor: INK, backgroundColor: SELECTED }}
           >
             けす
@@ -361,14 +369,14 @@ function DeleteConfirm({
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full border-[5px] px-[3vw] py-[1.5vh]"
+            className="rounded-full border-[5px] px-[58px] py-[16px]"
             style={{ borderColor: INK }}
           >
             やめる
           </button>
         </div>
       </div>
-    </div>
+    </ScreenCover>
   );
 }
 

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ScreenCover } from "#/components/screen-stage";
 import { COLORS, PARTS, SONG_SELECT, type PartId } from "#/config";
 import { showsArtist, type Song } from "#/score/chart";
 import {
@@ -10,6 +11,7 @@ import {
 } from "#/song-select/song-select";
 
 // 曲を選ぶ画面で使う部品。札、「これで あそぶ?」、叩き方の案内など。
+// 大きさはすべて設計上の画面 (SCREEN) の上での px。ScreenStage の中に置いて使う。
 
 export const INK = cssColor(COLORS.ink);
 export const PAPER = cssColor(COLORS.paper);
@@ -20,9 +22,9 @@ export const partOf = (id: PartId) => PARTS.find((part) => part.id === id)!;
 // 札の文字の大きさ。札を 4 枚並べても 1 行に収まる大きさにしている。
 // もっと並べる画面では、並べる側で --card-text に 1 より小さい倍率を入れて縮める。
 export const CARD_TEXT = {
-  title: "text-[length:calc(min(4.6vh,1.9vw)*var(--card-text,1))] leading-tight font-bold",
-  body: "text-[length:calc(min(3vh,1.35vw)*var(--card-text,1))] leading-relaxed",
-  note: "text-[length:calc(min(2.2vh,1.1vw)*var(--card-text,1))]",
+  title: "text-[length:calc(36px*var(--card-text,1))] leading-tight font-bold",
+  body: "text-[length:calc(26px*var(--card-text,1))] leading-relaxed",
+  note: "text-[length:calc(21px*var(--card-text,1))]",
 } as const;
 
 /** 曲の札。選んでいる札は大きく、色を付けて出す。dashed なら枠を点線にする (曲ではない札に使う)。 */
@@ -44,7 +46,7 @@ export function Card({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex flex-1 flex-col items-center justify-center gap-[2vh] rounded-[3vw] border-[6px] px-[1.2vw] py-[4vh] transition-transform duration-200 ${dashed ? "border-dashed" : ""}`}
+      className={`flex flex-1 flex-col items-center justify-center gap-[22px] rounded-[58px] border-[6px] px-[23px] py-[43px] transition-transform duration-200 ${dashed ? "border-dashed" : ""}`}
       style={{
         borderColor: INK,
         backgroundColor: selected ? SELECTED : PAPER,
@@ -79,7 +81,7 @@ export function SongCardBody({ song }: { song: Song }) {
 export function ProgressBar({ ratio }: { ratio: number }) {
   return (
     <span
-      className="h-[2vh] w-4/5 overflow-hidden rounded-full border-[3px]"
+      className="h-[22px] w-4/5 overflow-hidden rounded-full border-[3px]"
       style={{ borderColor: INK }}
     >
       <span
@@ -96,7 +98,7 @@ export function SmallButton({ onClick, children }: { onClick: () => void; childr
     <button
       type="button"
       onClick={onClick}
-      className="rounded-full border-[4px] px-[1.2vw] py-[0.6vh] whitespace-nowrap"
+      className="rounded-full border-[4px] px-[23px] py-[6px] whitespace-nowrap"
       style={{ borderColor: INK, backgroundColor: PAPER }}
     >
       {children}
@@ -115,22 +117,19 @@ export function Confirm({
   const decide = partOf(SONG_SELECT.decide);
   const cancel = partOf(SONG_SELECT.cancel);
   return (
-    <div
-      className="fixed inset-0 flex items-center justify-center"
-      style={{ backgroundColor: `${INK}66` }}
-    >
+    <ScreenCover style={{ backgroundColor: `${INK}66` }}>
       <div
-        className="flex flex-col items-center gap-[4vh] rounded-[3vw] border-[6px] px-[5vw] py-[5vh]"
+        className="flex flex-col items-center gap-[43px] rounded-[58px] border-[6px] px-[96px] py-[54px]"
         style={{ borderColor: INK, backgroundColor: PAPER }}
       >
-        <p className="text-[min(7vh,3.4vw)] font-bold whitespace-nowrap">
+        <p className="text-[65px] font-bold whitespace-nowrap">
           「{title}」{SONG_SELECT.confirm}
         </p>
-        <div className="flex gap-[4vw] text-[min(4.5vh,2.6vw)] font-bold">
+        <div className="flex gap-[77px] text-[49px] font-bold">
           <button
             type="button"
             onClick={() => onInput("decide")}
-            className="flex items-center gap-[1vw] rounded-full border-[5px] px-[2vw] py-[1vh]"
+            className="flex items-center gap-[19px] rounded-full border-[5px] px-[38px] py-[11px]"
             style={{ borderColor: INK, backgroundColor: SELECTED }}
           >
             <Character part={decide} />
@@ -139,7 +138,7 @@ export function Confirm({
           <button
             type="button"
             onClick={() => onInput("cancel")}
-            className="flex items-center gap-[1vw] rounded-full border-[5px] px-[2vw] py-[1vh]"
+            className="flex items-center gap-[19px] rounded-full border-[5px] px-[38px] py-[11px]"
             style={{ borderColor: INK }}
           >
             <Character part={cancel} />
@@ -147,7 +146,7 @@ export function Confirm({
           </button>
         </div>
       </div>
-    </div>
+    </ScreenCover>
   );
 }
 
@@ -159,19 +158,19 @@ export function Guide({ back = false }: { back?: boolean }) {
   const decide = partOf(SONG_SELECT.decide);
   const cancel = partOf(SONG_SELECT.cancel);
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-[4vw] gap-y-[2vh] text-[min(4vh,2.4vw)] font-bold">
-      <span className="flex items-center gap-[1vw]">
+    <div className="flex flex-wrap items-center justify-center gap-x-[77px] gap-y-[22px] text-[43px] font-bold">
+      <span className="flex items-center gap-[19px]">
         <Character part={prev} />← ひだり
       </span>
-      <span className="flex items-center gap-[1vw]">
+      <span className="flex items-center gap-[19px]">
         <Character part={decide} />
         けってい!
       </span>
-      <span className="flex items-center gap-[1vw]">
+      <span className="flex items-center gap-[19px]">
         みぎ →<Character part={next} />
       </span>
       {back && (
-        <span className="flex items-center gap-[1vw]">
+        <span className="flex items-center gap-[19px]">
           <Character part={cancel} />
           もどる
         </span>
@@ -181,7 +180,7 @@ export function Guide({ back = false }: { back?: boolean }) {
 }
 
 export function Character({ part }: { part: (typeof PARTS)[number] }) {
-  return <img src={part.image} alt={part.name} className="h-[14vh] w-[14vh]" draggable={false} />;
+  return <img src={part.image} alt={part.name} className="h-[151px] w-[151px]" draggable={false} />;
 }
 
 function cssColor(color: number): string {
