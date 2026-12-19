@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { COLORS, PARTS, SONG_SELECT, type PartId } from "#/config";
-import type { Song } from "#/score/chart";
-import { MY_SONG_ARTIST } from "#/my-songs/store";
+import { showsArtist, type Song } from "#/score/chart";
 import {
   bpmLabel,
   lengthLabel,
@@ -69,7 +68,7 @@ export function SongCardBody({ song }: { song: Song }) {
         <br />
         やく {lengthLabel(playLengthMs(song))}
       </span>
-      {song.artist !== MY_SONG_ARTIST && (
+      {showsArtist(song) && (
         <span className={`${CARD_TEXT.note} whitespace-nowrap`}>音楽：{song.artist}</span>
       )}
     </>

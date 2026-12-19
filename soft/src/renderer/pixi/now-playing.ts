@@ -2,7 +2,7 @@ import { Container, Graphics } from "pixi.js";
 import { COLORS, NOW_PLAYING, OUTLINE_WIDTH } from "#/config";
 import { phaseAt } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import type { Song } from "#/score/chart";
+import { showsArtist, type Song } from "#/score/chart";
 import { createInkText, fitText } from "#/renderer/pixi/text";
 
 // 遊んでいる曲の名前と作者。準備を待つあいだの札は始まると消えるので、途中から見た人にも分かるよう、左上に出しておく。
@@ -17,13 +17,19 @@ export function createNowPlaying(state: ReadonlyPlayState, song: Song) {
   // じぶんの曲は名前を自由に付けられて長くなりやすいので、札からはみ出さないよう縮める。
   const name = createInkText(title.fontSize);
   fitText(name, `${title.prefix}${song.title}`, title.maxWidth);
-  name.y = title.y;
+  const view = new Container({ children: [card, name] });
 
-  const credit = createInkText(artist.fontSize);
-  fitText(credit, `${artist.prefix}${song.artist}`, artist.maxWidth);
-  credit.y = artist.y;
+  // じぶんの曲は作者を出さず、名前を札のまんなかに置く。
+  if (showsArtist(song)) {
+    name.y = title.y;
+    const credit = createInkText(artist.fontSize);
+    fitText(credit, `${artist.prefix}${song.artist}`, artist.maxWidth);
+    credit.y = artist.y;
+    view.addChild(credit);
+  } else {
+    name.y = panel.height / 2;
+  }
 
-  const view = new Container({ children: [card, name, credit] });
   view.position.set(x, y);
   view.onRender = () => {
     view.visible = phaseAt(state.phases, state.now) !== "result";
