@@ -25,6 +25,36 @@ constexpr char ringBellKey = 's';
 constexpr unsigned long keyHoldMs = 20;
 
 USBHIDKeyboard keyboard;
+constexpr uint8_t judgeReportId = 0x10;
+constexpr uint8_t broadcastMac[] = {255, 255, 255, 255, 255, 255};
+QueueHandle_t gradeQueue = nullptr;
+
+// キーボードと別のコレクションで、WebHID から判定を1バイト受け取る。
+constexpr uint8_t judgeDescriptor[] = {
+    0x06, 0x00, 0xFF, 0x09, 0x01, 0xA1, 0x01, // ベンダー固有、用途1
+    0x85, judgeReportId, 0x09, 0x01,
+    0x15, 0x00, 0x26, 0xFF, 0x00, // 値の範囲 0〜255
+    0x75, 0x08, 0x95, 0x01, 0x91, 0x02, 0xC0
+};
+
+class JudgeHid : public USBHIDDevice {
+public:
+    uint16_t _onGetDescriptor(uint8_t* buffer) override {
+        memcpy(buffer, judgeDescriptor, sizeof(judgeDescriptor));
+        return sizeof(judgeDescriptor);
+    }
+
+    void _onOutput(uint8_t id, const uint8_t* data, uint16_t len) override {
+        if (gradeQueue && id == judgeReportId && len == 1 && data[0] >= 1 && data[0] <= 3) {
+            xQueueOverwrite(gradeQueue, data);
+        }
+    }
+
+    // 制御転送で届く場合にも同じ判定を扱う。
+    void _onSetFeature(uint8_t id, const uint8_t* data, uint16_t len) override {
+        _onOutput(id, data, len);
+    }
+} judgeHid;
 QueueHandle_t receiveQueue = nullptr;
 bool receiverReady = false;
 
@@ -55,6 +85,8 @@ void onReceive(const SenderInfo*, const uint8_t* data, int length) {
 }
 
 void setup() {
+    gradeQueue = xQueueCreate(1, sizeof(uint8_t));
+    USBHID::addDevice(&judgeHid, sizeof(judgeDescriptor));
     keyboard.begin();
     if (!USB.begin()) {
         return;
@@ -67,6 +99,15 @@ void setup() {
         esp_wifi_set_channel(wifiChannel, WIFI_SECOND_CHAN_NONE) == ESP_OK &&
         esp_now_init() == ESP_OK &&
         esp_now_register_recv_cb(onReceive) == ESP_OK;
+    if (receiverReady) {
+        esp_now_peer_info_t peer{};
+        memcpy(peer.peer_addr, broadcastMac, sizeof(broadcastMac));
+        peer.channel = wifiChannel;
+        peer.ifidx = WIFI_IF_STA;
+        if (esp_now_add_peer(&peer) != ESP_OK) {
+            Serial.println("ESP-NOW feedback unavailable");
+        }
+    }
 }
 
 void loop() {
@@ -76,9 +117,15 @@ void loop() {
     }
 
     char key;
-    if (xQueueReceive(receiveQueue, &key, portMAX_DELAY) == pdTRUE) {
+    if (xQueueReceive(receiveQueue, &key, pdMS_TO_TICKS(2)) == pdTRUE) {
         keyboard.press(key);
         delay(keyHoldMs);
         keyboard.release(key);
+    }
+    uint8_t grade;
+    if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
+        // 打撃の1バイトと区別するため、楽器IDと判定の2バイトを返す。
+        const uint8_t feedback[] = {triangleId, grade};
+        esp_now_send(broadcastMac, feedback, sizeof(feedback));
     }
 }
