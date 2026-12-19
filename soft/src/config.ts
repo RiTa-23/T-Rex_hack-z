@@ -1,3 +1,7 @@
+import forest from "#/assets/backgrounds/forest.svg";
+import meadow from "#/assets/backgrounds/meadow.svg";
+import sea from "#/assets/backgrounds/sea.svg";
+import sky from "#/assets/backgrounds/sky.svg";
 import castanetsHit from "#/assets/characters/castanets-hit.svg";
 import castanets from "#/assets/characters/castanets.svg";
 import handbellHit from "#/assets/characters/handbell-hit.svg";
@@ -49,6 +53,54 @@ export const TEXTURES = {
   character: { width: 240, height: 240 },
   /** 拡大してもぼやけないよう、何倍の解像度でラスタライズするか。 */
   resolution: 2,
+} as const;
+
+/**
+ * 背景。はじめは白い紙で、曲が進むと絵が替わって、原っぱ → 森 → 海 → 空の上へと旅していく。
+ * 叩けたかどうかは関係なく、曲の進み具合だけで替わる。
+ * pictures は出てくる順。from は演奏のどこから出すか (演奏の頭が 0、「おしまい!」が 1) で、小さい順に並べる。
+ * 絵はどれも TEXTURES.background の大きさで、下 3 割ほどをキャラが立つ地面にする。
+ */
+export const BACKGROUND = {
+  paper: 0xfffdf8,
+  pictures: [
+    { image: meadow, from: 0 },
+    { image: forest, from: 0.25 },
+    { image: sea, from: 0.5 },
+    { image: sky, from: 0.75 },
+  ],
+  /** 前の絵から次の絵へ、じわっと替わるミリ秒。 */
+  fadeMs: 1800,
+} as const;
+
+/**
+ * 演奏中に叩くと背景に咲くもの。画面いっぱいの五線譜の上に、左上から右下へ順に並ぶ。
+ * 咲いたものはその絵が出ているあいだ残り、絵が替わるときに前の絵と一緒に消える。
+ */
+export const HIT_BLOOM = {
+  /** 出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
+  pop: { from: 0.2, popMs: 320 },
+  /** まわりにつける白いふちの太さ。 */
+  rim: 4,
+  /**
+   * 五線譜。絵 1 枚ぶんの時間を rows 段に分け、段の中は x の範囲を左から右へ進む。
+   * 段の中の線はパートごとに 1 本で、上から PARTS の順。top は 1 段目のいちばん上の線の y。
+   * rowGap は段と段の間、lineGap は線と線の間。
+   */
+  staff: {
+    rows: 4,
+    x: [110, 1810],
+    top: 130,
+    rowGap: 250,
+    lineGap: 44,
+    line: { color: 0xffffff, alpha: 0.5, width: 4 },
+    /** ノーツの間が longerMs より長い休みは、長さに関係なく asMs ぶんの幅に縮める。 */
+    rest: { longerMs: 2000, asMs: 1000 },
+  },
+  /** うまく叩けたときの花。radius は全体の半径。 */
+  flower: { radius: 22, center: 0xfff3c4 },
+  /** うまく叩けなかったときの点。 */
+  dot: { radius: 6 },
 } as const;
 
 // ============================================================

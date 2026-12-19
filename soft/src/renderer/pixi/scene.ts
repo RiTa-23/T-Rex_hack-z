@@ -3,6 +3,7 @@ import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { creditOf, type Song } from "#/score/chart";
 import { createPowerGlow } from "#/renderer/pixi/cheer-power";
 import { createBackground } from "./background";
+import { createHitBloom } from "./hit-bloom";
 import { loadFont } from "./font";
 import { createMessages } from "./message";
 import { createParts } from "./parts";
@@ -18,7 +19,7 @@ export async function createScene(
 ) {
   // 文字は書体が届いてから作る。先に作ると、代わりの書体で描いたまま残る。
   const [background, parts] = await Promise.all([
-    createBackground(renderer),
+    createBackground(renderer, state),
     createParts(renderer, state),
     loadFont(),
   ]);
@@ -26,6 +27,7 @@ export async function createScene(
   return new Container({
     children: [
       background,
+      createHitBloom(renderer, state),
       createPowerGlow(renderer, state),
       createPenlights(renderer, state, song),
       parts,
