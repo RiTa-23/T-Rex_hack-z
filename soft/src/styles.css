@@ -14,20 +14,20 @@ body {
   margin: 0;
 }
 
+/* リザルト画面。.result-page は設計上の画面 (ScreenStage の中、1920x1080) で組む。背景は実際の画面の端まで塗る。 */
+.result-screen {
+  background: radial-gradient(ellipse at 50% 35%, #fff9e8, #e1f0dc);
+}
 .result-page {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  min-height: 100dvh;
-  padding: 1rem 3vw 2rem;
+  height: 100%;
+  /* 上は、右上の全画面ボタンのぶんを空ける。左右は SCREEN.safeWidth に収める。 */
+  padding: 56px 96px 32px;
   color: #493029;
   text-align: center;
-  background: radial-gradient(ellipse at 50% 35%, #fff9e8, #e1f0dc);
   font-family: Jiyucho, "Hiragino Maru Gothic ProN", sans-serif;
-}
-.result-toolbar {
-  display: flex;
-  justify-content: flex-end;
 }
 .result-header {
   margin-top: auto;
@@ -35,11 +35,11 @@ body {
 .result-header p {
   margin: 0;
   color: #b66d52;
-  font-size: clamp(1rem, 2vw, 1.5rem);
+  font-size: 1.5rem;
 }
 .result-header h1 {
   margin: 0.3rem 0 0.7rem;
-  font-size: clamp(1.6rem, 3.2vw, 3.3rem);
+  font-size: 3.3rem;
 }
 .result-total {
   display: inline-block;
@@ -47,7 +47,7 @@ body {
   border-radius: 2rem;
   background: #fff8df;
   box-shadow: 0 3px 0 #d4bd8f;
-  font-size: clamp(1rem, 1.7vw, 1.5rem);
+  font-size: 1.5rem;
 }
 .result-total strong {
   margin-left: 0.5rem;
@@ -119,7 +119,7 @@ body {
   position: absolute;
   z-index: 2;
   color: #d99a42;
-  font-size: clamp(1rem, 2vw, 1.6rem);
+  font-size: 1.6rem;
   animation: result-sparkle 1.3s ease-in-out infinite alternate;
 }
 .result-sparkle-one {
@@ -160,7 +160,7 @@ body {
 }
 .result-card h2 {
   margin: 0 0 0.3rem;
-  font-size: clamp(1rem, 1.6vw, 1.4rem);
+  font-size: 1.4rem;
 }
 .result-card p {
   margin: 0.15rem 0;
@@ -210,14 +210,6 @@ body {
     transform: translateY(-8px) rotate(1deg);
   }
 }
-@media (max-width: 650px) {
-  .result-characters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .result-character-stage {
-    width: min(100%, 140px);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .result-part,
   .result-halo,
@@ -229,11 +221,11 @@ body {
 .result-judges {
   display: flex;
   justify-content: center;
-  gap: clamp(0.4rem, 1vw, 1rem);
+  gap: 1rem;
   margin: 0.6rem 0 0;
   padding-top: 0.45rem;
   border-top: 1px dashed #dac9ab;
-  font-size: clamp(0.75rem, 1.1vw, 0.95rem);
+  font-size: 0.95rem;
 }
 .result-judges dd {
   margin: 0;
