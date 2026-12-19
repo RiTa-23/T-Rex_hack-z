@@ -18,7 +18,7 @@ import type { Song } from "#/score/chart";
 import { findSong, readSong, type SongSearch } from "#/score/songs";
 import {
   browserHid,
-  connectTriangle,
+  connectStamp,
   createGradeSender,
   type HidDevice,
 } from "#/triangle-hid/triangle-hid";
@@ -58,31 +58,31 @@ function Play() {
   const keep = keepUltrasonic(search).ultrasonic;
   const navigate = useNavigate();
   const hostRef = useRef<HTMLDivElement>(null);
-  const triangle = useRef<HidDevice | undefined>(undefined);
+  const stamp = useRef<HidDevice | undefined>(undefined);
   const sender = useRef<ReturnType<typeof createGradeSender> | undefined>(undefined);
-  const [triangleStatus, setTriangleStatus] = useState("未接続");
+  const [ledStatus, setLedStatus] = useState("未接続");
   const [connecting, setConnecting] = useState(false);
-  const triangleActive = useRef(false);
+  const ledActive = useRef(false);
 
   useEffect(() => {
-    triangleActive.current = true;
+    ledActive.current = true;
     const hid = browserHid();
     const onDisconnect = (event: Event) => {
       const disconnected = (event as Event & { device: HidDevice }).device;
-      if (triangle.current !== disconnected) return;
+      if (stamp.current !== disconnected) return;
       sender.current?.stop();
       sender.current = undefined;
-      triangle.current = undefined;
-      setTriangleStatus("切断されました");
+      stamp.current = undefined;
+      setLedStatus("切断されました");
     };
     hid?.addEventListener("disconnect", onDisconnect);
     return () => {
-      triangleActive.current = false;
+      ledActive.current = false;
       sender.current?.stop();
       sender.current = undefined;
       hid?.removeEventListener("disconnect", onDisconnect);
-      const device = triangle.current;
-      triangle.current = undefined;
+      const device = stamp.current;
+      stamp.current = undefined;
       if (device) void device.close().catch(() => {});
     };
   }, []);
@@ -90,33 +90,33 @@ function Play() {
   const connectLed = async () => {
     const hid = browserHid();
     if (!hid) {
-      setTriangleStatus("このブラウザは非対応です");
+      setLedStatus("このブラウザは非対応です");
       return;
     }
     setConnecting(true);
     try {
-      const device = await connectTriangle(hid);
-      if (!triangleActive.current) {
+      const device = await connectStamp(hid);
+      if (!ledActive.current) {
         if (device) await device.close();
         return;
       }
       if (device) {
-        triangle.current = device;
+        stamp.current = device;
         sender.current = createGradeSender(device, () => {
-          if (triangle.current !== device) return;
-          triangle.current = undefined;
+          if (stamp.current !== device) return;
+          stamp.current = undefined;
           sender.current = undefined;
           void device.close().catch(() => {});
-          setTriangleStatus("送信できませんでした");
+          setLedStatus("送信できませんでした");
         });
-        setTriangleStatus("接続中");
+        setLedStatus("接続中");
       } else {
-        setTriangleStatus("機器が選ばれませんでした");
+        setLedStatus("機器が選ばれませんでした");
       }
     } catch {
-      if (triangleActive.current) setTriangleStatus("接続できませんでした");
+      if (ledActive.current) setLedStatus("接続できませんでした");
     } finally {
-      if (triangleActive.current) setConnecting(false);
+      if (ledActive.current) setConnecting(false);
     }
   };
   const qrShown = isQrShown(search);
@@ -198,8 +198,8 @@ function Play() {
             },
           });
         },
-        (grade) => {
-          sender.current?.send(grade);
+        (part, grade) => {
+          sender.current?.send(part, grade);
         },
       );
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
@@ -224,10 +224,10 @@ function Play() {
         <button
           type="button"
           className="mr-3 rounded border border-current px-3 py-1 disabled:opacity-50"
-          disabled={connecting || triangleStatus === "接続中"}
+          disabled={connecting || ledStatus === "接続中"}
           onClick={() => void connectLed()}
         >
-          LED 接続: {triangleStatus}
+          LED 接続: {ledStatus}
         </button>
         <FullscreenButton inToolbar />
       </div>

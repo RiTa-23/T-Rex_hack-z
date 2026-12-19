@@ -45,8 +45,14 @@ public:
     }
 
     void _onOutput(uint8_t id, const uint8_t* data, uint16_t len) override {
-        if (gradeQueue && id == judgeReportId && len == 1 && data[0] >= 1 && data[0] <= 3) {
-            xQueueOverwrite(gradeQueue, data);
+        if (gradeQueue && id == judgeReportId && len == 1) {
+            // 従来のトライアングルは上位4ビットが0。ほかは楽器IDを入れる。
+            const uint8_t part = data[0] >> 4;
+            const uint8_t grade = data[0] & 0x0F;
+            if ((part == 0 || part == drumId || part == gpioEventId || part == ringBellId) &&
+                grade >= 1 && grade <= 3) {
+                xQueueSend(gradeQueue, data, 0);
+            }
         }
     }
 
@@ -85,7 +91,7 @@ void onReceive(const SenderInfo*, const uint8_t* data, int length) {
 }
 
 void setup() {
-    gradeQueue = xQueueCreate(1, sizeof(uint8_t));
+    gradeQueue = xQueueCreate(8, sizeof(uint8_t));
     USBHID::addDevice(&judgeHid, sizeof(judgeDescriptor));
     keyboard.begin();
     if (!USB.begin()) {
@@ -122,10 +128,11 @@ void loop() {
         delay(keyHoldMs);
         keyboard.release(key);
     }
-    uint8_t grade;
-    if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
+    uint8_t report;
+    while (gradeQueue && xQueueReceive(gradeQueue, &report, 0) == pdTRUE) {
         // 打撃の1バイトと区別するため、楽器IDと判定の2バイトを返す。
-        const uint8_t feedback[] = {triangleId, grade};
+        const uint8_t part = report >> 4;
+        const uint8_t feedback[] = {part == 0 ? triangleId : part, static_cast<uint8_t>(report & 0x0F)};
         esp_now_send(broadcastMac, feedback, sizeof(feedback));
     }
 }

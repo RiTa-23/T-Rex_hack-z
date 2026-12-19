@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import {
-  connectTriangle,
+  connectStamp,
   createGradeSender,
-  sendTriangleGrade,
+  sendGrade,
   type HidDevice,
 } from "#/triangle-hid/triangle-hid";
 
-describe("トライアングルの USB HID", () => {
+describe("楽器の USB HID", () => {
   it("指定の通信口を選択し、開く", async () => {
     const open = vi.fn().mockResolvedValue(undefined);
     const device = {
@@ -14,14 +14,14 @@ describe("トライアングルの USB HID", () => {
       open,
     } as unknown as HidDevice;
     const requestDevice = vi.fn().mockResolvedValue([device]);
-    expect(await connectTriangle(Object.assign(new EventTarget(), { requestDevice }))).toBe(device);
+    expect(await connectStamp(Object.assign(new EventTarget(), { requestDevice }))).toBe(device);
     expect(requestDevice).toHaveBeenCalledWith({ filters: [{ usagePage: 0xff00, usage: 1 }] });
     expect(open).toHaveBeenCalledOnce();
   });
 
   it("選択を取り消したら接続しない", async () => {
     expect(
-      await connectTriangle(Object.assign(new EventTarget(), { requestDevice: async () => [] })),
+      await connectStamp(Object.assign(new EventTarget(), { requestDevice: async () => [] })),
     ).toBeUndefined();
   });
 
@@ -31,7 +31,7 @@ describe("トライアングルの USB HID", () => {
     ["miss", 3],
   ] as const)("%s を値 %i で送る", async (grade, value) => {
     const sendReport = vi.fn().mockResolvedValue(undefined);
-    await sendTriangleGrade({ sendReport } as unknown as HidDevice, grade);
+    await sendGrade({ sendReport } as unknown as HidDevice, "triangle", grade);
     expect(sendReport).toHaveBeenCalledWith(0x10, new Uint8Array([value]));
   });
 
@@ -42,12 +42,23 @@ describe("トライアングルの USB HID", () => {
     });
     const sendReport = vi.fn().mockReturnValueOnce(first).mockResolvedValue(undefined);
     const sender = createGradeSender({ sendReport } as unknown as HidDevice, vi.fn(), () => 0);
-    sender.send("perfect");
-    sender.send("good");
-    sender.send("miss");
+    sender.send("triangle", "perfect");
+    sender.send("triangle", "good");
+    sender.send("triangle", "miss");
     finish();
     await vi.waitFor(() => expect(sendReport).toHaveBeenCalledTimes(2));
     expect(sendReport).toHaveBeenLastCalledWith(0x10, new Uint8Array([3]));
+  });
+
+  it("同時に届いた別の楽器の判定を上書きしない", async () => {
+    const sendReport = vi.fn().mockResolvedValue(undefined);
+    const sender = createGradeSender({ sendReport } as unknown as HidDevice, vi.fn(), () => 0);
+    sender.send("taiko", "perfect");
+    sender.send("castanets", "good");
+    sender.send("handbell", "miss");
+    sender.send("triangle", "perfect");
+    await vi.waitFor(() => expect(sendReport).toHaveBeenCalledTimes(4));
+    expect(sendReport.mock.calls.map(([, data]) => data[0])).toEqual([0x11, 0x22, 0x43, 1]);
   });
 
   it("送信待ちが古ければ破棄する", async () => {
@@ -58,8 +69,8 @@ describe("トライアングルの USB HID", () => {
     const sendReport = vi.fn().mockReturnValueOnce(first);
     let time = 0;
     const sender = createGradeSender({ sendReport } as unknown as HidDevice, vi.fn(), () => time);
-    sender.send("perfect");
-    sender.send("good");
+    sender.send("triangle", "perfect");
+    sender.send("triangle", "good");
     time = 101;
     finish();
     await vi.waitFor(() => expect(sendReport).toHaveBeenCalledTimes(1));
@@ -74,8 +85,8 @@ describe("トライアングルの USB HID", () => {
     });
     const sendReport = vi.fn().mockReturnValueOnce(first);
     const sender = createGradeSender({ sendReport } as unknown as HidDevice, vi.fn());
-    sender.send("perfect");
-    sender.send("good");
+    sender.send("triangle", "perfect");
+    sender.send("triangle", "good");
     sender.stop();
     finish();
     await Promise.resolve();

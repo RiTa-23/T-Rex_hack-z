@@ -2,6 +2,7 @@
 #include "M5Capsule.h"
 #include <WiFi.h>
 #include <esp_now.h>
+#include <esp_arduino_version.h>
 #include <esp_wifi.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -20,6 +21,20 @@ const uint8_t broadcastMac[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 TaskHandle_t senderTask = nullptr;
 bool ledActive = false;
 unsigned long ledStartMs = 0;
+QueueHandle_t gradeQueue = nullptr;
+
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+using SenderInfo = esp_now_recv_info_t;
+#else
+using SenderInfo = uint8_t;
+#endif
+
+void onGrade(const SenderInfo*, const uint8_t* data, int length);
+void onGrade(const SenderInfo*, const uint8_t* data, int length) {
+    if (length == 2 && data[0] == gpioEventId && data[1] >= 1 && data[1] <= 3) {
+        xQueueOverwrite(gradeQueue, data + 1);
+    }
+}
 
 void IRAM_ATTR onContactRise() {
     static bool hasEdge = false;
@@ -50,7 +65,7 @@ void setup() {
 
     pinMode(inputPin, INPUT);  // 外付けプルダウン抵抗を使用
     pinMode(ledPin, OUTPUT);
-    digitalWrite(ledPin, LOW);
+    analogWrite(ledPin, 0);
 
     if (!WiFi.mode(WIFI_STA) ||
         esp_wifi_set_channel(wifiChannel, WIFI_SECOND_CHAN_NONE) != ESP_OK ||
@@ -69,14 +84,25 @@ void setup() {
         return;
     }
 
+    gradeQueue = xQueueCreate(1, sizeof(uint8_t));
+    if (!gradeQueue || esp_now_register_recv_cb(onGrade) != ESP_OK) {
+        Serial.println("LED feedback unavailable");
+    }
     senderTask = xTaskGetCurrentTaskHandle();
     attachInterrupt(digitalPinToInterrupt(inputPin), onContactRise, RISING);
 }
 
 void loop() {
     const uint32_t pending = ulTaskNotifyTake(pdFALSE, pdMS_TO_TICKS(5));
-    if (ledActive && millis() - ledStartMs >= ledDurationMs) {
-        digitalWrite(ledPin, LOW);
+    uint8_t grade;
+    if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
+        // ぴったりは全点灯、いいねは半分、おしいは直ちに消灯する。
+        const uint8_t brightness = grade == 1 ? 255 : grade == 2 ? 128 : 0;
+        analogWrite(ledPin, brightness);
+        ledStartMs = millis();
+        ledActive = brightness != 0;
+    } else if (ledActive && millis() - ledStartMs >= ledDurationMs) {
+        analogWrite(ledPin, 0);
         ledActive = false;
     }
     if (pending == 0) {
@@ -84,9 +110,6 @@ void loop() {
     }
     const esp_err_t result = esp_now_send(broadcastMac, &gpioEventId, sizeof(gpioEventId));
     if (result == ESP_OK) {
-        digitalWrite(ledPin, HIGH);
-        ledStartMs = millis();
-        ledActive = true;
         Serial.println("GPIO3 HIGH: ESP-NOW event 2 queued.");
     } else {
         Serial.printf("ESP-NOW send error: %d\n", static_cast<int>(result));
