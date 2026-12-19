@@ -164,9 +164,13 @@ export const shiningStar: Song = {
   firstBarMs: 776,
   sections,
   tone: {
-    loudness: "444678787888788878877888888877777889988888888888888898988",
-    low: 1.58,
-    high: 0.863,
+    wave:
+      "cbbca9aa99aabbbcbaabbbcbaaaacormngkhnnkiojnniqjiohkhnpjgmmhpkpjmmhjhmolhpkoojqki" +
+      "ogkgookmdobpllqomihjnmjknkjlokjnngjojoknjpjnmihnojhinoiilhilomknojkjnojmcnfnknkm" +
+      "mglkmoijmklmoknonjhpiplnipkmnhhnokmjpnihnfjlqoioqjkimplngogmnlompjmojggkmilmgefh" +
+      "pkhmkigjphokkkiknikiplkhokkjnmimloinjmnoppqqoqnmnknnfznmnknkojniniphnmmjpoiolokp" +
+      "mqkkommkomnjnlolqmohqjmmnokpgpgplvlmknmlnimjnjnjminjnipkoniokolpkokkooljpmokpmnl" +
+      "pkokqjokpohocpknjslmqoononnioolipmqmpqllplnlppllplnplqoj",
   },
 };
 
@@ -183,5 +187,10 @@ export const shiningStarShort: Song = {
   // サビの頭までの 2 小節ぶん。
   firstBarMs: 3038,
   sections: sections.filter(({ name }) => SHORT_SECTIONS.includes(name)),
-  tone: { loudness: "988988989889899898999", low: 1.549, high: 0.891 },
+  tone: {
+    wave:
+      "nknnfznlnknkojniniohmmmjpoiolokpmpkkommkomnjmlolqmohqjmlnokpgpgplvlmknmlnimjnjnj" +
+      "mininipkoniokolpkokkooljpmokpmnlpkokqjokpnhocpknjslmqoononnioolipmqlpqllplnlppll" +
+      "plnplpoj",
+  },
 };

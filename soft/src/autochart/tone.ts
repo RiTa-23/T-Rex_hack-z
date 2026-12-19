@@ -1,29 +1,20 @@
-import type { Audio, Onsets } from "#/autochart/onset";
-import type { Tone } from "#/score/chart";
+import type { Audio } from "#/autochart/onset";
+import { STEPS_PER_BAR, type Tone } from "#/score/chart";
 
-// 曲の波形から、背景の絵を選ぶための調子を測る。
-// 音の大きさは小節ごとに、低い音と高い音の強さは曲全体で 1 つずつ出す。
+// 曲の波形から、背景の波を描くための調子を測る。8 分音符ごとの音の大きさを出す。
 
-/** loudness に書く数字のいちばん大きい値。 */
-const LOUDEST = 9;
+/** wave に書く字のいちばん大きい値。36 進数の 1 桁で書く。 */
+const LOUDEST = 35;
 
 /** barCount は譜面の小節の数。bpm と firstBarMs は譜面と同じものを渡す。 */
-export function measureTone(
-  audio: Audio,
-  { balance }: Onsets,
-  bpm: number,
-  firstBarMs: number,
-  barCount: number,
-): Tone {
-  const barMs = (60_000 / bpm) * 4;
-  const levels = Array.from({ length: barCount }, (_, bar) =>
-    levelBetween(audio, firstBarMs + bar * barMs, firstBarMs + (bar + 1) * barMs),
+export function measureTone(audio: Audio, bpm: number, firstBarMs: number, barCount: number): Tone {
+  const stepMs = ((60_000 / bpm) * 4) / STEPS_PER_BAR;
+  const levels = Array.from({ length: barCount * STEPS_PER_BAR }, (_, step) =>
+    levelBetween(audio, firstBarMs + step * stepMs, firstBarMs + (step + 1) * stepMs),
   );
   const loudest = Math.max(...levels, Number.EPSILON);
   return {
-    loudness: levels.map((level) => Math.round((level / loudest) * LOUDEST)).join(""),
-    low: round(balance.low),
-    high: round(balance.high),
+    wave: levels.map((level) => Math.round((level / loudest) * LOUDEST).toString(36)).join(""),
   };
 }
 
@@ -42,9 +33,4 @@ function levelBetween({ channels, sampleRate }: Audio, fromMs: number, toMs: num
     sum += mixed * mixed;
   }
   return Math.sqrt(sum / (to - from));
-}
-
-/** 保存するときに桁をそろえる。小数 3 桁。 */
-function round(value: number): number {
-  return Math.round(value * 1000) / 1000;
 }

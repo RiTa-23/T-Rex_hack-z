@@ -104,5 +104,10 @@ export const song12345: Song = {
   bpm: 97.5,
   firstBarMs: 2475,
   sections,
-  tone: { loudness: "577888877788988888898899899", low: 1.415, high: 0.905 },
+  tone: {
+    wave:
+      "jhiijihgnkoornprrrqqqrqotrsrsoosrtqsnsqrrrsrrmsqtpsttqsuqstqsickvrtqnmmnmllpvsrw" +
+      "wttsqsvrtxxyjosrztuuvxutrwvwtrvtxtursvrqtsvyvqutwtsqwtrsttstturtwwuttqurvxvuvuvu" +
+      "vutwwsurtwusvuwswwvuvvxxxuvvswvwtvvutsuqswuwssytwwwuvxwv",
+  },
 };

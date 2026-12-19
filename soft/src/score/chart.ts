@@ -10,15 +10,12 @@ import { toTimeline, type IReadonlyTimeline, type ITimelineEntry } from "#/timel
 export type Section = { name: string; bars: Record<PartId, string[]> };
 
 /**
- * 曲の音から測った調子。背景の絵を選ぶのに使う (src/score/scenes.ts)。
+ * 曲の音から測った調子。背景の波を描くのに使う (src/score/scenes.ts)。
  * じぶんの曲は取り込むときに測る。用意してある曲は、同じ測り方で出した値を書いておく (src/autochart/compare.test.ts が確かめる)。
  */
 export type Tone = {
-  /** 小節ごとの音の大きさ。いちばん大きい小節を 9 とした 0〜9 の数字を、小節の数だけ並べる。 */
-  loudness: string;
-  /** 低い音と高い音の強さ。全帯域の平均を 1 とした比。 */
-  low: number;
-  high: number;
+  /** 8 分音符ごとの音の大きさ。いちばん大きいところを z とした 36 段階 (0〜9、a〜z) の字を、8 分音符の数だけ並べる。 */
+  wave: string;
 };
 
 export type Song = {

@@ -17,7 +17,7 @@ const analysis: Analysis = {
   bpm: 120,
   firstBarMs: 500,
   bars: { taiko: [BAR, BAR], handbell: [BAR, BAR], castanets: [BAR, BAR], triangle: [BAR, BAR] },
-  tone: { loudness: "99", low: 1.4, high: 0.9 },
+  tone: { wave: "zz" },
 };
 
 function record(id: string, addedAt: number, title = id): MySongRecord {

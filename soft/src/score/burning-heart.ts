@@ -134,8 +134,13 @@ export const burningHeart: Song = {
   firstBarMs: 885,
   sections,
   tone: {
-    loudness: "556688788999999998999998888888887777877788778788888999999999999998988",
-    low: 1.371,
-    high: 0.902,
+    wave:
+      "hgghhghffjjlhfggklikljklhhjjlkjmvounwmtlumsjtkumumtirhrhshsltrwrtnwoxnwkynwmvmvr" +
+      "vnxlyounyownwpupxqwnwmvmwnxqxoupxpwlxnwmwpxoxnuqupvnwoxnxmtltlvqxowownuqyovpyots" +
+      "xnvlypwnynuowmsqyovmwnwnwovovrrdunrltltmtltktmtqukrktkumsjsjtluqtmrlsltltntlskuo" +
+      "tkrjtksltksjuouoolqosgqmskrlplqlqmqltmsjriqjqjonrlsnqlrlskpltolkrnsitlrirlrjtmsh" +
+      "pornspqhtlrjrmslqjomrjskpkphqiomrlsnthtlrlomumoiumqlrkrntmrotorfqotmsmrnsltpnjro" +
+      "rlqmuksktprtttvxwnxoynwkwnymxlsrvowmxnvnxovmxqsqwpwmxmulzmxpwotqypukxnvnwmwmymtq" +
+      "xpunymwnvmwmxmtqxpvpxnvpwnvpyorsvovkwqvnwowovntnxpwnymuovnvnwqrdumrktkul",
   },
 };
