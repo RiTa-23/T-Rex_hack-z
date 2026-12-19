@@ -1,7 +1,17 @@
 import { Container, Graphics, Sprite, Texture, type Renderer } from "pixi.js";
 import type { CheerRank } from "#/cheer/protocol";
 import { cssColor } from "#/css-color";
-import { CHARACTER, CHEER, PART, PARTS, RESULT, SCREEN, SONG_SELECT, TEAM_POINTS } from "#/config";
+import {
+  CHARACTER,
+  CHEER,
+  DANCE,
+  PART,
+  PARTS,
+  RESULT,
+  SCREEN,
+  SONG_SELECT,
+  TEAM_POINTS,
+} from "#/config";
 import { latestPhaseOf } from "#/controller/phase";
 import { generateResult, type ResultSummary } from "#/controller/result";
 import { resultPraise } from "#/controller/result-praise";
@@ -59,6 +69,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
         result.parts[index],
         winners.has(PARTS[index].id),
         since - index * partsStyle.bob.delayMs,
+        only ? { beat: since / (60_000 / DANCE.bpm), rate: result.percentage / 100 } : undefined,
       );
     }
     ranking.view.y = top + headerHeight + partsHeight + partsStyle.marginBottom;

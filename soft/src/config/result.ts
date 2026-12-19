@@ -187,3 +187,36 @@ export const RESULT = {
     border: { color: COLORS.ink, width: 2 },
   },
 } as const;
+
+/**
+ * リザルトでキャラが踊る動き。拍は bpm で数え、リザルトが出た瞬間が 0 拍め。
+ * ふだんは 1 拍に 1 歩の足踏み (step) を続け、jumpBeat 拍めに 1 回だけ跳ねる。
+ * 割合で書いた 2 つ組は、チームのたたけた率が 0 のときと 1 のときの値。
+ */
+export const DANCE = {
+  bpm: 132,
+  jumpBeat: 4,
+  /** 足踏み。height だけ跳ね、tilt 度だけ左右交互に傾き、着地で squash の割合だけつぶれる。 */
+  step: { height: 14, tilt: 6, squash: 0.07 },
+  /** 跳ねる前のため。beats 拍かけて、squash の割合までしゃがむ。 */
+  crouch: { beats: 0.5, squash: [0.12, 0.32] },
+  /** 跳ね。1 拍で跳んで降りる。着地で landSquash の割合だけつぶれる。 */
+  jump: { height: [40, 150], tilt: -8, landSquash: [0.15, 0.4] },
+  /** 浮いているあいだ、縦に伸びて横に細くなる割合。 */
+  stretch: { tall: 0.12, thin: 0.06 },
+  /**
+   * フルコンボのパート。jump の heightScale 倍まですばやく上がり、てっぺんにとどまって turns 回まわる。
+   * up と down は上がりと落ちにかける割合、spin はまわり始めと終わり。どれも跳ねの長さに対する割合。
+   */
+  fc: { heightScale: 1.75, turns: 1, up: 0.2, down: 0.3, spin: [0.06, 0.74] },
+  /** オールパーフェクトのパート。beats 拍のあいだ飛び、まわりおえたら空中で止まってから落ちる。 */
+  ap: {
+    height: 390,
+    beats: 2.5,
+    turns: 4,
+    up: 0.12,
+    down: 0.144,
+    spin: [0.03, 0.5],
+    landSquash: 0.45,
+  },
+} as const;
