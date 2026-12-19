@@ -26,7 +26,6 @@ export function createJudgeEffect(part: Part, state: ReadonlyPlayState) {
   view.on("destroyed", () => shapes.destroy());
 
   // 判定の種類ごとに形が違うので、使い回しも種類ごとに分ける。
-  // 通り過ぎたノーツ (Pass) は JUDGE_EFFECT.grades にないので、何も出ない。
   const kinds = Object.entries(JUDGE_EFFECT.grades).map(([grade, style]) => ({
     grade,
     takeEffects: createPool(() => addEffect(view, part, style, shapes)),

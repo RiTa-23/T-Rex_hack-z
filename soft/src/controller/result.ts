@@ -23,7 +23,6 @@ export function teamHitPercentage(state: ReadonlyPlayState): number {
   return hitPercentage(hits, totalNotes);
 }
 
-// パート 1 つの、判定ごとの数。通り過ぎたノーツ (Pass) は Miss に数える。
 export function countPartJudges(state: ReadonlyPlayState, part: PartId) {
   const counts = { perfect: 0, good: 0, miss: 0 };
   for (const { value } of state.judges.entries) {

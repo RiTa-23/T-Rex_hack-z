@@ -10,7 +10,7 @@ export type Grade = HitGrade | "pass";
 /** ノーツ 1 つぶんの判定。 */
 export type Judge = { part: PartId; grade: Grade };
 
-// うまく取れなかった判定か。Pass は画面に何も出さないだけで、点数やコンボ、リザルトでは Miss と同じに扱う。
+// 点数やコンボで Miss として扱う判定か。
 export function isMissed(grade: Grade): grade is "miss" | "pass" {
   return grade === "miss" || grade === "pass";
 }
