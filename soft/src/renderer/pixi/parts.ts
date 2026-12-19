@@ -1,9 +1,8 @@
-import { Container, type Renderer } from "pixi.js";
+import { Container } from "pixi.js";
 import { PART, PARTS, SCREEN, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCharacter } from "./character";
 import { createCombo } from "#/renderer/pixi/combo";
-import { fitToScreen } from "./fit";
 import { createJudgeEffect } from "./judge-effect";
 import { createLane } from "./lane";
 import { createReadyMark } from "./ready-mark";
@@ -20,8 +19,8 @@ async function createPart(part: Part, state: ReadonlyPlayState) {
   return new Container({ children: [lane, readyMark, judgeEffect, character, combo] });
 }
 
-// 全パートの層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
-export async function createParts(renderer: Renderer, state: ReadonlyPlayState) {
+// 全パートの層。設計上の画面 (FullHD) の座標で組む。
+export async function createParts(state: ReadonlyPlayState) {
   const parts = await Promise.all(PARTS.map((part) => createPart(part, state)));
   const view = new Container({ children: parts });
 
@@ -35,7 +34,6 @@ export async function createParts(renderer: Renderer, state: ReadonlyPlayState) 
   };
 
   lineUp();
-  fitToScreen(view, renderer);
 
   return view;
 }

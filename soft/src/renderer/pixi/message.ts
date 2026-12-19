@@ -1,4 +1,4 @@
-import { Container, Graphics, Text, type Renderer } from "pixi.js";
+import { Container, Graphics, Text } from "pixi.js";
 import type { JoinCodeSwitch } from "#/cheer/qr-mode";
 import { COLORS, FONT_FAMILY, MESSAGE, OUTLINE_WIDTH, TEXTURES } from "#/config";
 import { latestPhaseOf } from "#/controller/phase";
@@ -12,21 +12,19 @@ import { creditOf, type Song } from "#/score/chart";
 import { createCountdown } from "./countdown";
 import { easeOut } from "./easing";
 import { createFinish } from "#/renderer/pixi/finish";
-import { fitToScreen } from "./fit";
 import { createTeamPoints } from "#/renderer/pixi/team-points";
 import { createOutlinedText } from "#/renderer/pixi/text";
 
-// 案内の文字の層。設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。
+// 案内の文字の層。設計上の画面 (FullHD) の座標で組む。
 // 準備を待つあいだの札、始まる合図、演奏中のチームの点数、遊んでいる曲、会場の応援とランキングと参加用の QR、曲が終わった知らせを出す。リザルトは別の層 (result.ts)。
 // song は遊んでいる曲。準備を待つあいだの札の下と、左上の札に名前と作者を書く。joinCode は、QR を出すかどうか。
 export function createMessages(
-  renderer: Renderer,
   state: ReadonlyPlayState,
   joinUrl: string,
   song: Song,
   joinCode: JoinCodeSwitch,
 ) {
-  const view = new Container({
+  return new Container({
     children: [
       // 人数が多いと丸が案内の札まで広がるので、札の後ろに置く。
       createCheerMeter(state),
@@ -40,8 +38,6 @@ export function createMessages(
       createFinish(state),
     ],
   });
-  fitToScreen(view, renderer);
-  return view;
 }
 
 // 全パートの準備がそろうのを待っているあいだの案内。待っているあいだはゆっくり揺れ、始まったら消える。
