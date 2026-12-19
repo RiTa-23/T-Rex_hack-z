@@ -9,6 +9,18 @@ import { toTimeline, type IReadonlyTimeline, type ITimelineEntry } from "#/timel
 /** 譜面のひとまとまり。どのパートも同じ小節の数だけ書く。 */
 export type Section = { name: string; bars: Record<PartId, string[]> };
 
+/**
+ * 曲の音から測った調子。背景の絵を選ぶのに使う (src/score/scenes.ts)。
+ * じぶんの曲は取り込むときに測る。用意してある曲は、同じ測り方で出した値を書いておく (src/autochart/compare.test.ts が確かめる)。
+ */
+export type Tone = {
+  /** 小節ごとの音の大きさ。いちばん大きい小節を 9 とした 0〜9 の数字を、小節の数だけ並べる。 */
+  loudness: string;
+  /** 低い音と高い音の強さ。全帯域の平均を 1 とした比。 */
+  low: number;
+  high: number;
+};
+
 export type Song = {
   /** URL の ?song= に書く名前。半角の英数字と - だけにする。 */
   id: string;
@@ -24,6 +36,8 @@ export type Song = {
   /** 曲のファイルの頭から、最初の小節の頭までのミリ秒。曲に合わせて譜面全体をずらすときは、ここを変える。 */
   firstBarMs: number;
   sections: Section[];
+  /** 音を測っていない曲には書かない。そのときの背景は、昼の陸の、色のうすい絵になる。 */
+  tone?: Tone;
 };
 
 /** 1 小節に入る 8 分音符の数。 */
