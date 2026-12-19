@@ -4,6 +4,7 @@ import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { SettingsButton } from "#/components/settings-button";
 import { HazeBackground } from "#/components/haze-background";
+import { playSe, soundOf } from "#/renderer/sound/se";
 import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
 import { SONGS } from "#/score/songs";
@@ -30,10 +31,15 @@ function SongSelect() {
   const navigate = useNavigate();
   const [select, setSelect] = useState<SelectState>({ index: 0, confirming: false });
 
-  const openMySongs = () => void navigate({ to: "/my-songs", search });
+  const openMySongs = () => {
+    playSe("decide");
+    void navigate({ to: "/my-songs", search });
+  };
   const apply = (input: SelectInput) => {
     if (!select.confirming && input === "cancel") return openMySongs();
     const next = nextSelect(select, input, SONGS.length);
+    // 何も起きない入力では鳴らさない。
+    if (next.state !== select || next.start !== undefined) playSe(soundOf(input));
     setSelect(next.state);
     if (next.start !== undefined) {
       void navigate({ to: "/play", search: { ...search, song: SONGS[next.start].id } });
@@ -63,7 +69,10 @@ function SongSelect() {
                 selected={at === select.index}
                 disabled={select.confirming}
                 // クリックした曲に決めて、「これで あそぶ?」を聞く。
-                onClick={() => setSelect({ index: at, confirming: true })}
+                onClick={() => {
+                  playSe("decide");
+                  setSelect({ index: at, confirming: true });
+                }}
               />
             </li>
           ))}
