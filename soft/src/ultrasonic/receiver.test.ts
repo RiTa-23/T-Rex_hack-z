@@ -82,6 +82,23 @@ function expectNear(found: number[], starts: number[], sampleRate: number) {
   });
 }
 
+// 聞き始めてから部屋の名前が読めるまでの秒数。from は、音のどこから聞き始めるか (サンプルの番号)。
+function secondsToRoom(samples: Float32Array, from: number, sampleRate = 48_000) {
+  let pushed = 0;
+  let at: number | undefined;
+  const progress: number[] = [];
+  const receiver = createReceiver(sampleRate, {
+    onRoom: () => (at ??= pushed),
+    onProgress: (heard) => progress.push(heard),
+  });
+  for (let start = from; start < samples.length && at === undefined; start += 128) {
+    const chunk = samples.subarray(start, start + 128);
+    pushed += chunk.length;
+    receiver.push(chunk);
+  }
+  return { seconds: at === undefined ? undefined : at / sampleRate, progress };
+}
+
 describe("createReceiver", () => {
   it("大きな曲の音に混ざっていても、部屋の名前を読める", () => {
     const { out } = mix({});
@@ -136,5 +153,26 @@ describe("createReceiver", () => {
       }
     });
     expect(listen(out).rooms).toContain(ROOM);
+  });
+
+  it.each([0.02, 0.3, 0.5, 0.8, 0.98])(
+    "フレームのどこ (%f) から聞き始めても、1 フレームと少しで読める",
+    (phase) => {
+      const sampleRate = 48_000;
+      const layout = frameLayout(sampleRate);
+      const { out, starts } = mix({ frames: 4 });
+      const { seconds } = secondsToRoom(out, starts[0] + Math.round(layout.frame * phase));
+      // 1 フレームの長さ + 畳み込みとチャープを決めるまでの遅れ。
+      expect(seconds).toBeDefined();
+      expect(seconds!).toBeLessThan(layout.frame / sampleRate + 0.35);
+    },
+  );
+
+  it("読めた記号の数を、増えるたびに知らせる", () => {
+    const { out, starts } = mix({ frames: 3 });
+    const { progress } = secondsToRoom(out, starts[0] + 20_000);
+    expect(progress.at(-1)).toBe(ULTRASONIC.symbols);
+    expect(progress).toEqual([...progress].sort((a, b) => a - b));
+    expect(new Set(progress).size).toBe(progress.length);
   });
 });

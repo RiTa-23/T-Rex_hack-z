@@ -39,8 +39,10 @@ import { DEFAULT_SONG } from "#/score/songs";
 import { beatError, createAcousticDelay, isOnBeat } from "#/ultrasonic/delay";
 import {
   createMicrophone,
+  warmUpMicrophone,
   type Microphone,
   type MicrophoneListener,
+  type MicrophoneWarmup,
 } from "#/ultrasonic/microphone";
 import {
   isUltrasonicOn,
@@ -568,9 +570,12 @@ function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProp
 }
 
 // マイクを用意する。音の処理を始められない古いブラウザなどでは undefined (マイクなしで続ける)。
-function tryMicrophone(listener?: MicrophoneListener): Microphone | undefined {
+function tryMicrophone(
+  listener?: MicrophoneListener,
+  warmup?: MicrophoneWarmup,
+): Microphone | undefined {
   try {
-    return createMicrophone(listener);
+    return createMicrophone(listener, warmup);
   } catch (error) {
     console.warn("マイクを用意できませんでした。", error);
     return undefined;
@@ -585,24 +590,53 @@ type SearchState = "idle" | "listening" | "failed" | "denied";
 function SoundSearch({ debug }: { debug?: boolean }) {
   const navigate = useNavigate();
   const [state, setState] = useState<SearchState>("idle");
+  // 12 個の記号のうち、いくつ読めたか。聞いているあいだの手ごたえとして出す。
+  const [heard, setHeard] = useState(0);
+  // ?debug で出す、押してから何ミリ秒で各段階に進んだか。実機でどこに時間がかかっているかを見る。
+  const [timing, setTiming] = useState<{ ready?: number; chirp?: number; room?: number }>({});
   const stopRef = useRef<() => void>(undefined);
+  // 先に済ませておくマイクの準備。押したら使い、使ったら次の押下のために作り直す。
+  const warmupRef = useRef<MicrophoneWarmup>(undefined);
 
-  useEffect(() => () => stopRef.current?.(), []);
+  useEffect(() => {
+    warmupRef.current = tryWarmUp();
+    return () => {
+      stopRef.current?.();
+      warmupRef.current?.dispose();
+      warmupRef.current = undefined;
+    };
+  }, []);
 
   const listen = () => {
     // 前の試みは止める。止めた試みのあとから来た知らせは、どれも画面を変えない。
     stopRef.current?.();
     let finished = false;
-    const microphone = tryMicrophone({
-      onRoom: (room) => {
-        if (finished) return;
-        stop();
-        void navigate({
-          to: "/cheer",
-          search: { room, ...ultrasonicParam(true), ...(debug ? { debug: true as const } : {}) },
-        });
+    const pressedAt = performance.now();
+    const since = () => Math.round(performance.now() - pressedAt);
+    setHeard(0);
+    setTiming({});
+    const warmup = warmupRef.current;
+    warmupRef.current = undefined;
+    const microphone = tryMicrophone(
+      {
+        onChirp: () => {
+          if (!finished) setTiming((t) => (t.chirp === undefined ? { ...t, chirp: since() } : t));
+        },
+        onProgress: (count) => {
+          if (!finished) setHeard(count);
+        },
+        onRoom: (room) => {
+          if (finished) return;
+          setTiming((t) => ({ ...t, room: since() }));
+          stop();
+          void navigate({
+            to: "/cheer",
+            search: { room, ...ultrasonicParam(true), ...(debug ? { debug: true as const } : {}) },
+          });
+        },
       },
-    });
+      warmup,
+    );
     if (!microphone) {
       setState("denied");
       return;
@@ -616,11 +650,17 @@ function SoundSearch({ debug }: { debug?: boolean }) {
       finished = true;
       clearTimeout(giveUp);
       microphone?.close();
+      // やり直すときのために、準備をもう一度先に済ませておく。
+      warmupRef.current ??= tryWarmUp();
     }
     stopRef.current = stop;
     setState("listening");
     void microphone.ready.then((ok) => {
-      if (ok || finished) return;
+      if (finished) return;
+      if (ok) {
+        setTiming((t) => ({ ...t, ready: since() }));
+        return;
+      }
       stop();
       setState("denied");
     });
@@ -630,7 +670,24 @@ function SoundSearch({ debug }: { debug?: boolean }) {
     <div className="flex flex-col items-center gap-4">
       <p className="text-xl font-bold">または</p>
       {state === "listening" ? (
-        <p className="animate-pulse text-2xl font-bold">きいているよ…</p>
+        <div className="flex w-64 flex-col items-center gap-3">
+          <p className="animate-pulse text-2xl font-bold">
+            {heard > 0 ? "きこえてきた!" : "きいているよ…"}
+          </p>
+          {/* 読めた記号の数。そろうと部屋に入る。 */}
+          <div
+            className="h-5 w-full overflow-hidden rounded-full border-4"
+            style={{ borderColor: INK }}
+          >
+            <div
+              className="h-full transition-[width] duration-150"
+              style={{
+                width: `${(heard / ULTRASONIC.symbols) * 100}%`,
+                backgroundColor: cssColor(CHEER_METER.gauge.color),
+              }}
+            />
+          </div>
+        </div>
       ) : (
         <button
           type="button"
@@ -647,8 +704,23 @@ function SoundSearch({ debug }: { debug?: boolean }) {
             ? "マイクが つかえないよ。QR を よみとってね"
             : "ゲームがめんの ちかくで おしてね"}
       </p>
+      {debug && (
+        <p className="rounded px-3 py-1 tabular-nums" style={{ backgroundColor: "#fff" }}>
+          マイク {timing.ready ?? "-"}ms / さいしょの くぎり {timing.chirp ?? "-"}ms / へや{" "}
+          {timing.room ?? "-"}ms / きごう {heard}/{ULTRASONIC.symbols}
+        </p>
+      )}
     </div>
   );
+}
+
+// マイクの準備を先に済ませる。音の処理を用意できない古いブラウザなどでは undefined (押したときに用意する)。
+function tryWarmUp(): MicrophoneWarmup | undefined {
+  try {
+    return warmUpMicrophone();
+  } catch {
+    return undefined;
+  }
 }
 
 // 自分のおうえんポイントと順位。振るたびに増え、増えたぶんが gainRef の場所に浮かぶ。
