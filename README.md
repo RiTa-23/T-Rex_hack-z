@@ -2,6 +2,8 @@
 
 ハックツハッカソン ティラノカップ
 
+作品の紹介は Topa'z にある: https://topaz.dev/projects/fecx2edfobjap8to
+
 ## 構成
 
 - `hard/` — ハードウェア側 (ハード側のコード)
