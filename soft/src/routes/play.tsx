@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
 import { FullscreenButton } from "#/components/fullscreen-button";
+import { setResultSession } from "#/controller/result-session";
 import type { Controller } from "#/controller/controller";
 import { isMySongId } from "#/my-songs/id";
 import type { Song } from "#/score/chart";
@@ -68,7 +69,17 @@ function Play() {
         return;
       }
       release = loaded.release;
-      const created = await createController(host, room, loaded.song, back, ultrasonic);
+      const created = await createController(
+        host,
+        room,
+        loaded.song,
+        back,
+        ultrasonic,
+        (result, cheer, stage) => {
+          setResultSession({ result, cheer, stage, room, keep, mySong: isMySongId(songId) });
+          void navigate({ to: "/result" });
+        },
+      );
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
         created.unmount();

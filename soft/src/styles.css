@@ -13,3 +13,173 @@ body,
 body {
   margin: 0;
 }
+
+.result-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-height: 100dvh;
+  padding: 1rem 3vw 2rem;
+  color: #493029;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 35%, #fff9e8, #e1f0dc);
+  font-family: Jiyucho, "Hiragino Maru Gothic ProN", sans-serif;
+}
+.result-toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+.result-header {
+  margin-top: auto;
+}
+.result-header p {
+  margin: 0;
+  color: #b66d52;
+  font-size: clamp(1rem, 2vw, 1.5rem);
+}
+.result-header h1 {
+  margin: 0.3rem 0 0.7rem;
+  font-size: clamp(1.6rem, 3.2vw, 3.3rem);
+}
+.result-total {
+  display: inline-block;
+  padding: 0.35rem 1.4rem;
+  border-radius: 2rem;
+  background: #fff8df;
+  box-shadow: 0 3px 0 #d4bd8f;
+  font-size: clamp(1rem, 1.7vw, 1.5rem);
+}
+.result-total strong {
+  margin-left: 0.5rem;
+  color: #c36841;
+  font-size: 1.6em;
+}
+.result-characters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-width: 1100px;
+  margin: 1rem auto;
+  gap: 1rem;
+}
+.result-part {
+  animation: result-bob 1.8s ease-in-out infinite alternate;
+}
+.result-part img {
+  width: min(100%, 200px);
+  height: auto;
+  margin: auto;
+}
+.result-part.is-winner img {
+  transform: scale(1.12);
+}
+.result-winner {
+  min-height: 1.7em;
+  color: #bd7440;
+  font-weight: bold;
+}
+.result-card {
+  position: relative;
+  padding: 0.7rem;
+  border: 4px solid;
+  border-radius: 1.4rem;
+  background: #fffaf0;
+  box-shadow: 0 4px 0 #dbcdb5;
+}
+.result-card h2 {
+  margin: 0 0 0.3rem;
+  font-size: clamp(1rem, 1.6vw, 1.4rem);
+}
+.result-card p {
+  margin: 0.15rem 0;
+}
+.result-card strong {
+  color: #bb6144;
+  font-size: 1.2em;
+}
+.result-badge {
+  display: inline-block;
+  margin-top: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 1rem;
+  background: #fae4a6;
+  font-weight: bold;
+}
+.result-cheers {
+  max-width: 500px;
+  margin: 1.5rem auto;
+  padding: 0.7rem 1.5rem;
+  border-radius: 1.4rem;
+  background: #fff7e4;
+}
+.result-cheers h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+.result-cheers ol {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.result-cheers li {
+  display: flex;
+  justify-content: space-between;
+}
+.result-back {
+  margin: 1rem auto auto;
+  padding: 0.7rem 1.4rem;
+  border: 2px solid #80664e;
+  border-radius: 2rem;
+  background: #fffaf0;
+  cursor: pointer;
+}
+@keyframes result-bob {
+  to {
+    transform: translateY(-8px) rotate(1deg);
+  }
+}
+@media (max-width: 650px) {
+  .result-characters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .result-part img {
+    width: min(100%, 140px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .result-part {
+    animation: none;
+  }
+}
+
+.result-judges {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.4rem, 1vw, 1rem);
+  margin: 0.6rem 0 0;
+  padding-top: 0.45rem;
+  border-top: 1px dashed #dac9ab;
+  font-size: clamp(0.75rem, 1.1vw, 0.95rem);
+}
+.result-judges dd {
+  margin: 0;
+  color: #bb6144;
+  font-size: 1.15em;
+  font-weight: bold;
+}
+
+.result-celebration-ap h1,
+.result-celebration-fc h1,
+.result-celebration-great h1 {
+  animation: result-celebrate 1.4s ease-in-out infinite alternate;
+  color: #ad603e;
+}
+@keyframes result-celebrate {
+  to {
+    transform: scale(1.035);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .result-header h1 {
+    animation: none;
+  }
+}
