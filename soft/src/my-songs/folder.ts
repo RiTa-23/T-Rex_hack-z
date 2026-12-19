@@ -5,8 +5,11 @@
 /** 曲のファイルとみなす拡張子。CD の .aiff のほか、ふつうの音楽フォルダも読めるようにする。 */
 const AUDIO_EXTENSIONS = ["aif", "aiff", "aifc", "wav", "mp3", "m4a", "aac", "flac", "ogg", "opus"];
 
-/** 選んだフォルダの中身。name はフォルダ (CD) の名前。 */
-export type Folder = { name: string; files: File[] };
+/** 選んだフォルダの中身。name はフォルダ (CD) の名前。toc は音楽 CD の TOC の隠しファイル (.TOC.plist)。 */
+export type Folder = { name: string; files: File[]; toc?: File };
+
+/** Mac の音楽 CD のフォルダにある、TOC (どのトラックがどこから始まるか) を書いた隠しファイル。 */
+const TOC_FILE_NAME = ".TOC.plist";
 
 export function isAudioFileName(name: string): boolean {
   // Mac が作る隠しファイル (.DS_Store、._ で始まるものなど) は除く。
@@ -26,7 +29,9 @@ export function audioFilesOf(files: Iterable<File>): File[] {
 export function folderOfInput(files: Iterable<File>): Folder {
   const list = [...files];
   const name = list[0]?.webkitRelativePath.split("/")[0] ?? "";
-  return { name, files: audioFilesOf(list) };
+  // いちばん上 ("フォルダ/.TOC.plist") のものだけ使う。下のフォルダにあるものは、別の CD かもしれない。
+  const toc = list.find((file) => file.webkitRelativePath === `${name}/${TOC_FILE_NAME}`);
+  return { name, files: audioFilesOf(list), toc };
 }
 
 /** ファイルの名前の先頭のトラック番号 ("03 きょく.aiff" → 3)。なければ undefined。 */
@@ -53,10 +58,23 @@ export function folderOfDrop(dataTransfer: DataTransfer): Promise<Folder> | unde
     | FileSystemDirectoryEntry
     | undefined;
   if (!directory) return undefined;
-  return readDirectory(directory).then((files) => ({
+  return Promise.all([readDirectory(directory), readTocEntry(directory)]).then(([files, toc]) => ({
     name: directory.name,
     files: audioFilesOf(files),
+    toc,
   }));
+}
+
+// フォルダのいちばん上の .TOC.plist。なければ undefined。
+function readTocEntry(directory: FileSystemDirectoryEntry): Promise<File | undefined> {
+  return new Promise((resolve) =>
+    directory.getFile(
+      TOC_FILE_NAME,
+      {},
+      (entry) => (entry as FileSystemFileEntry).file(resolve, () => resolve(undefined)),
+      () => resolve(undefined),
+    ),
+  );
 }
 
 // フォルダの中を、下のフォルダまでたどってファイルを集める。

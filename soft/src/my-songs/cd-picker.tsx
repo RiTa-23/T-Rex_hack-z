@@ -2,20 +2,24 @@ import { useEffect, useRef } from "react";
 import { SONG_SELECT } from "#/config";
 import { titleOf } from "#/autochart/title";
 import { rowOf, selectedIndices, type PickState } from "#/my-songs/cd-pick";
+import { trackMetaOf, type DiscInfo } from "#/my-songs/disc-info";
 import { estimateLengthMs, trackNumberOf, type Folder } from "#/my-songs/folder";
 import { lengthLabel } from "#/song-select/song-select";
-import { Character, INK, PAPER, partOf, SELECTED } from "#/song-select/ui";
+import { Character, CoverImage, INK, PAPER, partOf, SELECTED } from "#/song-select/ui";
 
 // CD を選んだあとに出す「どの きょくを いれる?」。状態の動き方は cd-pick.ts。
 // 楽器・キーボードの入力は画面 (/mine) が受けて nextPick に渡す。ここはマウスのクリックを onPress で返す。
+// info はその CD を MusicBrainz で調べた答え。見つかったら、アルバムの名前・ジャケット・曲の名前に差しかえる。
 
 export function CdPicker({
   folder,
+  info,
   state,
   onPress,
   onClose,
 }: {
   folder: Folder;
+  info?: DiscInfo;
   state: PickState;
   /** 並びの cursor 番目を押した。 */
   onPress: (cursor: number) => void;
@@ -52,9 +56,18 @@ export function CdPicker({
         style={{ borderColor: INK, backgroundColor: PAPER }}
       >
         <p className="text-[min(5.5vh,3vw)] font-bold">どの きょくを いれる?</p>
-        <p className="max-w-full truncate text-[min(3vh,1.6vw)]">
-          「{folder.name || "CD"}」の {count}きょく
-        </p>
+        <div className="flex max-w-full items-center gap-[1.5vw]">
+          {info?.cover && <CoverImage cover={info.cover} className="h-[10vh]" />}
+          <p className="min-w-0 truncate text-[min(3vh,1.6vw)]">
+            「{info?.album || folder.name || "CD"}」の {count}きょく
+            {info?.artist && (
+              <>
+                <br />
+                {info.artist}
+              </>
+            )}
+          </p>
+        </div>
 
         <div className="flex w-full flex-col gap-[1vh] text-[min(3.4vh,1.8vw)] font-bold">
           <button
@@ -83,7 +96,9 @@ export function CdPicker({
                     <span className="w-[3ch] text-right tabular-nums">
                       {trackNumberOf(file.name) ?? index + 1}
                     </span>
-                    <span className="flex-1 truncate">{titleOf(file.name)}</span>
+                    <span className="flex-1 truncate">
+                      {(info && trackMetaOf(info, folder, index)?.title) || titleOf(file.name)}
+                    </span>
                     {length !== undefined && (
                       <span className="font-normal whitespace-nowrap">{lengthLabel(length)}</span>
                     )}

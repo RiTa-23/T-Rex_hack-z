@@ -6,6 +6,7 @@ import { FullscreenButton } from "#/components/fullscreen-button";
 import { FONT_FAMILY } from "#/config";
 import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
 import { CdPicker } from "#/my-songs/cd-picker";
+import { lookupDisc, trackMetaOf, type DiscInfo } from "#/my-songs/disc-info";
 import { folderOfDrop, folderOfInput, type Folder } from "#/my-songs/folder";
 import { toPreviewSong, type MySongRecord } from "#/my-songs/store";
 import type { PreviewTarget } from "#/song-select/preview";
@@ -50,10 +51,14 @@ function MySongs() {
   const cdIndex = addIndex + 1;
   const [select, setSelect] = useState<SelectState>({ index: 0, confirming: false });
   const [deleting, setDeleting] = useState<MySongRecord | undefined>(undefined);
-  /** CD を選んで、どの曲を入れるか聞いているあいだ。 */
-  const [picking, setPicking] = useState<{ folder: Folder; state: PickState } | undefined>(
-    undefined,
-  );
+  /**
+   * CD を選んで、どの曲を入れるか聞いているあいだ。
+   * disc はその CD を MusicBrainz で調べた答え (待つもの)、info は調べ終わった答え (出すもの)。
+   */
+  const [picking, setPicking] = useState<
+    | { folder: Folder; state: PickState; disc: Promise<DiscInfo | undefined>; info?: DiscInfo }
+    | undefined
+  >(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
   const folderRef = useRef<HTMLInputElement>(null);
   const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -71,14 +76,23 @@ function MySongs() {
       return;
     }
     mine.clearError();
-    setPicking({ folder, state: initialPick(folder.files.length) });
+    // どの曲を入れるか選んでいるあいだに、CD のアルバムの名前やジャケットを調べておく。
+    const disc = lookupDisc(folder);
+    setPicking({ folder, state: initialPick(folder.files.length), disc });
+    void disc.then((info) => {
+      if (info) setPicking((current) => (current?.disc === disc ? { ...current, info } : current));
+    });
   };
 
   const applyPick = (result: PickResult) => {
     if (!picking) return;
     if (result.close) return setPicking(undefined);
     if (result.import) {
-      mine.add(result.import.map((at) => picking.folder.files[at]));
+      const { folder, disc } = picking;
+      mine.add(
+        result.import.map((at) => folder.files[at]),
+        result.import.map((at) => disc.then((info) => info && trackMetaOf(info, folder, at))),
+      );
       setPicking(undefined);
       return;
     }
@@ -179,7 +193,7 @@ function MySongs() {
               // クリックした曲に決めて、「これで あそぶ?」を聞く。
               onClick={() => setSelect({ index: at, confirming: true })}
             >
-              <SongCardBody song={toPreviewSong(record)} />
+              <SongCardBody song={toPreviewSong(record)} cover={record.cover} />
             </Card>
             <div className={`flex justify-center gap-[1vw] font-bold ${CARD_TEXT.note}`}>
               <SmallButton onClick={() => mine.download(record)}>ふめんを かきだす</SmallButton>
@@ -258,6 +272,7 @@ function MySongs() {
       {picking && (
         <CdPicker
           folder={picking.folder}
+          info={picking.info}
           state={picking.state}
           onPress={(cursor) => applyPick(press(picking.state, cursor))}
           onClose={() => setPicking(undefined)}
