@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { SettingsButton } from "#/components/settings-button";
+import { HazeBackground } from "#/components/haze-background";
 import { FONT_FAMILY } from "#/config";
 import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
 import { CdPicker } from "#/my-songs/cd-picker";
@@ -11,16 +12,8 @@ import { toPreviewSong, type MySongRecord } from "#/my-songs/store";
 import type { PreviewTarget } from "#/song-select/preview";
 import { useMySongs, type Running } from "#/my-songs/use-my-songs";
 import { nextSelect, type SelectInput, type SelectState } from "#/song-select/song-select";
-import {
-  Card,
-  CARD_TEXT,
-  Confirm,
-  Guide,
-  PRIMARY,
-  ProgressBar,
-  SmallButton,
-  SongCardBody,
-} from "#/song-select/ui";
+import { BlankBook, Book, ShelfBoard, SmallGuide } from "#/song-select/book";
+import { Confirm, PRIMARY } from "#/song-select/ui";
 import { useSelectKeys } from "#/song-select/use-select-keys";
 import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 import { readUltrasonic } from "#/ultrasonic/mode";
@@ -35,9 +28,10 @@ export const Route = createFileRoute("/my-songs")({
   }),
 });
 
-// じぶんの曲の画面。端末に保存した曲を並べ、右の「きょくを ふやす」で曲を足す。
+// じぶんの曲の画面。端末に保存した曲を、曲を選ぶ画面 (/songs) と同じ本棚に並べ、右の「きょくを ふやす」で曲を足す。
 // いちばん右の「CD から いれる」で CD (曲の入ったフォルダ) を選ぶと、どの曲を入れるか聞く (CdPicker)。
 // 楽器での選び方は曲を選ぶ画面 (/songs) と同じで、「もどる」の楽器で /songs に戻る。
+// 選んでいる曲は、棚の下のボタンで譜面を書き出したり消したりできる。
 // 曲を消すのはマウスかキーボード (Delete) だけ。演奏中にうっかり消さないよう、楽器では消せない。
 function MySongs() {
   const search = Route.useSearch();
@@ -107,7 +101,7 @@ function MySongs() {
   };
   useSelectKeys(apply);
 
-  // 選んでいる札が見えるように、札の列を横に送る。
+  // 選んでいる本が見えるように、本の列を横に送る。
   useEffect(() => {
     cardRefs.current[index]?.scrollIntoView({
       behavior: "smooth",
@@ -131,9 +125,17 @@ function MySongs() {
   const previewSong = picking ? undefined : selectedSong;
   useSongPreview(useMemo(() => previewSong && previewOfMySong(previewSong), [previewSong]));
 
+  const message =
+    mine.error ??
+    (mine.songs === undefined
+      ? "よみこみちゅう…"
+      : mine.songs.length === 0 && mine.tasks.length === 0
+        ? "「きょくを ふやす」か「CD から いれる」から、すきな きょくを いれてね"
+        : "");
+
   return (
     <div
-      className="flex min-h-dvh flex-col items-center justify-center gap-[3vh] overflow-hidden px-[4vw] py-[4vh] select-none bg-paper text-ink"
+      className="flex min-h-dvh items-center justify-center overflow-hidden select-none text-ink"
       style={{ fontFamily: FONT_FAMILY }}
       // 曲のファイルは、画面のどこにドラッグしても受け取る。まとめて入れてもよい。
       // CD (フォルダ) をドラッグしたら、「CD から いれる」と同じく、どの曲を入れるか聞く。
@@ -150,82 +152,89 @@ function MySongs() {
         mine.add(event.dataTransfer.files);
       }}
     >
+      <HazeBackground />
       <SettingsButton />
-      <h1 className="text-[min(9vh,7vw)] font-bold">じぶんの きょく</h1>
-      <p className={`${CARD_TEXT.body} min-h-[1.6em] text-center font-bold`}>
-        {mine.error ??
-          (mine.songs?.length === 0 && mine.tasks.length === 0
-            ? "「きょくを ふやす」か「CD から いれる」から、すきな きょくを いれてね"
-            : "")}
-      </p>
 
-      <ul className="flex w-full max-w-[1600px] items-stretch justify-center-safe gap-[2vw] overflow-x-auto px-[2vw] py-[3vh] [scrollbar-width:none]">
-        {mine.songs === undefined && (
-          <li className={`${CARD_TEXT.body} w-full text-center`}>よみこみちゅう…</li>
-        )}
-        {songs.map((record, at) => (
-          <li
-            key={record.id}
-            ref={(element) => {
-              cardRefs.current[at] = element;
-            }}
-            className="flex w-[22vw] flex-none flex-col gap-[1.5vh]"
-          >
-            <Card
-              selected={at === index}
-              disabled={select.confirming}
-              // クリックした曲に決めて、「これで あそぶ?」を聞く。
-              onClick={() => setSelect({ index: at, confirming: true })}
-            >
-              <SongCardBody song={toPreviewSong(record)} />
-            </Card>
-            <div className={`flex justify-center gap-[1vw] font-bold ${CARD_TEXT.note}`}>
-              <SmallButton onClick={() => mine.download(record)}>ふめんを かきだす</SmallButton>
-              <SmallButton onClick={() => setDeleting(record)}>けす</SmallButton>
-            </div>
-          </li>
-        ))}
-        {mine.songs !== undefined && (
-          <li
-            ref={(element) => {
-              cardRefs.current[addIndex] = element;
-            }}
-            className="flex w-[22vw] flex-none flex-col"
-          >
-            <Card
-              selected={index === addIndex}
-              disabled={select.confirming}
-              dashed
-              onClick={() => {
-                setSelect({ index: addIndex, confirming: false });
-                inputRef.current?.click();
+      {/* 16:9 の台。中のものは cqw で大きさを決める。 */}
+      <div className="relative flex aspect-video w-[min(100vw,177.78dvh)] flex-col items-center [container-type:inline-size]">
+        <h1 className="mt-[3.4cqw] text-[4.6cqw] leading-none font-bold">じぶんの きょく</h1>
+        <p className="mt-[1.2cqw] min-h-[1.5em] text-center text-[1.6cqw] leading-[1.5] font-bold">
+          {message}
+        </p>
+        {/* 本が棚に収まらないときは横に送る。上の余白は、選んで大きくなった本が切れないようにするため。 */}
+        <ul className="mt-auto flex max-w-[84cqw] items-end justify-center-safe gap-[2.6cqw] overflow-x-auto px-[3cqw] pt-[4cqw] [scrollbar-width:none]">
+          {songs.map((record, at) => (
+            <li
+              key={record.id}
+              ref={(element) => {
+                cardRefs.current[at] = element;
               }}
+              className="flex"
             >
-              <AddCardBody running={mine.running} waiting={Math.max(0, mine.tasks.length - 1)} />
-            </Card>
-          </li>
-        )}
-        {mine.songs !== undefined && (
-          <li
-            ref={(element) => {
-              cardRefs.current[cdIndex] = element;
-            }}
-            className="flex w-[22vw] flex-none flex-col"
-          >
-            <Card
-              selected={index === cdIndex}
-              disabled={select.confirming}
-              dashed
-              onClick={() => {
-                setSelect({ index: cdIndex, confirming: false });
-                folderRef.current?.click();
+              <Book
+                song={toPreviewSong(record)}
+                selected={at === index}
+                disabled={select.confirming}
+                // クリックした曲に決めて、「これで あそぶ?」を聞く。
+                onClick={() => setSelect({ index: at, confirming: true })}
+              />
+            </li>
+          ))}
+          {mine.songs !== undefined && (
+            <li
+              ref={(element) => {
+                cardRefs.current[addIndex] = element;
               }}
+              className="flex"
             >
-              <CdCardBody />
-            </Card>
-          </li>
-        )}
-      </ul>
+              <BlankBook
+                selected={index === addIndex}
+                disabled={select.confirming}
+                onClick={() => {
+                  setSelect({ index: addIndex, confirming: false });
+                  inputRef.current?.click();
+                }}
+              >
+                <AddBookBody running={mine.running} waiting={Math.max(0, mine.tasks.length - 1)} />
+              </BlankBook>
+            </li>
+          )}
+          {mine.songs !== undefined && (
+            <li
+              ref={(element) => {
+                cardRefs.current[cdIndex] = element;
+              }}
+              className="flex"
+            >
+              <BlankBook
+                selected={index === cdIndex}
+                disabled={select.confirming}
+                onClick={() => {
+                  setSelect({ index: cdIndex, confirming: false });
+                  folderRef.current?.click();
+                }}
+              >
+                <CdBookBody />
+              </BlankBook>
+            </li>
+          )}
+        </ul>
+        <ShelfBoard />
+        <div className="flex h-[8.4cqw] items-start gap-[1cqw] pt-[1.3cqw] text-[1.15cqw] font-bold">
+          {selectedSong && (
+            <>
+              <SmallButton onClick={() => mine.download(selectedSong)}>
+                ふめんを かきだす
+              </SmallButton>
+              <SmallButton onClick={() => setDeleting(selectedSong)}>けす</SmallButton>
+            </>
+          )}
+        </div>
+        <div className="absolute right-[2cqw] bottom-[1.4cqw]">
+          <SmallGuide back />
+        </div>
+      </div>
+
       <input
         ref={inputRef}
         type="file"
@@ -249,7 +258,6 @@ function MySongs() {
         }}
       />
 
-      <Guide back />
       {select.confirming && selectedSong && (
         <Confirm title={selectedSong.title} onInput={(input) => apply(input)} />
       )}
@@ -277,14 +285,17 @@ function MySongs() {
 }
 
 // 「きょくを ふやす」の札。解析中は、いま調べている曲の進み具合と、待っている曲の数を出す。
-function AddCardBody({ running, waiting }: { running: Running | undefined; waiting: number }) {
-  const text = `${CARD_TEXT.body} text-center`;
+function AddBookBody({ running, waiting }: { running: Running | undefined; waiting: number }) {
   return (
     <>
-      <span className={`${CARD_TEXT.title} whitespace-nowrap`}>＋ きょくを ふやす</span>
+      <span className={BLANK_TITLE}>
+        ＋ きょくを
+        <br />
+        ふやす
+      </span>
       {running ? (
         <>
-          <span className={text}>
+          <span>
             {running.phase === "read" ? "よみこみちゅう…" : "しらべちゅう…"}{" "}
             {Math.floor(running.progress * 100)}%
             {waiting > 0 && (
@@ -294,33 +305,62 @@ function AddCardBody({ running, waiting }: { running: Running | undefined; waiti
               </>
             )}
           </span>
-          <ProgressBar ratio={running.progress} />
+          <span className="h-[1cqw] w-4/5 overflow-hidden rounded-full border-[0.2cqw] border-ink">
+            <span
+              className="block h-full bg-ink"
+              style={{ width: `${Math.floor(running.progress * 100)}%` }}
+            />
+          </span>
         </>
       ) : (
-        <span className={text}>
+        <span>
           きょくの ファイルを
           <br />
           えらぶか ドラッグしてね
         </span>
       )}
       {/* 曲の権利のため、持ち込んだ曲はどこにも送らない。それを伝える。 */}
-      <span className="text-[min(2vh,1vw)]">この たんまつの なかだけに のこすよ</span>
+      <span className={BLANK_NOTE}>
+        この たんまつの
+        <br />
+        なかだけに のこすよ
+      </span>
     </>
   );
 }
 
 // 「CD から いれる」の札。Mac に入れた音楽 CD は、Finder でフォルダのように選べる。
-function CdCardBody() {
+function CdBookBody() {
   return (
     <>
-      <span className={`${CARD_TEXT.title} whitespace-nowrap`}>💿 CD から いれる</span>
-      <span className={`${CARD_TEXT.body} text-center`}>
+      <span className={BLANK_TITLE}>
+        💿 CD から
+        <br />
+        いれる
+      </span>
+      <span>
         CD を えらんで
         <br />
         いれる きょくを きめてね
       </span>
-      <span className="text-[min(2vh,1vw)]">Mac に いれた おんがく CD</span>
+      <span className={BLANK_NOTE}>Mac に いれた おんがく CD</span>
     </>
+  );
+}
+
+const BLANK_TITLE = "text-[2.2cqw] leading-[1.15] font-bold";
+const BLANK_NOTE = "text-[0.95cqw] opacity-75";
+
+// 棚の下に置く小さなボタン。マウスで押すためのもの。
+function SmallButton({ onClick, children }: { onClick: () => void; children: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-full border-[0.3cqw] border-ink bg-paper px-[1.2cqw] py-[0.3cqw] whitespace-nowrap"
+    >
+      {children}
+    </button>
   );
 }
 
