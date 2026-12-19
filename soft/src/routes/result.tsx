@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createClock } from "#/clock/clock";
-import { ACCENT, cssColor, GOLD, INK } from "#/colors";
+import { cssColor } from "#/css-color";
 import { JUDGE_EFFECT, PARTS, RESULT, SONG_SELECT } from "#/config";
 import {
   clearResultSession,
@@ -108,13 +108,17 @@ function Result() {
                   <svg className="result-crown" viewBox="0 0 80 58" fill="none">
                     <path
                       d="M10 16 26 27 40 8 54 27 70 16 65 45H15L10 16Z"
-                      fill={GOLD}
-                      stroke={INK}
+                      className="fill-gold stroke-ink"
                       strokeWidth="4"
                       strokeLinejoin="round"
                     />
-                    <path d="M16 50h48" stroke={INK} strokeWidth="4" strokeLinecap="round" />
-                    <circle cx="40" cy="35" r="4" fill={ACCENT} />
+                    <path
+                      d="M16 50h48"
+                      className="stroke-ink"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="40" cy="35" r="4" className="fill-accent" />
                   </svg>
                 </div>
               )}

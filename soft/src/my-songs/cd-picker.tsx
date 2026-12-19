@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { INK, PAPER } from "#/colors";
 import { SONG_SELECT } from "#/config";
 import { titleOf } from "#/autochart/title";
 import { rowOf, selectedIndices, type PickState } from "#/my-songs/cd-pick";
@@ -32,7 +31,7 @@ export function CdPicker({
     rowRefs.current[state.cursor]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [state.cursor]);
 
-  const rowStyle = (cursor: number) => selectable(state.cursor === cursor);
+  const rowColor = (cursor: number) => selectable(state.cursor === cursor);
   const ref = (cursor: number) => (element: HTMLElement | null) => {
     rowRefs.current[cursor] = element;
   };
@@ -42,13 +41,9 @@ export function CdPicker({
       role="dialog"
       aria-modal="true"
       aria-label="どの きょくを いれる?"
-      className="fixed inset-0 flex items-center justify-center"
-      style={{ backgroundColor: `${INK}66` }}
+      className="fixed inset-0 flex items-center justify-center bg-ink/40"
     >
-      <div
-        className="flex max-h-[92vh] w-[min(70vw,1000px)] flex-col items-center gap-[2vh] rounded-[3vw] border-[6px] px-[3vw] py-[3vh]"
-        style={{ borderColor: INK, backgroundColor: PAPER }}
-      >
+      <div className="flex max-h-[92vh] w-[min(70vw,1000px)] flex-col items-center gap-[2vh] rounded-[3vw] border-[6px] px-[3vw] py-[3vh] border-ink bg-paper">
         <p className="text-[min(5.5vh,3vw)] font-bold">どの きょくを いれる?</p>
         <p className="max-w-full truncate text-[min(3vh,1.6vw)]">
           「{folder.name || "CD"}」の {count}きょく
@@ -59,8 +54,7 @@ export function CdPicker({
             ref={ref(0)}
             type="button"
             onClick={() => onPress(0)}
-            className="flex items-center gap-[1.5vw] rounded-full border-[4px] px-[2vw] py-[0.8vh]"
-            style={rowStyle(0)}
+            className={`flex items-center gap-[1.5vw] rounded-full border-[4px] px-[2vw] py-[0.8vh] ${rowColor(0)}`}
           >
             <Check on={all} />
             ぜんぶ
@@ -74,8 +68,7 @@ export function CdPicker({
                   <button
                     type="button"
                     onClick={() => onPress(cursor)}
-                    className="flex w-full items-center gap-[1.5vw] rounded-[2vw] border-[4px] px-[2vw] py-[0.8vh] text-left"
-                    style={rowStyle(cursor)}
+                    className={`flex w-full items-center gap-[1.5vw] rounded-[2vw] border-[4px] px-[2vw] py-[0.8vh] text-left ${rowColor(cursor)}`}
                   >
                     <Check on={state.selected[index]} />
                     <span className="w-[3ch] text-right tabular-nums">
@@ -98,9 +91,8 @@ export function CdPicker({
             type="button"
             onClick={() => onPress(count + 1)}
             disabled={chosen === 0}
-            className="flex items-center gap-[1vw] rounded-full border-[5px] px-[2vw] py-[0.8vh] disabled:opacity-40"
             // 選んでいるあいだだけ、押してほしいボタンの色にする。
-            style={rowOf(state.cursor, count) === "import" ? PRIMARY : { borderColor: INK }}
+            className={`flex items-center gap-[1vw] rounded-full border-[5px] px-[2vw] py-[0.8vh] disabled:opacity-40 ${rowOf(state.cursor, count) === "import" ? PRIMARY : "border-ink"}`}
           >
             <Small part={SONG_SELECT.decide} />
             {chosen === count ? "ぜんぶ いれる" : `${chosen}きょく いれる`}
@@ -108,8 +100,7 @@ export function CdPicker({
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-[1vw] rounded-full border-[5px] px-[2vw] py-[0.8vh]"
-            style={{ borderColor: INK }}
+            className="flex items-center gap-[1vw] rounded-full border-[5px] px-[2vw] py-[0.8vh] border-ink"
           >
             <Small part={SONG_SELECT.cancel} />
             やめる
@@ -129,8 +120,7 @@ function Check({ on }: { on: boolean }) {
   return (
     <span
       aria-hidden
-      className="flex h-[1.2em] w-[1.2em] flex-none items-center justify-center rounded-[0.25em] border-[3px] leading-none"
-      style={{ borderColor: INK, backgroundColor: on ? INK : "transparent", color: PAPER }}
+      className={`flex h-[1.2em] w-[1.2em] flex-none items-center justify-center rounded-[0.25em] border-[3px] leading-none border-ink text-paper ${on ? "bg-ink" : ""}`}
     >
       {on ? "✓" : ""}
     </span>

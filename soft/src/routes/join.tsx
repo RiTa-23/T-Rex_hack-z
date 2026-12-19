@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { qrModules, qrPath } from "#/cheer/qr";
 import { joinUrl } from "#/cheer/room-name";
-import { INK, PAPER } from "#/colors";
 import { FONT_FAMILY, JOIN_PAGE } from "#/config";
 import { loadFont } from "#/renderer/pixi/font";
 import { isUltrasonicOn, readUltrasonic } from "#/ultrasonic/mode";
@@ -27,8 +26,8 @@ function Join() {
 
   return (
     <div
-      className="join-page flex min-h-dvh flex-col items-center justify-center gap-[3vh] p-[4vh] text-center break-keep"
-      style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
+      className="join-page flex min-h-dvh flex-col items-center justify-center gap-[3vh] p-[4vh] text-center break-keep bg-paper text-ink"
+      style={{ fontFamily: FONT_FAMILY }}
     >
       {/* 印刷では A4 の縦 1 枚に収め、背景の紙色は塗らずにインクを節約する。右下の開発ツールも出さない。 */}
       <style>{`
@@ -57,14 +56,14 @@ function QrCode({ url }: { url: string }) {
   const modules = qrModules(url);
   return (
     <svg
-      className="join-qr aspect-square w-[min(60vh,80vw)] rounded-[2vh] border-[6px]"
-      style={{ borderColor: INK, backgroundColor: "#fff" }}
+      className="join-qr aspect-square w-[min(60vh,80vw)] rounded-[2vh] border-[6px] border-ink"
+      style={{ backgroundColor: "#fff" }}
       viewBox={`0 0 ${modules.size} ${modules.size}`}
       shapeRendering="crispEdges"
       role="img"
       aria-label={url}
     >
-      <path d={qrPath(modules)} fill={INK} />
+      <path d={qrPath(modules)} className="fill-ink" />
     </svg>
   );
 }

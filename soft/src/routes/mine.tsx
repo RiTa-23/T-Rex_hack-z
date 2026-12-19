@@ -3,7 +3,6 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { FullscreenButton } from "#/components/fullscreen-button";
-import { INK, PAPER } from "#/colors";
 import { FONT_FAMILY } from "#/config";
 import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
 import { CdPicker } from "#/my-songs/cd-picker";
@@ -17,7 +16,6 @@ import {
   CARD_TEXT,
   Confirm,
   Guide,
-  Heading,
   PRIMARY,
   ProgressBar,
   SmallButton,
@@ -135,8 +133,8 @@ function MySongs() {
 
   return (
     <div
-      className="flex min-h-dvh flex-col items-center justify-center gap-[3vh] overflow-hidden px-[4vw] py-[4vh] select-none"
-      style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
+      className="flex min-h-dvh flex-col items-center justify-center gap-[3vh] overflow-hidden px-[4vw] py-[4vh] select-none bg-paper text-ink"
+      style={{ fontFamily: FONT_FAMILY }}
       // 曲のファイルは、画面のどこにドラッグしても受け取る。まとめて入れてもよい。
       // CD (フォルダ) をドラッグしたら、「CD から いれる」と同じく、どの曲を入れるか聞く。
       onDragOver={(event) => event.preventDefault()}
@@ -153,7 +151,7 @@ function MySongs() {
       }}
     >
       <FullscreenButton />
-      <Heading>じぶんの きょく</Heading>
+      <h1 className="text-[min(9vh,7vw)] font-bold">じぶんの きょく</h1>
       <p className={`${CARD_TEXT.body} min-h-[1.6em] text-center font-bold`}>
         {mine.error ??
           (mine.songs?.length === 0 && mine.tasks.length === 0
@@ -341,28 +339,22 @@ function DeleteConfirm({
       role="dialog"
       aria-modal="true"
       aria-label={`「${title}」を けす?`}
-      className="fixed inset-0 flex items-center justify-center"
-      style={{ backgroundColor: `${INK}66` }}
+      className="fixed inset-0 flex items-center justify-center bg-ink/40"
     >
-      <div
-        className="flex flex-col items-center gap-[4vh] rounded-[3vw] border-[6px] px-[5vw] py-[5vh]"
-        style={{ borderColor: INK, backgroundColor: PAPER }}
-      >
+      <div className="flex flex-col items-center gap-[4vh] rounded-[3vw] border-[6px] px-[5vw] py-[5vh] border-ink bg-paper">
         <p className="text-[min(6vh,3.4vw)] font-bold whitespace-nowrap">「{title}」を けす?</p>
         <div className="flex gap-[4vw] text-[min(4.5vh,2.6vw)] font-bold">
           <button
             type="button"
             onClick={onDelete}
-            className="rounded-full border-[5px] px-[3vw] py-[1.5vh]"
-            style={PRIMARY}
+            className={`rounded-full border-[5px] px-[3vw] py-[1.5vh] ${PRIMARY}`}
           >
             けす
           </button>
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-full border-[5px] px-[3vw] py-[1.5vh]"
-            style={{ borderColor: INK }}
+            className="rounded-full border-[5px] px-[3vw] py-[1.5vh] border-ink"
           >
             やめる
           </button>

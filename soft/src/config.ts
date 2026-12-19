@@ -26,8 +26,8 @@ import triangle from "#/assets/characters/triangle.svg";
 export const SCREEN = { width: 1920, height: 1080, safeWidth: 1728 } as const;
 
 /**
- * 絵本ふうの配色。画面の色はここから取る。パートの色 (PARTS) とは別で、どのパートの色とも被らせない。
- * 目立たせたいところは、まず ink の太い枠と影で目立たせ、accent はほんの少しだけ差す。
+ * 絵本ふうの配色。Pixi の画面はここから色を取る。パートの色 (PARTS) とは別で、どのパートの色とも被らせない。
+ * HTML の画面は styles.css の @theme の色を使うので、値を変えるときは両方を変える (colors.test.ts が確かめる)。
  */
 export const COLORS = {
   /** 生成りの紙。画面の地と、札の色。 */

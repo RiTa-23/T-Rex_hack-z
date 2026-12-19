@@ -7,8 +7,7 @@ import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
 import { SONGS } from "#/score/songs";
 import { nextSelect, type SelectInput, type SelectState } from "#/song-select/song-select";
-import { INK, PAPER } from "#/colors";
-import { Card, CARD_TEXT, Confirm, Guide, Heading, SongCardBody } from "#/song-select/ui";
+import { Card, CARD_TEXT, Confirm, Guide, SongCardBody } from "#/song-select/ui";
 import { useSelectKeys } from "#/song-select/use-select-keys";
 import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 
@@ -53,12 +52,12 @@ function SongSelect() {
 
   return (
     <div
-      className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] pt-[10vh] pb-[4vh] select-none"
-      style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
+      className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] pt-[10vh] pb-[4vh] select-none bg-paper text-ink"
+      style={{ fontFamily: FONT_FAMILY }}
     >
       <FullscreenButton />
 
-      <Heading>{SONG_SELECT.title}</Heading>
+      <h1 className="text-[min(9vh,7vw)] font-bold">{SONG_SELECT.title}</h1>
 
       {/* 札が 5 枚あるので、すき間をつめ、文字を少し小さくして 1 行に収める。 */}
       <ul className="flex w-full max-w-[1800px] items-stretch justify-center gap-[1.2vw] [--card-text:0.82]">

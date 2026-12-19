@@ -2,7 +2,6 @@ import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 
-import { COLOR_VARIABLES } from "#/colors";
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -31,7 +30,7 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ja" style={COLOR_VARIABLES}>
+    <html lang="ja">
       <head>
         <HeadContent />
       </head>
