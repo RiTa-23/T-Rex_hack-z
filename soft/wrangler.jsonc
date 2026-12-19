@@ -9,4 +9,13 @@
     "bindings": [{ "name": "CheerRoom", "class_name": "CheerRoom" }],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CheerRoom"] }],
+  // 開発用の機能を入れたビルドの出し先 (vp run deploy:dev)。本番とは別の Worker で、応援の部屋も別。
+  "env": {
+    "dev": {
+      "name": "t-rex-hack-z-dev",
+      "durable_objects": {
+        "bindings": [{ "name": "CheerRoom", "class_name": "CheerRoom" }],
+      },
+    },
+  },
 }

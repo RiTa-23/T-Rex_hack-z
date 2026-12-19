@@ -54,11 +54,11 @@ import {
 
 export const Route = createFileRoute("/cheer")({
   component: Cheer,
-  // /cheer?debug で開くと、センサーの値を画面に出す。実機で CHEER の数値を決めるときに使う。
+  // /cheer?debug で開くと、センサーの値を画面に出す。実機で CHEER の数値を決めるときに使う。開発用 (__DEV_TOOLS__) で、本番では出ない。
   // ?ultrasonic=1 で超音波モード。部屋を音で探せるようにし、参加したら音で遅れを測る。
   validateSearch: (search): RoomSearch & { debug?: true } & UltrasonicSearch => ({
     ...readRoom(search),
-    ...("debug" in search ? { debug: true } : {}),
+    ...(__DEV_TOOLS__ && "debug" in search ? { debug: true } : {}),
     ...readUltrasonic(search),
   }),
 });

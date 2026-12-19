@@ -15,6 +15,8 @@ const config = defineConfig(({ command, mode }) => ({
     options: { typeAware: true, typeCheck: true },
   },
   resolve: { tsconfigPaths: true },
+  // 開発用の機能は、開発サーバーと DEV_TOOLS=1 を付けたビルドにだけ入れる。
+  define: { __DEV_TOOLS__: String(command === "serve" || process.env.DEV_TOOLS === "1") },
   plugins: lazyPlugins(() => [
     devtools(),
     // テストは Node で走らせる。Workers ランタイムを立てるプラグインはテスト時には外す。

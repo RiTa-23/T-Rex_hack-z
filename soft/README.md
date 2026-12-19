@@ -14,12 +14,13 @@ vp dev        # http://localhost:3000
 
 ## コマンド
 
-| コマンド        | 内容                                                |
-| --------------- | --------------------------------------------------- |
-| `vp dev`        | 開発サーバー                                        |
-| `vp check`      | フォーマット・lint・型チェック (`--fix` で自動修正) |
-| `vp build`      | 本番ビルド                                          |
-| `vp run deploy` | ビルドして Cloudflare Workers にデプロイ            |
+| コマンド            | 内容                                                     |
+| ------------------- | -------------------------------------------------------- |
+| `vp dev`            | 開発サーバー                                             |
+| `vp check`          | フォーマット・lint・型チェック (`--fix` で自動修正)      |
+| `vp build`          | 本番ビルド                                               |
+| `vp run deploy`     | ビルドして Cloudflare Workers にデプロイ                 |
+| `vp run deploy:dev` | 開発用の機能を入れてビルドし、開発用の Worker にデプロイ |
 
 ## 曲を選ぶ
 
@@ -98,6 +99,12 @@ ON のときにすること:
 本番の URL は https://t-rex-hack-z.rita-tifrt.workers.dev 。`soft/` の変更が `main` に入ると、CI の検査とビルドが通ったあとに自動でデプロイされる。
 
 デプロイには GitHub の Secrets に登録した `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` を使う。
+
+### 開発用の機能
+
+`/hid-test` と `/cheer?debug` は開発用で、本番では使えない (`/hid-test` は 404 でページのコードも入らず、`?debug` は無視する)。使えるのは開発サーバー (`vp dev`) と、`vp run deploy:dev` で出す開発用の Worker (`t-rex-hack-z-dev`) だけ。スマホの実機で `?debug` を見るときは、手元から `vp run deploy:dev` で出して、その URL を開く。開発用の Worker は本番とは別で、応援の部屋も別になる。CI からは出さない。
+
+入れるかどうかは `vite.config.ts` の `__DEV_TOOLS__` の 1 か所で決まる。開発用の機能を足すときは、これで切る。
 
 ## ディレクトリ
 
