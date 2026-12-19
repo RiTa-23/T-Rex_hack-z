@@ -6,10 +6,10 @@ import { trackNumberOf, type Folder } from "#/my-songs/folder";
 
 // CD から曲を入れるとき、どの CD かを MusicBrainz で調べ、アルバムの名前・曲の名前・ジャケットの画像を取ってくる。
 // 音楽 CD には画像も曲の名前も入っていないので、CD の TOC (disc-toc.ts) を鍵にして外から探す。
-// MusicBrainz で画像が見つからなければ、Workers の中継 (disc-server.ts) に頼む。中継はアルバムの名前
-// (MusicBrainz で分かった名前か、Mac が付けた CD のフォルダの名前) で iTunes を検索してジャケットを取る。
+// MusicBrainz で画像が見つからなければ、Workers の中継 (disc-server.ts) に頼む。中継は gnudb で TOC から
+// アルバムの名前を引き、その名前で iTunes を検索してジャケットを取る。
 // 見つからなくても、つながらなくても、曲はいつもどおり入る (undefined を返すだけで、エラーにはしない)。
-// 外に送るのは、Disc ID・TOC・アルバムや CD のフォルダの名前だけ。曲そのものはどこにも送らない。
+// 外に送るのは、Disc ID・TOC・CD のフォルダの名前だけ。曲そのものはどこにも送らない。
 
 /** 1 曲ぶん。 */
 export type TrackInfo = { title: string; artist: string };
@@ -44,7 +44,7 @@ async function lookup(folder: Folder): Promise<DiscInfo | undefined> {
     const fromMusicBrainz = toc ? await lookupMusicBrainz(toc).catch(() => undefined) : undefined;
     if (fromMusicBrainz?.cover) return fromMusicBrainz;
     // TOC が読めなくても、CD のフォルダの名前で探せることがあるので、中継には頼む。
-    const fromServer = await lookupServer(folder.name, fromMusicBrainz).catch(() => undefined);
+    const fromServer = await lookupServer(toc, folder.name, fromMusicBrainz).catch(() => undefined);
     const cover = fromServer?.cover ? await fetchCover([fromServer.cover]) : undefined;
     return mergeLookup(fromMusicBrainz, fromServer, toc?.first ?? 1, cover);
   } catch {
@@ -64,14 +64,16 @@ async function lookupMusicBrainz(toc: Toc): Promise<DiscInfo | undefined> {
 
 /** Workers の中継に頼む。MusicBrainz でアルバムの名前が分かっていれば、それで探してもらう。 */
 async function lookupServer(
+  toc: Toc | undefined,
   name: string,
   known: DiscInfo | undefined,
 ): Promise<DiscLookup | undefined> {
   const params = new URLSearchParams({
+    ...(toc && { toc: tocParam(toc) }),
     name,
     ...(known?.album && { album: known.album, artist: known.artist }),
   });
-  // 中継は iTunes に 2 回問い合わせることがあるので、1 回ぶんより長く待つ。全体の打ち切りは lookupDisc がする。
+  // 中継は gnudb と iTunes に何度か問い合わせるので、1 回ぶんより長く待つ。全体の打ち切りは lookupDisc がする。
   return (await fetchJson(`/api/disc/lookup?${params}`, DISC_INFO.totalTimeoutMs)) as
     | DiscLookup
     | undefined;
@@ -79,7 +81,6 @@ async function lookupServer(
 
 /**
  * MusicBrainz と中継の答えを合わせる。名前は MusicBrainz を先に、画像は中継のものを使う。
- * 中継だけで見つかったときは、曲の名前は分からないので、ファイルの名前のままになる。
  * どちらからも何も分からなければ undefined。
  */
 export function mergeLookup(
@@ -90,11 +91,12 @@ export function mergeLookup(
 ): DiscInfo | undefined {
   if (fromMusicBrainz) return { ...fromMusicBrainz, ...(cover && { cover }) };
   if (!fromServer?.album && !cover) return undefined;
+  const artist = fromServer?.artist ?? "";
   return {
     album: fromServer?.album ?? "",
-    artist: fromServer?.artist ?? "",
+    artist,
     first,
-    tracks: [],
+    tracks: (fromServer?.tracks ?? []).map((title) => ({ title, artist })),
     cover,
   };
 }

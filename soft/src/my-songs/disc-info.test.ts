@@ -194,12 +194,17 @@ describe("MusicBrainz と中継の答えを合わせる", () => {
     });
   });
 
-  it("中継だけで見つかったら、iTunes のアルバムの名前と画像を使う (曲の名前はない)", () => {
-    expect(mergeLookup(undefined, { album: "アルバム", artist: "A" }, 1, "blob")).toEqual({
+  it("中継だけで分かったら、gnudb の名前と画像を使う", () => {
+    expect(
+      mergeLookup(undefined, { album: "アルバム", artist: "A", tracks: ["いち", "に"] }, 1, "blob"),
+    ).toEqual({
       album: "アルバム",
       artist: "A",
       first: 1,
-      tracks: [],
+      tracks: [
+        { title: "いち", artist: "A" },
+        { title: "に", artist: "A" },
+      ],
       cover: "blob",
     });
   });

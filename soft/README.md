@@ -38,7 +38,14 @@ vp dev        # http://localhost:3000
 解析はブラウザの中 (Web Worker) だけで行い、曲はどこにも送らない。曲のファイルと譜面はブラウザの IndexedDB に残るので、読み込み直しても消えない (ブラウザの閲覧データを消すと消える)。`/play?song=my-xxxxxxxx` を開き直しても、その曲で遊べる。
 Mac に入れた音楽 CD の曲 (Finder の「オーディオ CD」に見える `.aiff`) も入る。いちばん右の「CD から いれる」で CD を選ぶか、CD のアイコンを画面にドラッグすると「どの きょくを いれる?」が出て、まるごとでも、選んだ曲だけでも入れられる (はじめは全曲を選んで「いれる」にいるので、ハンドベル 1 回でまるごと入る)。`.aiff` を 1 曲ずつ選んだりドラッグしたりしてもよい。`decodeAudioData` が AIFF を読めるのは Safari だけなので、受け取った時点で WAV にしてから解析・保存する (`src/my-songs/aiff.ts`)。WAV は 1 分あたり約 10MB と大きい。
 CD から入れるときは、どの CD かを調べて、ジャケットの画像とアルバム・曲の名前を付ける (`src/my-songs/disc-info.ts`)。音楽 CD には画像も名前も入っていないので、CD の TOC (トラックの並び) を鍵にして外から探す。
-まず MusicBrainz を引き、画像がなければ Workers の中継 (`/api/disc/...`、`src/my-songs/disc-server.ts`) に頼む。中継はアルバムの名前 (MusicBrainz で名前だけ分かったときはその名前、なければ Mac が付けた CD のフォルダの名前) で iTunes を検索してジャケットを取る。外に送るのは TOC とアルバムや CD のフォルダの名前だけで、曲はどこにも送らない。見つからなくても曲はいつもどおり入る。
+まず MusicBrainz を引き、画像がなければ Workers の中継 (`/api/disc/...`、`src/my-songs/disc-server.ts`) に頼む。中継は gnudb で TOC からアルバムの名前を引き、その名前で iTunes を検索してジャケットを取る。外に送るのは TOC と CD のフォルダの名前だけで、曲はどこにも送らない。見つからなくても曲はいつもどおり入る。
+
+gnudb は問い合わせにメールアドレスが要るので、Workers の秘密の設定 `GNUDB_EMAIL` に入れる (このリポジトリは public なので、コードには書かない)。設定しなければ gnudb は使わず、CD のフォルダの名前 (Mac が付けたアルバム名) で iTunes を検索するだけになる。
+
+```sh
+vp exec wrangler secret put GNUDB_EMAIL      # デプロイ先
+echo 'GNUDB_EMAIL=you@example.com' > .dev.vars   # ローカルの vp dev (.dev.vars はコミットしない)
+```
 
 曲を消すのは、札の下の「けす」かキーボードの Delete で、確かめてから消す。演奏中にうっかり消さないよう、楽器では消せない。カスタネットの「もどる」で曲を選ぶ画面に戻る。
 「ふめんを かきだす」で、作った譜面を `src/score/` の曲と同じ形の `.ts` で保存できる。手で直して正式な曲に足すときの下書きになる。
