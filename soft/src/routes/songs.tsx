@@ -16,7 +16,7 @@ import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 
 export const Route = createFileRoute("/songs")({
   component: SongSelect,
-  // ?room= と ?ultrasonic= と ?qr= は、そのまま /play に引き継ぐ。
+  // ?room= と ?ultrasonic= と ?qr= は、そのまま /play と /my-songs に引き継ぐ。
   validateSearch: (search) => ({
     ...readRoom(search),
     ...readUltrasonic(search),
@@ -24,18 +24,19 @@ export const Route = createFileRoute("/songs")({
   }),
 });
 
-// 曲を選ぶ画面。楽器を叩いて選び、決めて「これで あそぶ?」にもう一度こたえたら /play で遊ぶ。「もどる」の楽器でタイトル画面に戻る。
+// 曲を選ぶ画面。楽器を叩いて選び、決めて「これで あそぶ?」にもう一度こたえたら /play で遊ぶ。
+// cancel の楽器か右下のボタンで、じぶんの曲の画面 (/my-songs) に移る。
 function SongSelect() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [select, setSelect] = useState<SelectState>({ index: 0, confirming: false });
 
+  const openMySongs = () => {
+    playSe("decide");
+    void navigate({ to: "/my-songs", search });
+  };
   const apply = (input: SelectInput) => {
-    if (!select.confirming && input === "cancel") {
-      playSe("cancel");
-      void navigate({ to: "/", search });
-      return;
-    }
+    if (!select.confirming && input === "cancel") return openMySongs();
     const next = nextSelect(select, input, SONGS.length);
     // 何も起きない入力では鳴らさない。
     if (next.state !== select || next.start !== undefined) playSe(soundOf(input));
@@ -80,7 +81,7 @@ function SongSelect() {
           <ShelfBoard />
         </div>
         <div className="absolute right-[2cqw] bottom-[1.4cqw]">
-          <SmallGuide back />
+          <SmallGuide move={{ label: "じぶんの きょく", onClick: openMySongs }} />
         </div>
       </div>
 
