@@ -35,9 +35,9 @@ export async function createResultPart(part: Part) {
   const points = createOutlinedText(CLEAR.partPoints);
   const pointsY = figureStyle.top - pivotY - CLEAR.partPoints.gap;
   const stats = CLEAR.partStats;
-  const rise = CLEAR.partPoints.rise / DANCE.zoom;
+  const climb = CLEAR.partPoints.rise / DANCE.zoom;
   const statKinds = ["combo", ...GRADES] as const;
-  const statPitch = (rise - stats.margin) / statKinds.length;
+  const statPitch = (climb - stats.margin) / statKinds.length;
   const statLines = statKinds.map((kind, index) => {
     const name = createText(stats.fontSize, RESULT.ink);
     name.anchor.set(0, 0.5);
@@ -48,7 +48,7 @@ export async function createResultPart(part: Part) {
     value.anchor.set(1, 0.5);
     value.x = stats.right;
     const line = new Container({ children: [name, value] });
-    line.y = pointsY - rise + statPitch * (index + 1);
+    line.y = pointsY - climb + statPitch * (index + 1);
     return { kind, line, value };
   });
 
@@ -82,7 +82,7 @@ export async function createResultPart(part: Part) {
       points.visible = RESULT.charactersOnly;
       const counted = countRatio(dance?.beat ?? 0, result.percentage / 100);
       points.text = Math.round(result.points * counted).toLocaleString();
-      points.y = pointsY - rise * counted;
+      points.y = pointsY - climb * counted;
       const judged = GRADES.reduce((sum, grade) => sum + result.counts[grade], 0);
       for (const { kind, line, value } of statLines) {
         line.visible = RESULT.charactersOnly && points.y <= line.y - statPitch;
