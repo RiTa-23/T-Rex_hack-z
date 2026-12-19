@@ -30,7 +30,7 @@ export const Route = createFileRoute("/my-songs")({
 
 // じぶんの曲の画面。端末に保存した曲を、曲を選ぶ画面 (/songs) と同じ本棚に並べ、右の「きょくを ふやす」で曲を足す。
 // いちばん右の「CD から いれる」で CD (曲の入ったフォルダ) を選ぶと、どの曲を入れるか聞く (CdPicker)。
-// 楽器での選び方は曲を選ぶ画面 (/songs) と同じで、「もどる」の楽器で /songs に戻る。
+// 楽器での選び方は曲を選ぶ画面 (/songs) と同じで、「もどる」の楽器か右下のボタンで /songs に戻る。
 // 選んでいる曲は、棚の下のボタンで譜面を書き出したり消したりできる。
 // 曲を消すのはマウスかキーボード (Delete) だけ。演奏中にうっかり消さないよう、楽器では消せない。
 function MySongs() {
@@ -77,6 +77,7 @@ function MySongs() {
     setPicking({ ...picking, state: result.state });
   };
 
+  const openSongs = () => void navigate({ to: "/songs", search });
   const apply = (input: SelectInput) => {
     if (picking) return applyPick(nextPick(picking.state, input));
     // 消すかどうかを聞いているあいだに楽器を叩いたら、消さずに閉じる。
@@ -84,10 +85,7 @@ function MySongs() {
       setDeleting(undefined);
       return;
     }
-    if (!select.confirming && input === "cancel") {
-      void navigate({ to: "/songs", search });
-      return;
-    }
+    if (!select.confirming && input === "cancel") return openSongs();
     const next = nextSelect({ ...select, index }, input, cdIndex + 1);
     // 「きょくを ふやす」「CD から いれる」で決めたら、「これで あそぶ?」の代わりにファイルを選ぶ。
     if (next.state.confirming && !select.confirming && next.state.index >= addIndex) {
@@ -231,7 +229,7 @@ function MySongs() {
           )}
         </div>
         <div className="absolute right-[2cqw] bottom-[1.4cqw]">
-          <SmallGuide back />
+          <SmallGuide move={{ label: "もどる", onClick: openSongs }} />
         </div>
       </div>
 
