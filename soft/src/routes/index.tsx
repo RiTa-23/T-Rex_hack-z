@@ -52,7 +52,7 @@ function SongSelect() {
 
   return (
     <div
-      className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] py-[4vh] select-none"
+      className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] pt-[10vh] pb-[4vh] select-none"
       style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
     >
       <FullscreenButton />

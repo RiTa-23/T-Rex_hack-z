@@ -5,7 +5,7 @@ import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { createCheerMeter } from "#/renderer/pixi/cheer-meter";
 import { createPowerWord } from "#/renderer/pixi/cheer-power";
-import { createCheerRanking, createResultRanking } from "#/renderer/pixi/cheer-ranking";
+import { createCheerRanking } from "#/renderer/pixi/cheer-ranking";
 import { createJoinCode } from "#/renderer/pixi/join-code";
 import { createNowPlaying } from "#/renderer/pixi/now-playing";
 import { creditOf, type Song } from "#/score/chart";
@@ -13,7 +13,6 @@ import { createCountdown } from "./countdown";
 import { easeOut } from "./easing";
 import { createFinish } from "#/renderer/pixi/finish";
 import { fitToScreen } from "./fit";
-import { createResult } from "#/renderer/pixi/result";
 import { createTeamPoints } from "#/renderer/pixi/team-points";
 import { createOutlinedText } from "#/renderer/pixi/text";
 
@@ -39,8 +38,6 @@ export function createMessages(
       createCountdown(state),
       createTeamPoints(state),
       createFinish(state),
-      createResult(state),
-      createResultRanking(state),
     ],
   });
   fitToScreen(view, renderer);

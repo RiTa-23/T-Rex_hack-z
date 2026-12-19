@@ -1,5 +1,6 @@
 import { PARTS, type Part, type PartId } from "#/config";
-import { bestParts, teamPoints } from "#/controller/points";
+import { cheerPowers } from "#/cheer/gauge";
+import { bestParts, tallyPart, teamPoints } from "#/controller/points";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 
 export function hitPercentage(hits: number, totalNotes: number): number {
@@ -44,8 +45,21 @@ export function generateResult(state: ReadonlyPlayState) {
 function generatePartResult(state: ReadonlyPlayState, part: Part) {
   const counts = countPartJudges(state, part.id);
   const totalNotes = state.score.entries.filter(({ value }) => value === part.id).length;
+  let combo = 0;
+  let maxCombo = 0;
+  for (const { time, value } of state.judges.entries) {
+    if (time > state.now) break;
+    if (value.part !== part.id) continue;
+    combo = value.grade === "miss" ? 0 : combo + 1;
+    maxCombo = Math.max(maxCombo, combo);
+  }
+  const complete = totalNotes > 0 && counts.perfect + counts.good + counts.miss === totalNotes;
   return {
     part,
+    points: tallyPart(state, part.id, cheerPowers(state)).points,
+    maxCombo,
+    fc: complete && counts.miss === 0,
+    ap: complete && counts.perfect === totalNotes,
     counts,
     percentage: hitPercentage(counts.perfect + counts.good, totalNotes),
   };

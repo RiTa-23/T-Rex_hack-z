@@ -10,6 +10,10 @@ import { canGoBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
+import { phaseAt } from "#/controller/phase";
+import { generateResult, type ResultSummary } from "#/controller/result";
+import type { ScreenConnection } from "#/cheer/connect";
+import type { CheerStage } from "#/cheer/protocol";
 import { isAllReady } from "#/controller/ready";
 import { startGame } from "#/controller/start";
 import { createInput } from "#/input/input";
@@ -41,6 +45,7 @@ export async function createController(
   onBack: () => void,
   ultrasonic = false,
   joinCode: JoinCodeSwitch = { shown: true },
+  onResult?: (result: ResultSummary, cheer: ScreenConnection, stage: CheerStage) => void,
 ): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
@@ -119,6 +124,7 @@ export async function createController(
   // つながらなくても、応援なしでそのまま遊べる。
   const cheer = connectScreen(room, (tally) => cheers.add({ time: clock.elapsed(), value: tally }));
 
+  let transferred = false;
   app.ticker.add(() => {
     const now = clock.elapsed();
     judgePassed({ notes, judges }, now);
@@ -132,12 +138,16 @@ export async function createController(
     const stage = stageOf(playStore.state, song);
     const info = beacon?.info();
     cheer.report(info ? { ...stage, beacon: info } : stage);
+    if (!transferred && onResult && phaseAt(phases, now) === "result") {
+      transferred = true;
+      onResult(generateResult(playStore.state), cheer, stage);
+    }
   });
   const unmount = () => {
     resizeObserver.disconnect();
     input.stop();
     window.removeEventListener("keydown", onKeyDown);
-    cheer.close();
+    if (!transferred) cheer.close();
     beacon?.destroy();
     sound.destroy();
     music.destroy();
