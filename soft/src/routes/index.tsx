@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { FullscreenButton } from "#/components/fullscreen-button";
+import { Logo } from "#/components/logo";
 import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
 import { SONGS } from "#/score/songs";
@@ -52,12 +53,15 @@ function SongSelect() {
 
   return (
     <div
-      className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] pt-[10vh] pb-[4vh] select-none bg-paper text-ink"
+      className="flex min-h-dvh flex-col items-center justify-center gap-[3vh] overflow-hidden px-[4vw] pt-[3vh] pb-[3vh] select-none bg-paper text-ink"
       style={{ fontFamily: FONT_FAMILY }}
     >
       <FullscreenButton />
 
-      <h1 className="text-[min(9vh,7vw)] font-bold">{SONG_SELECT.title}</h1>
+      <h1>
+        <Logo className="h-[min(30vh,26vw)]" />
+      </h1>
+      <p className="text-[min(6vh,4.6vw)] font-bold">{SONG_SELECT.title}</p>
 
       {/* 札が 5 枚あるので、すき間をつめ、文字を少し小さくして 1 行に収める。 */}
       <ul className="flex w-full max-w-[1800px] items-stretch justify-center gap-[1.2vw] [--card-text:0.82]">
