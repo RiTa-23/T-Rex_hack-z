@@ -15,6 +15,9 @@ body {
 }
 
 .result-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   min-height: 100dvh;
   padding: 1rem 3vw 2rem;
   color: #493029;
@@ -25,6 +28,9 @@ body {
 .result-toolbar {
   display: flex;
   justify-content: flex-end;
+}
+.result-header {
+  margin-top: auto;
 }
 .result-header p {
   margin: 0;
@@ -119,7 +125,7 @@ body {
   justify-content: space-between;
 }
 .result-back {
-  margin: 1rem auto;
+  margin: 1rem auto auto;
   padding: 0.7rem 1.4rem;
   border: 2px solid #80664e;
   border-radius: 2rem;
@@ -143,4 +149,20 @@ body {
   .result-part {
     animation: none;
   }
+}
+
+.result-judges {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.4rem, 1vw, 1rem);
+  margin: 0.6rem 0 0;
+  padding-top: 0.45rem;
+  border-top: 1px dashed #dac9ab;
+  font-size: clamp(0.75rem, 1.1vw, 0.95rem);
+}
+.result-judges dd {
+  margin: 0;
+  color: #bb6144;
+  font-size: 1.15em;
+  font-weight: bold;
 }

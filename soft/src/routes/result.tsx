@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createClock } from "#/clock/clock";
-import { PARTS, RESULT, SONG_SELECT } from "#/config";
+import { JUDGE_EFFECT, PARTS, RESULT, SONG_SELECT } from "#/config";
 import {
   clearResultSession,
   getResultSession,
@@ -69,7 +69,7 @@ function Result() {
         </div>
       </header>
       <section className="result-characters" aria-label="がっきごとの けっか">
-        {result.parts.map(({ part, points, maxCombo, fc, ap }, index) => (
+        {result.parts.map(({ part, points, maxCombo, fc, ap, counts }, index) => (
           <article
             className={`result-part ${winners.has(part.id) ? "is-winner" : ""}`}
             key={part.id}
@@ -88,6 +88,14 @@ function Result() {
               <p>
                 さいこう <strong>{maxCombo}</strong> コンボ
               </p>
+              <dl className="result-judges" aria-label={`${part.name}の はんてい`}>
+                {(["perfect", "good", "miss"] as const).map((grade) => (
+                  <div key={grade}>
+                    <dt>{JUDGE_EFFECT.grades[grade].word}</dt>
+                    <dd>{counts[grade]}</dd>
+                  </div>
+                ))}
+              </dl>
               {(fc || ap) && (
                 <span className="result-badge">{ap ? "オールパーフェクト！" : "フルコンボ！"}</span>
               )}
