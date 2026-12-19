@@ -24,7 +24,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
   const content = new Container({
     children: [header.view, ...parts.map(({ view }) => view), ranking.view, back],
   });
-  fitToScreen(content, renderer, "middle");
+  fitToScreen(content, renderer);
 
   const view = new Container({ children: [backdrop, content] });
   view.visible = false;
