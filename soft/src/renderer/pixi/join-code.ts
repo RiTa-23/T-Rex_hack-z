@@ -1,5 +1,6 @@
 import { Container, Graphics } from "pixi.js";
 import { encode } from "uqr";
+import type { JoinCodeSwitch } from "#/cheer/qr-mode";
 import { COLORS, JOIN_CODE, OUTLINE_WIDTH } from "#/config";
 import { phaseAt } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
@@ -7,7 +8,8 @@ import { createInkText } from "#/renderer/pixi/text";
 
 // 観客がスマホで応援に参加するための QR。途中からでも参加できるよう、演奏中も左の脇に出しておく。
 // リザルトが出たら、ほかの演奏中の表示と一緒に消す。
-export function createJoinCode(state: ReadonlyPlayState, url: string) {
+// toggle.shown が false のあいだは出さない (?qr=0 やキーで消したとき)。毎フレーム読むので、その場で切り替わる。
+export function createJoinCode(state: ReadonlyPlayState, url: string, toggle: JoinCodeSwitch) {
   const { x, y, panel, size, label } = JOIN_CODE;
   const card = new Graphics()
     .roundRect(-panel.width / 2, 0, panel.width, panel.height, panel.radius)
@@ -24,7 +26,7 @@ export function createJoinCode(state: ReadonlyPlayState, url: string) {
   const view = new Container({ children: [card, word, code] });
   view.position.set(x, y);
   view.onRender = () => {
-    view.visible = phaseAt(state.phases, state.now) !== "result";
+    view.visible = toggle.shown && phaseAt(state.phases, state.now) !== "result";
   };
   return view;
 }

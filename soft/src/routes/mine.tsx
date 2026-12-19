@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { FONT_FAMILY } from "#/config";
 import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
@@ -25,8 +26,12 @@ import { readUltrasonic } from "#/ultrasonic/mode";
 
 export const Route = createFileRoute("/mine")({
   component: MySongs,
-  // ?room= と ?ultrasonic= は、そのまま /play と / に引き継ぐ。
-  validateSearch: (search) => ({ ...readRoom(search), ...readUltrasonic(search) }),
+  // ?room= と ?ultrasonic= と ?qr= は、そのまま /play と / に引き継ぐ。
+  validateSearch: (search) => ({
+    ...readRoom(search),
+    ...readUltrasonic(search),
+    ...readQr(search),
+  }),
 });
 
 // じぶんの曲の画面。端末に保存した曲を並べ、右の「きょくを ふやす」で曲を足す。
