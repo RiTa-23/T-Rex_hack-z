@@ -33,6 +33,8 @@ export async function createResultPart(part: Part) {
   card.view.y = RESULT.parts.card.top - pivotY;
 
   const points = createOutlinedText(CLEAR.partPoints);
+  points.anchor.set(0, 0.5);
+  points.x = CLEAR.partStats.left;
   const pointsY = figureStyle.top - pivotY - CLEAR.partPoints.gap;
   const stats = CLEAR.partStats;
   const climb = CLEAR.partPoints.rise / DANCE.zoom;

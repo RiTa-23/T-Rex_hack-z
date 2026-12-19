@@ -240,7 +240,7 @@ export const CLEAR = {
   title: { text: "ゲームクリア!", y: 120, fontSize: 84, outlineWidth: 12, fill: COLORS.gold },
   score: { label: "スコア: ", y: 280, fontSize: 150, outlineWidth: 18 },
   /**
-   * キャラの頭の上に出す、そのパートの点。gap は絵の上端からのすき間。キャラが跳ねても動かない。
+   * キャラの頭の上に出す、そのパートの点。gap は絵の上端からのすき間。キャラが跳ねても動かない。左端を partStats の行とそろえる。
    * 数えながら、画面の上で rise だけ上がる。
    */
   partPoints: {
