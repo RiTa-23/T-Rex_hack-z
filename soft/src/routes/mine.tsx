@@ -96,7 +96,8 @@ function MySongs() {
       setPicking(undefined);
       return;
     }
-    setPicking({ ...picking, state: result.state });
+    // 調べ終わった CD の情報 (info) が、まだ描き直す前に届いていても消さないよう、いまの状態に足す。
+    setPicking((current) => current && { ...current, state: result.state });
   };
 
   const apply = (input: SelectInput) => {

@@ -23,8 +23,19 @@ export type DiscInfo = {
 /** 曲を入れるときに、記録に足すもの。 */
 export type TrackMeta = TrackInfo & { album: string; cover?: Blob | string };
 
-/** CD (フォルダ) を調べる。わからなければ undefined。 */
-export async function lookupDisc(folder: Folder): Promise<DiscInfo | undefined> {
+/**
+ * CD (フォルダ) を調べる。わからなければ undefined。
+ * 問い合わせは 1 回ごとに DISC_INFO.timeoutMs まで待つが、全体でも DISC_INFO.totalTimeoutMs で打ち切る。
+ * 曲の取り込みはこの答えを待つので、遅いときにうしろの曲まで待たせないため。
+ */
+export function lookupDisc(folder: Folder): Promise<DiscInfo | undefined> {
+  return Promise.race([
+    lookup(folder),
+    new Promise<undefined>((resolve) => setTimeout(resolve, DISC_INFO.totalTimeoutMs)),
+  ]);
+}
+
+async function lookup(folder: Folder): Promise<DiscInfo | undefined> {
   try {
     const toc = await readToc(folder);
     if (!toc) return undefined;
@@ -40,11 +51,16 @@ export async function lookupDisc(folder: Folder): Promise<DiscInfo | undefined> 
   }
 }
 
-/** フォルダの index 番目の曲の情報。CD の何曲目かは、ファイルの名前のトラック番号で決める。 */
+/**
+ * フォルダの index 番目の曲の情報。CD の何曲目かは、ファイルの名前のトラック番号で決める。
+ * 同じトラック番号のファイルが 2 つ以上あれば (下のフォルダに別の曲があるなど)、どれがその曲か分からないので返さない。
+ */
 export function trackMetaOf(info: DiscInfo, folder: Folder, index: number): TrackMeta | undefined {
   const file = folder.files[index];
   if (!file) return undefined;
-  const number = trackNumberOf(file.name) ?? info.first + index;
+  const numberOf = (at: number) => trackNumberOf(folder.files[at].name) ?? info.first + at;
+  const number = numberOf(index);
+  if (folder.files.some((_, at) => at !== index && numberOf(at) === number)) return undefined;
   const track = info.tracks[number - info.first];
   if (!track) return undefined;
   return { ...track, album: info.album, cover: info.cover };
@@ -53,7 +69,8 @@ export function trackMetaOf(info: DiscInfo, folder: Folder, index: number): Trac
 /** TOC を読む。.TOC.plist があればそれを、なければ AIFF の長さから組み立てる。 */
 export async function readToc(folder: Folder): Promise<Toc | undefined> {
   if (folder.toc) {
-    const toc = tocOfPlist(await folder.toc.text());
+    // 読めなくても、下の AIFF の長さから組み立てる。
+    const toc = tocOfPlist(await folder.toc.text().catch(() => ""));
     if (toc) return toc;
   }
   // AIFF でない曲が混ざっていたら、CD ではないので探さない。
@@ -66,7 +83,13 @@ export async function readToc(folder: Folder): Promise<Toc | undefined> {
 
 type ArtistCredit = { name?: string; joinphrase?: string }[];
 
-type MbTrack = { position?: number; title?: string; "artist-credit"?: ArtistCredit };
+type MbTrack = {
+  position?: number;
+  title?: string;
+  /** 曲の長さのミリ秒。 */
+  length?: number;
+  "artist-credit"?: ArtistCredit;
+};
 
 type MbMedium = { discs?: { id?: string }[]; tracks?: MbTrack[] };
 
@@ -82,23 +105,47 @@ type MbRelease = {
 /** 見つけたアルバムと、ジャケットの画像の URL の候補 (先のほうが確か)。 */
 type Found = { info: Omit<DiscInfo, "cover">; covers: string[] };
 
+/** 曲の長さの違いを、この幅 (1 曲あたりのミリ秒) ごとにまとめて比べる。これより小さい違いは同じとみなす。 */
+const LENGTH_STEP_MS = 2000;
+/** MusicBrainz に曲の長さがないときの違いとみなすミリ秒。 */
+const MISSING_LENGTH_MS = 10_000;
+
 /**
  * MusicBrainz の答えから、いちばんそれらしいアルバムを選ぶ。
- * Disc ID がぴったりのものを先に、次にジャケットの画像があるものを選ぶ。
+ * Disc ID がぴったりのものを先に、次に曲の長さが TOC に近いものを、最後にジャケットの画像があるものを選ぶ。
+ * あいまい検索では、同じ曲の数の別のディスク (2 枚組のもう 1 枚など) も返るので、曲の長さで見分ける。
  */
 export function pickRelease(response: unknown, discId: string, toc: Toc): Found | undefined {
   const releases = (response as { releases?: MbRelease[] } | undefined)?.releases;
   if (!Array.isArray(releases)) return undefined;
   const count = toc.last - toc.first + 1;
+  const lengths = toc.offsets.map(
+    (offset, at) => (((toc.offsets[at + 1] ?? toc.leadout) - offset) / 75) * 1000,
+  );
 
-  let best: { release: MbRelease; medium: MbMedium; score: number } | undefined;
+  // 小さいほど良い順位 [ぴったりでない, 長さの違い, 画像がない]。
+  let best: { release: MbRelease; medium: MbMedium; rank: number[] } | undefined;
   for (const release of releases) {
     for (const medium of release.media ?? []) {
       const exact = medium.discs?.some((disc) => disc.id === discId) ?? false;
-      const sameCount = medium.tracks?.length === count;
-      if (!exact && !sameCount) continue;
-      const score = (exact ? 2 : 0) + (release["cover-art-archive"]?.front ? 1 : 0);
-      if (!best || score > best.score) best = { release, medium, score };
+      const tracks = medium.tracks ?? [];
+      if (!exact && tracks.length !== count) continue;
+      const error = exact
+        ? 0
+        : tracks.reduce(
+            (sum, track, at) =>
+              sum +
+              (track.length === undefined
+                ? MISSING_LENGTH_MS
+                : Math.abs(track.length - lengths[at])),
+            0,
+          );
+      const rank = [
+        exact ? 0 : 1,
+        Math.round(error / (count * LENGTH_STEP_MS)),
+        release["cover-art-archive"]?.front ? 0 : 1,
+      ];
+      if (!best || compareRank(rank, best.rank) < 0) best = { release, medium, rank };
     }
   }
   if (!best?.release.id) return undefined;
@@ -123,6 +170,13 @@ export function pickRelease(response: unknown, discId: string, toc: Toc): Found 
     info: { album: release.title?.trim() ?? "", artist, first: toc.first, tracks },
     covers,
   };
+}
+
+function compareRank(a: number[], b: number[]): number {
+  for (let at = 0; at < a.length; at++) {
+    if (a[at] !== b[at]) return a[at] - b[at];
+  }
+  return 0;
 }
 
 /** "A feat. B" のように、名前とつなぎのことばを並べる。 */
@@ -155,7 +209,8 @@ async function fetchCover(urls: string[]): Promise<Blob | string | undefined> {
       const response = await fetch(url, { signal: AbortSignal.timeout(DISC_INFO.timeoutMs) });
       if (!response.ok) continue;
       const blob = await response.blob();
-      if (blob.type.startsWith("image/")) return blob;
+      // 大きすぎる画像は保存しない (端末の保存場所を圧迫して、曲まで保存できなくなるのを避ける)。
+      if (blob.type.startsWith("image/") && blob.size <= DISC_INFO.maxCoverBytes) return blob;
     } catch {
       // 次の候補を試す。
     }

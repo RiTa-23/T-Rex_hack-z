@@ -172,7 +172,11 @@ export function useMySongs() {
       try {
         // 解析し直しているあいだに消された曲は、保存し直さない。
         if (head.kind === "reanalyze" && !(await getMySong(record.id))) return finish();
-        await putMySong(record);
+        await putMySong(record).catch((reason: unknown) => {
+          // ジャケットの画像のぶん保存場所が足りなかったときは、画像なしで曲だけ保存する。
+          if (!(record.cover instanceof Blob)) throw reason;
+          return putMySong({ ...record, cover: undefined });
+        });
         await refresh();
         finish();
       } catch (reason) {
