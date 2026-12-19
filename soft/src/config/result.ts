@@ -228,19 +228,22 @@ export const DANCE = {
   },
 } as const;
 
-/** キャラだけのリザルトに出すことば。キャラの後ろに、画面の中央にそろえて置く。 */
+/**
+ * キャラだけのリザルトに出すことば。キャラの後ろに、画面の中央にそろえて置く。
+ * 点はどれも 0 から数え上がり、countBeats 拍 (DANCE の拍) で届く。
+ */
 export const CLEAR = {
+  countBeats: DANCE.jumpBeat,
   title: { text: "ゲームクリア!", y: 120, fontSize: 84, outlineWidth: 12, fill: COLORS.gold },
   score: { label: "スコア: ", y: 280, fontSize: 150, outlineWidth: 18 },
   /**
    * キャラの頭の上に出す、そのパートの点。gap は絵の上端からのすき間。キャラが跳ねても動かない。
-   * 0 から数え上がり、countBeats 拍 (DANCE の拍) でその点に届く。数えながら、画面の上で rise だけ上がる。
+   * 数えながら、画面の上で rise だけ上がる。
    */
   partPoints: {
     gap: 20,
     fontSize: 48,
     outlineWidth: 10,
-    countBeats: DANCE.jumpBeat,
     rise: 270,
   },
 } as const;
