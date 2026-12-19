@@ -5,14 +5,14 @@ import type { WorkerMessage } from "#/autochart/worker";
 // 曲のファイルから、ブラウザの中だけで譜面を作る。ブラウザ専用なので、画面から import() で読み込む。
 // ファイルはサーバーに送らない。波形にするのは decodeAudioData、解析は Web Worker (worker.ts)。
 
+// 曲の名前の付け方は、ブラウザ専用ではないので title.ts に分けてある。
+export { titleOf } from "#/autochart/title";
+
 export type AnalysisJob = {
   analysis: Promise<Analysis>;
   /** 途中でやめる。analysis は「とりやめました」のエラーで終わる。 */
   cancel: () => void;
 };
-
-/** 曲の名前は、ファイルの名前から拡張子を除いたもの。長すぎると札からはみ出すので切る。 */
-const MAX_TITLE_LENGTH = 16;
 
 /** onProgress には、0 から 1 までの進み具合を渡す。 */
 export function analyzeFile(file: Blob, onProgress: (ratio: number) => void): AnalysisJob {
@@ -68,10 +68,4 @@ async function decode(file: Blob): Promise<Audio> {
     buffer.getChannelData(index).slice(),
   );
   return { channels, sampleRate: buffer.sampleRate };
-}
-
-/** "my song.mp3" → "my song"。 */
-export function titleOf(fileName: string): string {
-  const title = fileName.replace(/\.[^.]+$/, "").trim() || "じぶんの きょく";
-  return title.length > MAX_TITLE_LENGTH ? `${title.slice(0, MAX_TITLE_LENGTH)}…` : title;
 }
