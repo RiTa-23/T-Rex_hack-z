@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { FullscreenButton } from "#/components/fullscreen-button";
+import { HazeBackground } from "#/components/haze-background";
 import { Logo } from "#/components/logo";
 import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
@@ -53,9 +54,10 @@ function SongSelect() {
 
   return (
     <div
-      className="flex min-h-dvh flex-col items-center justify-center gap-[3vh] overflow-hidden px-[4vw] pt-[3vh] pb-[3vh] select-none bg-paper text-ink"
+      className="flex min-h-dvh flex-col items-center justify-center gap-[3vh] overflow-hidden px-[4vw] pt-[3vh] pb-[3vh] select-none text-ink"
       style={{ fontFamily: FONT_FAMILY }}
     >
+      <HazeBackground />
       <FullscreenButton />
 
       <h1>
