@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readRoom } from "#/cheer/room-name";
+import { FullscreenButton } from "#/components/fullscreen-button";
 import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
 import { SONGS } from "#/score/songs";
@@ -40,33 +41,12 @@ function SongSelect() {
   };
   useSelectKeys(apply);
 
-  const [isFullscreen, setIsFullscreen] = useState(false);
-
-  function syncFullscreen() {
-    setIsFullscreen(document.fullscreenElement !== null);
-  }
-
-  async function toggleFullscreen() {
-    try {
-      if(document.fullscreenElement === null) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-      
-    } catch (error) {
-      console.error("全画面表示にできませんでした", error);
-    }
-  }
-
   return (
     <div
       className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] py-[4vh] select-none"
       style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
     >
-      <button type="button" onClick={toggleFullscreen}>
-        {isFullscreen ? "全画面を解除する" : "全画面にする"}
-      </button>
+      <FullscreenButton />
 
       <h1 className="text-[min(9vh,7vw)] font-bold">{SONG_SELECT.title}</h1>
 

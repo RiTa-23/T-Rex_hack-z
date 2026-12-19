@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
+import { FullscreenButton } from "#/components/fullscreen-button";
 import type { Controller } from "#/controller/controller";
 import { isMySongId } from "#/my-songs/id";
 import type { Song } from "#/score/chart";
@@ -84,7 +85,12 @@ function Play() {
     };
   }, [room, songId, navigate, ultrasonic, keep]);
 
-  return <div ref={hostRef} className="h-dvh w-full overflow-hidden" />;
+  return (
+    <>
+      <div ref={hostRef} className="h-dvh w-full overflow-hidden" />
+      <FullscreenButton />
+    </>
+  );
 }
 
 // 遊ぶ曲。用意してある曲はそのまま、じぶんの曲は端末 (IndexedDB) から読み込む。
