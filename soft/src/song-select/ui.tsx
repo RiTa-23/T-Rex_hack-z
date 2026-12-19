@@ -167,6 +167,12 @@ export function Guide({ back = false }: { back?: boolean }) {
   );
 }
 
-export function Character({ part }: { part: (typeof PARTS)[number] }) {
-  return <img src={part.image} alt={part.name} className="h-[14vh] w-[14vh]" draggable={false} />;
+export function Character({
+  part,
+  className = "h-[14vh] w-[14vh]",
+}: {
+  part: (typeof PARTS)[number];
+  className?: string;
+}) {
+  return <img src={part.image} alt={part.name} className={className} draggable={false} />;
 }
