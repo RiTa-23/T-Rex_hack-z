@@ -201,7 +201,7 @@ export const DANCE = {
   /** 足踏み。height だけ跳ね、tilt 度だけ左右交互に傾き、着地で squash の割合だけつぶれる。 */
   step: { height: 14, tilt: 6, squash: 0.07 },
   /** 跳ねる前のため。beats 拍かけて、squash の割合までしゃがむ。 */
-  crouch: { beats: 0.5, squash: [0.12, 0.32] },
+  crouch: { beats: 0.1, squash: [0.12, 0.32] },
   /** 跳ね。1 拍で跳んで降りる。着地で landSquash の割合だけつぶれる。 */
   jump: { height: [40, 150], tilt: -8, landSquash: [0.15, 0.4] },
   /** 浮いているあいだ、縦に伸びて横に細くなる割合。 */
@@ -220,7 +220,7 @@ export const DANCE = {
     beats: 2,
     turns: 4,
     up: 0.15,
-    down: 0.18,
+    down: 0.1,
     spin: [0.03, 0.5],
     landSquash: 0.45,
   },
