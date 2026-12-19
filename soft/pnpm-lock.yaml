@@ -258,6 +258,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: ^6.0.1
         version: 6.3.1(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(typescript@6.0.3))
+      fake-indexeddb:
+        specifier: ^6.2.9
+        version: 6.2.9
       mpg123-decoder:
         specifier: ^1.0.3
         version: 1.0.3
@@ -2034,6 +2037,10 @@ packages:
 
   exsolve@1.2.0:
     resolution: {integrity: sha512-h1pQPR9XoeSMdntRNCjyTznaume4UpfXrULBnlkZ2CUM/G5eSa+pBByGldO5uR8dxbPC+OuJXsPPNf+JZ81ADg==}
+
+  fake-indexeddb@6.2.9:
+    resolution: {integrity: sha512-riYRHgdGy2MzV5yqahreP5RmPUFNSQqQvJo1NfJri+p3OjBE9x1wF4xx1Ibvr47AZEjHOsBUVSLl5ihaGkmEWg==}
+    engines: {node: '>=18'}
 
   fdir@6.5.0:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
@@ -4205,6 +4212,8 @@ snapshots:
   expect-type@1.4.0: {}
 
   exsolve@1.2.0: {}
+
+  fake-indexeddb@6.2.9: {}
 
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
