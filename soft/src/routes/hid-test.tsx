@@ -15,13 +15,26 @@ function HidTest() {
   const [message, setMessage] = useState("まだ接続していません。");
   const [connected, setConnected] = useState(false);
   const [busy, setBusy] = useState(false);
+  const active = useRef(false);
 
-  useEffect(
-    () => () => {
-      void device.current?.close().catch(() => {});
-    },
-    [],
-  );
+  useEffect(() => {
+    active.current = true;
+    const hid = browserHid();
+    const onDisconnect = (event: Event) => {
+      if ((event as Event & { device: HidDevice }).device !== device.current) return;
+      device.current = undefined;
+      setConnected(false);
+      setMessage("機器が切断されました。");
+    };
+    hid?.addEventListener("disconnect", onDisconnect);
+    return () => {
+      active.current = false;
+      hid?.removeEventListener("disconnect", onDisconnect);
+      const opened = device.current;
+      device.current = undefined;
+      if (opened) void opened.close().catch(() => {});
+    };
+  }, []);
 
   const connect = async () => {
     const hid = browserHid();
@@ -32,6 +45,10 @@ function HidTest() {
     setBusy(true);
     try {
       const selected = await connectTriangle(hid);
+      if (!active.current) {
+        if (selected) void selected.close().catch(() => {});
+        return;
+      }
       if (!selected) {
         setMessage("機器が選ばれませんでした。");
         return;
@@ -40,24 +57,27 @@ function HidTest() {
       setConnected(true);
       setMessage(`${selected.productName || "機器"} に接続しました。`);
     } catch {
-      setMessage("接続できませんでした。機器とブラウザを確認してください。");
+      if (active.current) setMessage("接続できませんでした。機器とブラウザを確認してください。");
     } finally {
-      setBusy(false);
+      if (active.current) setBusy(false);
     }
   };
 
   const send = async (grade: TriangleGrade, label: string) => {
-    if (!device.current) return;
+    const current = device.current;
+    if (!current) return;
     setBusy(true);
     try {
-      await sendTriangleGrade(device.current, grade);
-      setMessage(`「${label}」を送信しました。`);
+      await sendTriangleGrade(current, grade);
+      if (active.current && device.current === current) setMessage(`「${label}」を送信しました。`);
     } catch {
+      if (device.current !== current) return;
       setConnected(false);
       device.current = undefined;
+      void current.close().catch(() => {});
       setMessage("送信できませんでした。接続を確認してください。");
     } finally {
-      setBusy(false);
+      if (active.current) setBusy(false);
     }
   };
 
