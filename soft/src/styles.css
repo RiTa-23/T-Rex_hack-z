@@ -14,15 +14,27 @@ body {
   margin: 0;
 }
 
+/*
+ * 色は config.ts の COLORS が元。--ink --paper --white --accent --gold は __root.tsx が html 要素に入れる。
+ * ここで足すのは、その色を混ぜて作る薄い色だけ。
+ */
+:root {
+  /* 札の下に落とす、うすい影。 */
+  --shade: color-mix(in srgb, var(--ink) 22%, var(--paper));
+  /* 金色をうすめた地の色。 */
+  --gold-soft: color-mix(in srgb, var(--gold) 45%, var(--white));
+  --gold-pale: color-mix(in srgb, var(--gold) 20%, var(--white));
+}
+
 .result-page {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   min-height: 100dvh;
   padding: 1rem 3vw 2rem;
-  color: #493029;
+  color: var(--ink);
   text-align: center;
-  background: radial-gradient(ellipse at 50% 35%, #fff9e8, #e1f0dc);
+  background: radial-gradient(ellipse at 50% 35%, var(--white), var(--paper));
   font-family: Jiyucho, "Hiragino Maru Gothic ProN", sans-serif;
 }
 .result-toolbar {
@@ -34,7 +46,7 @@ body {
 }
 .result-header p {
   margin: 0;
-  color: #b66d52;
+  color: var(--accent);
   font-size: clamp(1rem, 2vw, 1.5rem);
 }
 .result-header h1 {
@@ -45,13 +57,13 @@ body {
   display: inline-block;
   padding: 0.35rem 1.4rem;
   border-radius: 2rem;
-  background: #fff8df;
-  box-shadow: 0 3px 0 #d4bd8f;
+  background: var(--white);
+  box-shadow: 0 3px 0 var(--shade);
   font-size: clamp(1rem, 1.7vw, 1.5rem);
 }
 .result-total strong {
   margin-left: 0.5rem;
-  color: #c36841;
+  color: var(--accent);
   font-size: 1.6em;
 }
 .result-characters {
@@ -81,16 +93,16 @@ body {
 }
 .result-winner {
   min-height: 2.1em;
-  color: #96502e;
+  color: var(--ink);
   font-weight: bold;
 }
 .result-winner span {
   display: inline-block;
   padding: 0.15rem 1rem;
-  border: 2px solid #c98c4e;
+  border: 2px solid var(--ink);
   border-radius: 1rem;
-  background: #ffedb8;
-  box-shadow: 0 3px 0 #e2bd7d;
+  background: var(--gold-soft);
+  box-shadow: 0 3px 0 var(--shade);
 }
 .result-celebration {
   position: absolute;
@@ -101,9 +113,9 @@ body {
   position: absolute;
   z-index: -1;
   inset: 13% 5% 4%;
-  border: 3px dashed #e8c17b;
+  border: 3px dashed var(--gold);
   border-radius: 50%;
-  background: radial-gradient(circle, #fff4c9 30%, #f6de9d 72%, transparent 73%);
+  background: radial-gradient(circle, var(--gold-pale) 30%, var(--gold-soft) 72%, transparent 73%);
   animation: result-halo-pulse 2s ease-in-out infinite alternate;
 }
 .result-crown {
@@ -113,12 +125,12 @@ body {
   left: 50%;
   width: 30%;
   transform: translateX(-50%) rotate(-12deg);
-  filter: drop-shadow(0 2px 0 #fff7df);
+  filter: drop-shadow(0 2px 0 var(--white));
 }
 .result-sparkle {
   position: absolute;
   z-index: 2;
-  color: #d99a42;
+  color: var(--gold);
   font-size: clamp(1rem, 2vw, 1.6rem);
   animation: result-sparkle 1.3s ease-in-out infinite alternate;
 }
@@ -134,7 +146,7 @@ body {
 .result-sparkle-three {
   bottom: 14%;
   left: 4%;
-  color: #d47d64;
+  color: var(--accent);
   animation-delay: 0.25s;
 }
 @keyframes result-halo-pulse {
@@ -155,8 +167,8 @@ body {
   padding: 0.7rem;
   border: 4px solid;
   border-radius: 1.4rem;
-  background: #fffaf0;
-  box-shadow: 0 4px 0 #dbcdb5;
+  background: var(--white);
+  box-shadow: 0 4px 0 var(--shade);
 }
 .result-card h2 {
   margin: 0 0 0.3rem;
@@ -166,7 +178,7 @@ body {
   margin: 0.15rem 0;
 }
 .result-card strong {
-  color: #bb6144;
+  color: var(--accent);
   font-size: 1.2em;
 }
 .result-badge {
@@ -174,7 +186,7 @@ body {
   margin-top: 0.35rem;
   padding: 0.2rem 0.6rem;
   border-radius: 1rem;
-  background: #fae4a6;
+  background: var(--gold-soft);
   font-weight: bold;
 }
 .result-cheers {
@@ -182,7 +194,7 @@ body {
   margin: 1.5rem auto;
   padding: 0.7rem 1.5rem;
   border-radius: 1.4rem;
-  background: #fff7e4;
+  background: var(--white);
 }
 .result-cheers h2 {
   margin: 0;
@@ -200,9 +212,9 @@ body {
 .result-back {
   margin: 1rem auto auto;
   padding: 0.7rem 1.4rem;
-  border: 2px solid #80664e;
+  border: 2px solid var(--ink);
   border-radius: 2rem;
-  background: #fffaf0;
+  background: var(--white);
   cursor: pointer;
 }
 @keyframes result-bob {
@@ -232,12 +244,12 @@ body {
   gap: clamp(0.4rem, 1vw, 1rem);
   margin: 0.6rem 0 0;
   padding-top: 0.45rem;
-  border-top: 1px dashed #dac9ab;
+  border-top: 1px dashed var(--shade);
   font-size: clamp(0.75rem, 1.1vw, 0.95rem);
 }
 .result-judges dd {
   margin: 0;
-  color: #bb6144;
+  color: var(--accent);
   font-size: 1.15em;
   font-weight: bold;
 }
@@ -246,7 +258,7 @@ body {
 .result-celebration-fc h1,
 .result-celebration-great h1 {
   animation: result-celebrate 1.4s ease-in-out infinite alternate;
-  color: #ad603e;
+  color: var(--accent);
 }
 @keyframes result-celebrate {
   to {

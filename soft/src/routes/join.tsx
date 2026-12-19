@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { qrModules, qrPath } from "#/cheer/qr";
 import { joinUrl } from "#/cheer/room-name";
+import { INK, PAPER } from "#/colors";
 import { FONT_FAMILY, JOIN_PAGE } from "#/config";
 import { loadFont } from "#/renderer/pixi/font";
-import { INK, PAPER } from "#/song-select/ui";
 import { isUltrasonicOn, readUltrasonic } from "#/ultrasonic/mode";
 
 export const Route = createFileRoute("/join")({

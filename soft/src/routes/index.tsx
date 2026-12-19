@@ -7,7 +7,8 @@ import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
 import { SONGS } from "#/score/songs";
 import { nextSelect, type SelectInput, type SelectState } from "#/song-select/song-select";
-import { Card, CARD_TEXT, Confirm, Guide, INK, PAPER, SongCardBody } from "#/song-select/ui";
+import { INK, PAPER } from "#/colors";
+import { Card, CARD_TEXT, Confirm, Guide, Heading, SongCardBody } from "#/song-select/ui";
 import { useSelectKeys } from "#/song-select/use-select-keys";
 import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 
@@ -57,7 +58,7 @@ function SongSelect() {
     >
       <FullscreenButton />
 
-      <h1 className="text-[min(9vh,7vw)] font-bold">{SONG_SELECT.title}</h1>
+      <Heading>{SONG_SELECT.title}</Heading>
 
       {/* 札が 5 枚あるので、すき間をつめ、文字を少し小さくして 1 行に収める。 */}
       <ul className="flex w-full max-w-[1800px] items-stretch justify-center gap-[1.2vw] [--card-text:0.82]">

@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
+import { INK, PAPER } from "#/colors";
 import { SONG_SELECT } from "#/config";
 import { titleOf } from "#/autochart/title";
 import { rowOf, selectedIndices, type PickState } from "#/my-songs/cd-pick";
 import { estimateLengthMs, trackNumberOf, type Folder } from "#/my-songs/folder";
 import { lengthLabel } from "#/song-select/song-select";
-import { Character, INK, PAPER, partOf, SELECTED } from "#/song-select/ui";
+import { Character, partOf, PRIMARY, selectable } from "#/song-select/ui";
 
 // CD を選んだあとに出す「どの きょくを いれる?」。状態の動き方は cd-pick.ts。
 // 楽器・キーボードの入力は画面 (/mine) が受けて nextPick に渡す。ここはマウスのクリックを onPress で返す。
@@ -31,10 +32,7 @@ export function CdPicker({
     rowRefs.current[state.cursor]?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [state.cursor]);
 
-  const rowStyle = (cursor: number) => ({
-    borderColor: INK,
-    backgroundColor: state.cursor === cursor ? SELECTED : PAPER,
-  });
+  const rowStyle = (cursor: number) => selectable(state.cursor === cursor);
   const ref = (cursor: number) => (element: HTMLElement | null) => {
     rowRefs.current[cursor] = element;
   };
@@ -101,10 +99,8 @@ export function CdPicker({
             onClick={() => onPress(count + 1)}
             disabled={chosen === 0}
             className="flex items-center gap-[1vw] rounded-full border-[5px] px-[2vw] py-[0.8vh] disabled:opacity-40"
-            style={{
-              borderColor: INK,
-              backgroundColor: rowOf(state.cursor, count) === "import" ? SELECTED : PAPER,
-            }}
+            // 選んでいるあいだだけ、押してほしいボタンの色にする。
+            style={rowOf(state.cursor, count) === "import" ? PRIMARY : { borderColor: INK }}
           >
             <Small part={SONG_SELECT.decide} />
             {chosen === count ? "ぜんぶ いれる" : `${chosen}きょく いれる`}

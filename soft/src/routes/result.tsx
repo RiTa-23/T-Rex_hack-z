@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createClock } from "#/clock/clock";
+import { ACCENT, cssColor, GOLD, INK } from "#/colors";
 import { JUDGE_EFFECT, PARTS, RESULT, SONG_SELECT } from "#/config";
 import {
   clearResultSession,
@@ -107,22 +108,19 @@ function Result() {
                   <svg className="result-crown" viewBox="0 0 80 58" fill="none">
                     <path
                       d="M10 16 26 27 40 8 54 27 70 16 65 45H15L10 16Z"
-                      fill="#f8cf69"
-                      stroke="#66412f"
+                      fill={GOLD}
+                      stroke={INK}
                       strokeWidth="4"
                       strokeLinejoin="round"
                     />
-                    <path d="M16 50h48" stroke="#66412f" strokeWidth="4" strokeLinecap="round" />
-                    <circle cx="40" cy="35" r="4" fill="#e98a70" />
+                    <path d="M16 50h48" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+                    <circle cx="40" cy="35" r="4" fill={ACCENT} />
                   </svg>
                 </div>
               )}
               <img src={winners.has(part.id) ? part.hitImage : part.image} alt="" />
             </div>
-            <div
-              className="result-card"
-              style={{ borderColor: `#${part.color.toString(16).padStart(6, "0")}` }}
-            >
+            <div className="result-card" style={{ borderColor: cssColor(part.color) }}>
               <h2>{part.name}</h2>
               <p>
                 <strong>{points.toLocaleString()}</strong> てん

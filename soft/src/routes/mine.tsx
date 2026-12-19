@@ -3,6 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { FullscreenButton } from "#/components/fullscreen-button";
+import { INK, PAPER } from "#/colors";
 import { FONT_FAMILY } from "#/config";
 import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
 import { CdPicker } from "#/my-songs/cd-picker";
@@ -16,10 +17,9 @@ import {
   CARD_TEXT,
   Confirm,
   Guide,
-  INK,
-  PAPER,
+  Heading,
+  PRIMARY,
   ProgressBar,
-  SELECTED,
   SmallButton,
   SongCardBody,
 } from "#/song-select/ui";
@@ -153,7 +153,7 @@ function MySongs() {
       }}
     >
       <FullscreenButton />
-      <h1 className="text-[min(9vh,7vw)] font-bold">じぶんの きょく</h1>
+      <Heading>じぶんの きょく</Heading>
       <p className={`${CARD_TEXT.body} min-h-[1.6em] text-center font-bold`}>
         {mine.error ??
           (mine.songs?.length === 0 && mine.tasks.length === 0
@@ -354,7 +354,7 @@ function DeleteConfirm({
             type="button"
             onClick={onDelete}
             className="rounded-full border-[5px] px-[3vw] py-[1.5vh]"
-            style={{ borderColor: INK, backgroundColor: SELECTED }}
+            style={PRIMARY}
           >
             けす
           </button>

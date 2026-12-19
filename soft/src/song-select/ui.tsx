@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { COLORS, PARTS, SONG_SELECT, type PartId } from "#/config";
+import { ACCENT, INK, PAPER, WHITE } from "#/colors";
+import { PARTS, SONG_SELECT, type PartId } from "#/config";
 import { showsArtist, type Song } from "#/score/chart";
 import {
   bpmLabel,
@@ -11,21 +12,42 @@ import {
 
 // 曲を選ぶ画面で使う部品。札、「これで あそぶ?」、叩き方の案内など。
 
-export const INK = cssColor(COLORS.ink);
-export const PAPER = cssColor(COLORS.paper);
-export const SELECTED = cssColor(SONG_SELECT.selectedColor);
-
 export const partOf = (id: PartId) => PARTS.find((part) => part.id === id)!;
 
 // 札の文字の大きさ。札を 4 枚並べても 1 行に収まる大きさにしている。
 // もっと並べる画面では、並べる側で --card-text に 1 より小さい倍率を入れて縮める。
 export const CARD_TEXT = {
-  title: "text-[length:calc(min(4.6vh,1.9vw)*var(--card-text,1))] leading-tight font-bold",
+  // 選んでいる札 (Card) の中では、名前の下に朱色の波線を引く。
+  title:
+    "text-[length:calc(min(4.6vh,1.9vw)*var(--card-text,1))] leading-tight font-bold decoration-(--accent) decoration-wavy decoration-[0.14em] underline-offset-[0.35em] group-data-selected:underline",
   body: "text-[length:calc(min(3vh,1.35vw)*var(--card-text,1))] leading-relaxed",
   note: "text-[length:calc(min(2.2vh,1.1vw)*var(--card-text,1))]",
 } as const;
 
-/** 曲の札。選んでいる札は大きく、色を付けて出す。dashed なら枠を点線にする (曲ではない札に使う)。 */
+/** 選べる行やボタンの色。選んでいるものは色を塗らず、白い紙にしてこげ茶の影で浮かせる。 */
+export function selectable(selected: boolean) {
+  return {
+    borderColor: INK,
+    backgroundColor: selected ? WHITE : PAPER,
+    boxShadow: selected ? `0 0.25em 0 ${INK}` : undefined,
+  };
+}
+
+/** 押してほしいボタンの色。朱色の地に、紙色の字。 */
+export const PRIMARY = { borderColor: INK, backgroundColor: ACCENT, color: PAPER } as const;
+
+/** 画面の題。おしまいの「!」だけ朱色にする。 */
+export function Heading({ children }: { children: string }) {
+  const mark = children.endsWith("!");
+  return (
+    <h1 className="text-[min(9vh,7vw)] font-bold">
+      {mark ? children.slice(0, -1) : children}
+      {mark && <span style={{ color: ACCENT }}>!</span>}
+    </h1>
+  );
+}
+
+/** 曲の札。選んでいる札は大きく、白い紙にして、太い枠と影で浮かせる。dashed なら枠を点線にする (曲ではない札に使う)。 */
 export function Card({
   selected,
   disabled,
@@ -44,11 +66,13 @@ export function Card({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex flex-1 flex-col items-center justify-center gap-[2vh] rounded-[3vw] border-[6px] px-[1.2vw] py-[4vh] transition-transform duration-200 ${dashed ? "border-dashed" : ""}`}
+      data-selected={selected || undefined}
+      className={`group flex flex-1 flex-col items-center justify-center gap-[2vh] rounded-[3vw] px-[1.2vw] py-[4vh] transition-transform duration-200 ${selected ? "border-[9px]" : "border-[6px]"} ${dashed ? "border-dashed" : ""}`}
       style={{
         borderColor: INK,
-        backgroundColor: selected ? SELECTED : PAPER,
-        transform: selected ? "scale(1.06)" : "scale(0.94)",
+        backgroundColor: selected ? WHITE : PAPER,
+        boxShadow: selected ? `0 1.5vh 0 ${INK}` : undefined,
+        transform: selected ? "scale(1.06) translateY(-1.2vh)" : "scale(0.94)",
         opacity: selected ? 1 : 0.7,
       }}
     >
@@ -131,7 +155,7 @@ export function Confirm({
             type="button"
             onClick={() => onInput("decide")}
             className="flex items-center gap-[1vw] rounded-full border-[5px] px-[2vw] py-[1vh]"
-            style={{ borderColor: INK, backgroundColor: SELECTED }}
+            style={PRIMARY}
           >
             <Character part={decide} />
             スタート!
@@ -165,7 +189,7 @@ export function Guide({ back = false }: { back?: boolean }) {
       </span>
       <span className="flex items-center gap-[1vw]">
         <Character part={decide} />
-        けってい!
+        <span style={{ color: ACCENT }}>けってい!</span>
       </span>
       <span className="flex items-center gap-[1vw]">
         みぎ →<Character part={next} />
@@ -182,8 +206,4 @@ export function Guide({ back = false }: { back?: boolean }) {
 
 export function Character({ part }: { part: (typeof PARTS)[number] }) {
   return <img src={part.image} alt={part.name} className="h-[14vh] w-[14vh]" draggable={false} />;
-}
-
-function cssColor(color: number): string {
-  return `#${color.toString(16).padStart(6, "0")}`;
 }

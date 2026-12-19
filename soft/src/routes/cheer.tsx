@@ -16,6 +16,8 @@ import {
 import { canVibrate, coverWithSwitch, vibrate } from "#/cheer/haptics";
 import { requestMotion, watchRotation } from "#/cheer/motion";
 import { cleanName, type CheerBoard } from "#/cheer/protocol";
+import { cssColor, GOLD, INK, PAPER, WHITE } from "#/colors";
+import { PRIMARY } from "#/song-select/ui";
 import { isInRhythm } from "#/cheer/rhythm";
 import { readRoom, type RoomSearch } from "#/cheer/room-name";
 import { createSwingDetector } from "#/cheer/swing";
@@ -25,7 +27,6 @@ import {
   CUE_LATE_MS,
   CHEER_METER,
   CHEER_POWER,
-  COLORS,
   COUNTDOWN,
   FONT_FAMILY,
   PARTS,
@@ -62,9 +63,6 @@ export const Route = createFileRoute("/cheer")({
   }),
 });
 
-const INK = cssColor(COLORS.ink);
-const PAPER = cssColor(COLORS.paper);
-const GOLD = cssColor(CHEER_POWER.color);
 const { vibrate: VIBRATE } = CHEER.feedback;
 
 /** name は、ランキングに出す名前。microphone は、超音波モードで音の遅れを測るときのマイク。 */
@@ -154,7 +152,7 @@ function Cheer() {
               autoComplete="nickname"
               enterKeyHint="go"
               className="w-full rounded-2xl border-4 px-4 py-3 text-center text-2xl"
-              style={{ backgroundColor: "#fff", borderColor: INK }}
+              style={{ backgroundColor: WHITE, borderColor: INK }}
             />
             <span className="text-base font-normal">
               ランキングに でるよ ({CHEER.name.maxLength}もじまで)
@@ -692,7 +690,8 @@ function SoundSearch({ debug }: { debug?: boolean }) {
         <button
           type="button"
           onClick={listen}
-          className="rounded-full border-4 border-current bg-[#f5d07a] px-10 py-5 text-2xl font-bold active:scale-95"
+          className="rounded-full border-4 px-10 py-5 text-2xl font-bold active:scale-95"
+          style={PRIMARY}
         >
           おとで さがす
         </button>
@@ -705,7 +704,7 @@ function SoundSearch({ debug }: { debug?: boolean }) {
             : "ゲームがめんの ちかくで おしてね"}
       </p>
       {debug && (
-        <p className="rounded px-3 py-1 tabular-nums" style={{ backgroundColor: "#fff" }}>
+        <p className="rounded px-3 py-1 tabular-nums" style={{ backgroundColor: WHITE }}>
           マイク {timing.ready ?? "-"}ms / さいしょの くぎり {timing.chirp ?? "-"}ms / へや{" "}
           {timing.room ?? "-"}ms / きごう {heard}/{ULTRASONIC.symbols}
         </p>
@@ -775,7 +774,12 @@ function TopRanks({
         <li
           key={index}
           className="flex items-baseline gap-2 rounded-full px-2"
-          style={index + 1 === board.place ? { backgroundColor: GOLD } : undefined}
+          // じぶんの行は、白い紙とこげ茶の枠で目立たせる。金色は 1 位とおうえんパワーのためにとっておく。
+          style={
+            index + 1 === board.place
+              ? { backgroundColor: WHITE, boxShadow: `inset 0 0 0 2px ${INK}` }
+              : undefined
+          }
         >
           <span className="w-6 text-left font-bold">{index + 1}い</span>
           <span className="min-w-0 flex-1 truncate text-left">{name}</span>
@@ -840,13 +844,10 @@ function Button({ children, disabled }: { children: React.ReactNode; disabled?: 
     <button
       type="submit"
       disabled={disabled}
-      className="rounded-full border-4 border-current bg-[#f5d07a] px-10 py-5 text-2xl font-bold active:scale-95 disabled:opacity-40"
+      className="rounded-full border-4 px-10 py-5 text-2xl font-bold active:scale-95 disabled:opacity-40"
+      style={PRIMARY}
     >
       {children}
     </button>
   );
-}
-
-function cssColor(color: number): string {
-  return `#${color.toString(16).padStart(6, "0")}`;
 }
