@@ -59,3 +59,18 @@ it("書き出した小節を読み戻すと、元の譜面と同じになる", (
 it("数字で始まる id は、変数の名前の頭に song を付ける", () => {
   expect(toSongSource({ ...song, id: "12345" })).toContain(`export const song12345: Song = {`);
 });
+
+it.each([
+  ["Shining-Star", "ShiningStar"],
+  ["my--song-", "mySong"],
+  ["class", "songClass"],
+  ["music", "songMusic"],
+  ["sections", "songSections"],
+])("id が %s なら、変数の名前は %s にする", (id, name) => {
+  expect(toSongSource({ ...song, id })).toContain(`export const ${name}: Song = {`);
+});
+
+it("曲の名前に改行があっても、1 行のコメントに収める", () => {
+  const source = toSongSource({ ...song, title: "First\nSecond" });
+  expect(source).toContain("// 「First Second」の譜面。");
+});

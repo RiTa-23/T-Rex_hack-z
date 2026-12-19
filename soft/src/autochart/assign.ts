@@ -99,15 +99,16 @@ export function assignParts(onsets: Onsets, bpm: number, firstBarMs: number): Ba
     for (const id of parts.slice(CHORD_LIMIT)) picked[id][step] = false;
   }
 
-  // 曲を流し始めてすぐのノーツは、レーンの上から流れてくる時間がないので置かない。
-  for (let step = 0; step < stepCount && timeOf(step) <= APPROACH_MS + stepMs; step++) {
-    for (const { id } of PARTS) picked[id][step] = false;
-  }
-
   // 最後の小節は、頭で全員いっしょに叩いて終わる。
   const lastHead = (barCount - 1) * STEPS_PER_BAR;
   for (const { id } of PARTS) {
     for (let step = lastHead; step < stepCount; step++) picked[id][step] = step === lastHead;
+  }
+
+  // 曲を流し始めてすぐのノーツは、レーンの上から流れてくる時間がないので置かない。
+  // 最後の小節より後で消すので、とても短い曲では最後の全員のノーツも消え、譜面が空になる。
+  for (let step = 0; step < stepCount && timeOf(step) <= APPROACH_MS + stepMs; step++) {
+    for (const { id } of PARTS) picked[id][step] = false;
   }
 
   return Object.fromEntries(

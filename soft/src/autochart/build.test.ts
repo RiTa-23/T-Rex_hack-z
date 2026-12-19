@@ -90,3 +90,17 @@ it("進み具合を 0 から 1 まで、減らさずに知らせる", () => {
   expect(ratios.at(-1)).toBe(1);
   expect(ratios.every((ratio, index) => index === 0 || ratio >= ratios[index - 1])).toBe(true);
 });
+
+it("とても短い曲でも、流し始めてすぐのところにはノーツを置かない", () => {
+  const song = toSong(
+    analyzeAudio(synthesize({ bpm: 120, firstBarMs: 500, durationMs: 3_000 })),
+    META,
+  );
+  for (const { time } of createScore(song, 0).entries) expect(time).toBeGreaterThan(APPROACH_MS);
+});
+
+it("BPM は 80〜180 の範囲に収める", () => {
+  const { bpm } = analyzeAudio(synthesize({ bpm: 79.9, firstBarMs: 500, durationMs: 20_000 }));
+  expect(bpm).toBeGreaterThanOrEqual(80);
+  expect(bpm).toBeLessThan(180);
+});

@@ -37,7 +37,10 @@ export function estimateTempo(onsets: Onsets, onProgress?: (ratio: number) => vo
     onProgress?.((bpm - BPM_RANGE.min) / (BPM_RANGE.max - BPM_RANGE.min));
   }
   const coarse = best.bpm;
-  for (let bpm = coarse - FINE_SPAN; bpm <= coarse + FINE_SPAN; bpm += FINE_STEP) {
+  // 細かく探すときも BPM_RANGE の外には出ない。
+  const fineMin = Math.max(BPM_RANGE.min, coarse - FINE_SPAN);
+  const fineMax = Math.min(BPM_RANGE.max, coarse + FINE_SPAN);
+  for (let bpm = fineMin; bpm <= fineMax; bpm += FINE_STEP) {
     const candidate = bestPhase(envelope, onsets, bpm, 0.25);
     if (candidate.score > best.score) best = { bpm, ...candidate };
   }
