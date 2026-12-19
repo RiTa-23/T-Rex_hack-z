@@ -217,11 +217,11 @@ export const DANCE = {
    */
   ap: {
     height: 390,
-    beats: 3,
+    beats: 2,
     turns: 4,
-    up: 0.1,
-    down: 0.12,
-    spin: [0.02, 1 / 3],
+    up: 0.15,
+    down: 0.18,
+    spin: [0.03, 0.5],
     landSquash: 0.45,
   },
 } as const;
