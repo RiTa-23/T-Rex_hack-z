@@ -6,7 +6,7 @@ import { SettingsButton } from "#/components/settings-button";
 import { HazeBackground } from "#/components/haze-background";
 import { Logo } from "#/components/logo";
 import { FONT_FAMILY, PARTS, TITLE } from "#/config";
-import { playUiSound } from "#/renderer/sound/ui-sound";
+import { playSe } from "#/renderer/sound/se";
 import { useSelectKeys } from "#/song-select/use-select-keys";
 import { readUltrasonic } from "#/ultrasonic/mode";
 
@@ -27,7 +27,7 @@ function Title() {
   const [started, setStarted] = useState(false);
 
   const start = () => {
-    if (!started) playUiSound("decide");
+    if (!started) playSe("decide");
     setStarted(true);
   };
   useSelectKeys(start);

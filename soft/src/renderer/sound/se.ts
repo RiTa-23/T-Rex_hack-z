@@ -2,10 +2,10 @@ import { nextStartTime } from "#/renderer/sound/start-time";
 import type { SelectInput } from "#/song-select/song-select";
 
 /** 画面を操作したときの効果音。 */
-export type UiSound = "select" | "decide" | "cancel";
+export type Se = "select" | "decide" | "cancel";
 
 /** 選ぶ画面への入力で鳴らす音。 */
-export function soundOf(input: SelectInput): UiSound {
+export function soundOf(input: SelectInput): Se {
   return input === "prev" || input === "next" ? "select" : input;
 }
 
@@ -15,7 +15,7 @@ type Voice = "wood" | "bell";
 type Note = { voice: Voice; pitch: string; at: number; length: number; velocity: number };
 
 // 絵本をめくるような、やわらかい音にする。楽器の音とぶつからないよう、曲と同じ変ニ長調の主和音の音だけで作る。
-const MELODIES: Record<UiSound, Note[]> = {
+const MELODIES: Record<Se, Note[]> = {
   // 木をそっと叩く「コトッ」。何度も鳴るので小さく短く。
   select: [{ voice: "wood", pitch: "F5", at: 0, length: 0.08, velocity: 0.55 }],
   // オルゴールが上がって「ポロン♪」。
@@ -30,7 +30,7 @@ const MELODIES: Record<UiSound, Note[]> = {
   ],
 };
 
-type Kit = { play: (sound: UiSound) => void };
+type Kit = { play: (sound: Se) => void };
 
 function createKit(Tone: typeof import("tone")): Kit {
   const output = new Tone.Volume(-10).toDestination();
@@ -72,7 +72,7 @@ function createKit(Tone: typeof import("tone")): Kit {
 let kit: Promise<Kit> | undefined;
 
 // 画面を移っても鳴り終わるよう、1 度作ったら使い回す。Tone.js はブラウザ専用なので、SSR で読まれないよう鳴らすときに読み込む。
-export function playUiSound(sound: UiSound): void {
+export function playSe(sound: Se): void {
   kit ??= import("tone").then(createKit);
   void kit.then(({ play }) => play(sound));
 }

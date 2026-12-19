@@ -4,7 +4,7 @@ import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
 import { SettingsButton } from "#/components/settings-button";
 import { HazeBackground } from "#/components/haze-background";
-import { playUiSound, soundOf } from "#/renderer/sound/ui-sound";
+import { playSe, soundOf } from "#/renderer/sound/se";
 import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
 import { SONGS } from "#/score/songs";
@@ -32,13 +32,13 @@ function SongSelect() {
 
   const apply = (input: SelectInput) => {
     if (!select.confirming && input === "cancel") {
-      playUiSound("cancel");
+      playSe("cancel");
       void navigate({ to: "/", search });
       return;
     }
     const next = nextSelect(select, input, SONGS.length);
     // 何も起きない入力では鳴らさない。
-    if (next.state !== select || next.start !== undefined) playUiSound(soundOf(input));
+    if (next.state !== select || next.start !== undefined) playSe(soundOf(input));
     setSelect(next.state);
     if (next.start !== undefined) {
       void navigate({ to: "/play", search: { ...search, song: SONGS[next.start].id } });
@@ -69,7 +69,7 @@ function SongSelect() {
                 disabled={select.confirming}
                 // クリックした曲に決めて、「これで あそぶ?」を聞く。
                 onClick={() => {
-                  playUiSound("decide");
+                  playSe("decide");
                   setSelect({ index: at, confirming: true });
                 }}
               />

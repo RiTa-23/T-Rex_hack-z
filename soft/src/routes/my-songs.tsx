@@ -5,7 +5,7 @@ import { readRoom } from "#/cheer/room-name";
 import { SettingsButton } from "#/components/settings-button";
 import { HazeBackground } from "#/components/haze-background";
 import { FONT_FAMILY } from "#/config";
-import { playUiSound, soundOf } from "#/renderer/sound/ui-sound";
+import { playSe, soundOf } from "#/renderer/sound/se";
 import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
 import { CdPicker } from "#/my-songs/cd-picker";
 import { folderOfDrop, folderOfInput, type Folder } from "#/my-songs/folder";
@@ -68,7 +68,7 @@ function MySongs() {
   };
 
   const closePick = () => {
-    playUiSound("cancel");
+    playSe("cancel");
     setPicking(undefined);
   };
 
@@ -76,7 +76,7 @@ function MySongs() {
     if (!picking) return;
     if (result.close) return closePick();
     if (result.import) {
-      playUiSound("decide");
+      playSe("decide");
       mine.add(result.import.map((at) => picking.folder.files[at]));
       setPicking(undefined);
       return;
@@ -85,16 +85,16 @@ function MySongs() {
     const { cursor, selected } = picking.state;
     const changed =
       result.state.cursor !== cursor || result.state.selected.some((on, at) => on !== selected[at]);
-    if (changed) playUiSound("select");
+    if (changed) playSe("select");
     setPicking({ ...picking, state: result.state });
   };
 
   const askDelete = (song: MySongRecord) => {
-    playUiSound("decide");
+    playSe("decide");
     setDeleting(song);
   };
   const cancelDelete = () => {
-    playUiSound("cancel");
+    playSe("cancel");
     setDeleting(undefined);
   };
 
@@ -103,19 +103,19 @@ function MySongs() {
     // 消すかどうかを聞いているあいだに楽器を叩いたら、消さずに閉じる。
     if (deleting) return cancelDelete();
     if (!select.confirming && input === "cancel") {
-      playUiSound("cancel");
+      playSe("cancel");
       void navigate({ to: "/songs", search });
       return;
     }
     const next = nextSelect({ ...select, index }, input, cdIndex + 1);
     // 「きょくを ふやす」「CD から いれる」で決めたら、「これで あそぶ?」の代わりにファイルを選ぶ。
     if (next.state.confirming && !select.confirming && next.state.index >= addIndex) {
-      playUiSound("decide");
+      playSe("decide");
       (next.state.index === addIndex ? inputRef : folderRef).current?.click();
       return;
     }
     const changed = next.state.index !== index || next.state.confirming !== select.confirming;
-    if (changed || next.start !== undefined) playUiSound(soundOf(input));
+    if (changed || next.start !== undefined) playSe(soundOf(input));
     setSelect(next.state);
     if (next.start !== undefined) {
       void navigate({ to: "/play", search: { ...search, song: songs[next.start].id } });
@@ -199,7 +199,7 @@ function MySongs() {
                 disabled={select.confirming}
                 // クリックした曲に決めて、「これで あそぶ?」を聞く。
                 onClick={() => {
-                  playUiSound("decide");
+                  playSe("decide");
                   setSelect({ index: at, confirming: true });
                 }}
               />
@@ -216,7 +216,7 @@ function MySongs() {
                 selected={index === addIndex}
                 disabled={select.confirming}
                 onClick={() => {
-                  playUiSound("decide");
+                  playSe("decide");
                   setSelect({ index: addIndex, confirming: false });
                   inputRef.current?.click();
                 }}
@@ -236,7 +236,7 @@ function MySongs() {
                 selected={index === cdIndex}
                 disabled={select.confirming}
                 onClick={() => {
-                  playUiSound("decide");
+                  playSe("decide");
                   setSelect({ index: cdIndex, confirming: false });
                   folderRef.current?.click();
                 }}
@@ -252,7 +252,7 @@ function MySongs() {
             <>
               <SmallButton
                 onClick={() => {
-                  playUiSound("decide");
+                  playSe("decide");
                   mine.download(selectedSong);
                 }}
               >
@@ -305,7 +305,7 @@ function MySongs() {
         <DeleteConfirm
           title={deleting.title}
           onDelete={() => {
-            playUiSound("decide");
+            playSe("decide");
             const id = deleting.id;
             setDeleting(undefined);
             void mine.remove(id);
