@@ -12,6 +12,7 @@ import { judgeHit, judgePassed, type HitGrade, type Judge } from "#/controller/j
 import type { Phase } from "#/controller/phase";
 import { phaseAt } from "#/controller/phase";
 import { isAllReady } from "#/controller/ready";
+import { skipToResult, type ResultSkip } from "#/controller/skip";
 import { startGame } from "#/controller/start";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
@@ -35,6 +36,7 @@ export type Controller = {
 // リザルトも同じ canvas に描く (renderer/pixi/result.ts)。onBack は、リザルトのあとに曲を選ぶ画面へ戻るときに呼ぶ。画面を移るのは呼んだ側に任せる。
 // ultrasonic なら超音波モード。部屋の名前を超音波で流し、曲と楽器の音は超音波の帯域を空けて鳴らす。
 // joinCode は、参加用の QR を出すかどうか。呼んだ側が書き換えれば、遊び直さずにその場で切り替わる。
+// skip を渡すと、演奏を飛ばしてリザルトから始める。
 export async function createController(
   host: HTMLElement,
   room: string,
@@ -43,6 +45,7 @@ export async function createController(
   ultrasonic = false,
   joinCode: JoinCodeSwitch = { shown: true },
   onTriangleJudge?: (grade: HitGrade) => void,
+  skip?: ResultSkip,
 ): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
@@ -164,6 +167,8 @@ export async function createController(
     unmount();
     throw error;
   }
+
+  if (skip) skipToResult({ score, judges, phases }, clock.elapsed(), song, skip);
 
   return { mount: (target) => target.appendChild(app.canvas), unmount };
 }
