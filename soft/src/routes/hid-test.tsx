@@ -2,10 +2,10 @@ import { createFileRoute, lazyRouteComponent, notFound } from "@tanstack/react-r
 
 export const Route = createFileRoute("/hid-test")({
   beforeLoad: () => {
-    if (!__DEV_TOOLS__) throw notFound();
+    if (!import.meta.env.DEV) throw notFound();
   },
   // 本番のビルドにはページのコードごと入れない。
-  component: __DEV_TOOLS__
+  component: import.meta.env.DEV
     ? lazyRouteComponent(() => import("#/dev-tools/hid-test"), "HidTest")
     : undefined,
 });

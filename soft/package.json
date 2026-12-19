@@ -12,7 +12,7 @@
     "check": "vp check",
     "test": "vp test",
     "deploy": "vp build && wrangler deploy",
-    "deploy:dev": "CLOUDFLARE_ENV=dev DEV_TOOLS=1 vp build && wrangler deploy"
+    "deploy:dev": "NODE_ENV=development CLOUDFLARE_ENV=dev vp build && wrangler deploy"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.18",

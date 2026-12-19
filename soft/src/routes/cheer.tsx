@@ -54,11 +54,11 @@ import {
 
 export const Route = createFileRoute("/cheer")({
   component: Cheer,
-  // /cheer?debug で開くと、センサーの値を画面に出す。実機で CHEER の数値を決めるときに使う。開発用 (__DEV_TOOLS__) で、本番では出ない。
+  // /cheer?debug で開くと、センサーの値を画面に出す。実機で CHEER の数値を決めるときに使う。開発用で、本番では出ない。
   // ?ultrasonic=1 で超音波モード。部屋を音で探せるようにし、参加したら音で遅れを測る。
   validateSearch: (search): RoomSearch & { debug?: true } & UltrasonicSearch => ({
     ...readRoom(search),
-    ...(__DEV_TOOLS__ && "debug" in search ? { debug: true } : {}),
+    ...(import.meta.env.DEV && "debug" in search ? { debug: true } : {}),
     ...readUltrasonic(search),
   }),
 });
@@ -382,7 +382,7 @@ function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProp
         clearTimeout(waiting);
         setByTap(false);
         detect(speed, time);
-        if (!debugRef.current) return;
+        if (!import.meta.env.DEV || !debugRef.current) return;
         fastest = Math.max(fastest, speed);
         const intervals = times.slice(1).map((time, index) => Math.round(time - times[index]));
         const sonic = microphone
@@ -481,7 +481,9 @@ function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProp
               おとで タイミングを あわせたよ ({delayMs}ms)
             </p>
           )}
-          {debug && <p ref={debugRef} className="rounded px-3 py-1 tabular-nums bg-paper" />}
+          {import.meta.env.DEV && debug && (
+            <p ref={debugRef} className="rounded px-3 py-1 tabular-nums bg-paper" />
+          )}
           {showsGauge && (
             <div className="flex w-full max-w-sm flex-col gap-2 rounded-3xl px-5 py-3 bg-paper">
               <p className="text-xl font-bold tabular-nums">
@@ -668,7 +670,7 @@ function SoundSearch({ debug }: { debug?: boolean }) {
             ? "マイクが つかえないよ。QR を よみとってね"
             : "ゲームがめんの ちかくで おしてね"}
       </p>
-      {debug && (
+      {import.meta.env.DEV && debug && (
         <p className="rounded bg-white px-3 py-1 tabular-nums">
           マイク {timing.ready ?? "-"}ms / さいしょの くぎり {timing.chirp ?? "-"}ms / へや{" "}
           {timing.room ?? "-"}ms / きごう {heard}/{ULTRASONIC.symbols}
