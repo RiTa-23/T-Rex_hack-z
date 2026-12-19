@@ -15,6 +15,12 @@ export type Analysis = {
   bars: Bars;
 };
 
+/**
+ * 解析のしくみの版。しくみを変えて譜面が変わるときは 1 つ上げる。
+ * 端末に保存したじぶんの曲は、版が違えば解析し直す (src/my-songs/)。
+ */
+export const ANALYSIS_VERSION = 1;
+
 /** 1 つの区切り (Section) に入れる小節の数。 */
 const BARS_PER_SECTION = 8;
 

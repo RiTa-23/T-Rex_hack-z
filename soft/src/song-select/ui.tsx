@@ -142,10 +142,12 @@ export function Confirm({
 }
 
 // 叩き方の案内。キャラの絵と、そのキャラを叩くとどうなるかを並べる。
-export function Guide() {
+// back なら、前の画面に戻る楽器 (SONG_SELECT.cancel) も案内する。
+export function Guide({ back = false }: { back?: boolean }) {
   const prev = partOf(SONG_SELECT.prev);
   const next = partOf(SONG_SELECT.next);
   const decide = partOf(SONG_SELECT.decide);
+  const cancel = partOf(SONG_SELECT.cancel);
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-[4vw] gap-y-[2vh] text-[min(4vh,2.4vw)] font-bold">
       <span className="flex items-center gap-[1vw]">
@@ -158,6 +160,12 @@ export function Guide() {
       <span className="flex items-center gap-[1vw]">
         みぎ →<Character part={next} />
       </span>
+      {back && (
+        <span className="flex items-center gap-[1vw]">
+          <Character part={cancel} />
+          もどる
+        </span>
+      )}
     </div>
   );
 }
