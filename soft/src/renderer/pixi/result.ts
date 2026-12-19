@@ -17,7 +17,7 @@ import { latestPhaseOf } from "#/controller/phase";
 import { generateResult, type ResultSummary } from "#/controller/result";
 import { resultPraise } from "#/controller/result-praise";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { lerp, pop, sway } from "#/renderer/pixi/easing";
+import { lerp, sway } from "#/renderer/pixi/easing";
 import { coverScreen } from "#/renderer/pixi/fit";
 import { createResultPart, lineUp } from "#/renderer/pixi/result-part";
 import { createOutlinedText, createText, fitText } from "#/renderer/pixi/text";
@@ -61,8 +61,8 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
     header.view.visible = back.visible = !only;
     stage.scale.set(only ? DANCE.zoom : 1);
     const beat = since / (60_000 / DANCE.bpm);
-    if (only) clear.show(result.points, beat);
-    else clear.view.visible = false;
+    clear.view.visible = only;
+    clear.show(result.points);
     header.view.y = top;
     header.show(result, since);
     const winners = new Set(result.best.map(({ id }) => id));
@@ -90,7 +90,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
   return view;
 }
 
-// 「ゲームクリア!」とチームの点数。跳ねる拍に、そろってふくらんで出る。
+// 「ゲームクリア!」とチームの点数。
 function createClear() {
   const title = createOutlinedText(CLEAR.title);
   title.text = CLEAR.title.text;
@@ -99,16 +99,10 @@ function createClear() {
   score.y = CLEAR.score.y;
   const view = new Container({ children: [title, score] });
   view.x = SCREEN.width / 2;
-
   return {
     view,
-    show: (points: number, beat: number) => {
+    show: (points: number) => {
       score.text = `${CLEAR.score.label}${points.toLocaleString()}`;
-      const since = beat - CLEAR.beat;
-      view.visible = since >= 0;
-      for (const word of [title, score]) {
-        word.scale.set(pop(since / CLEAR.pop.beats, CLEAR.pop.from, 1));
-      }
     },
   };
 }
