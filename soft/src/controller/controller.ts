@@ -49,6 +49,9 @@ export async function createController(
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
+  // ボタンなどで表示領域だけの大きさが変わった場合も、canvas を合わせる。
+  const resizeObserver = new ResizeObserver(() => app.queueResize());
+  resizeObserver.observe(host);
   const music = await musicLoading;
 
   const clock = createClock();
@@ -118,6 +121,7 @@ export async function createController(
     cheer.report(info ? { ...stage, beacon: info } : stage);
   });
   const unmount = () => {
+    resizeObserver.disconnect();
     input.stop();
     window.removeEventListener("keydown", onKeyDown);
     cheer.close();

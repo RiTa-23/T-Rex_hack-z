@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export function FullscreenButton() {
+export function FullscreenButton({ inToolbar = false }: { inToolbar?: boolean }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [available, setAvailable] = useState(false);
   const [error, setError] = useState(false);
@@ -32,7 +32,7 @@ export function FullscreenButton() {
   if (!available) return null;
 
   return (
-    <div className="fixed top-3 right-3 z-40 flex flex-col items-end gap-1">
+    <div className={`flex flex-col items-end gap-1 ${inToolbar ? "" : "fixed top-3 right-3 z-40"}`}>
       <button
         type="button"
         onClick={toggleFullscreen}

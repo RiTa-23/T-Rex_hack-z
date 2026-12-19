@@ -86,10 +86,12 @@ function Play() {
   }, [room, songId, navigate, ultrasonic, keep]);
 
   return (
-    <>
-      <div ref={hostRef} className="h-dvh w-full overflow-hidden" />
-      <FullscreenButton />
-    </>
+    <div className="flex h-dvh w-full flex-col overflow-hidden">
+      <div className="flex shrink-0 justify-end bg-[#fbf3df]">
+        <FullscreenButton inToolbar />
+      </div>
+      <div ref={hostRef} className="min-h-0 w-full flex-1 overflow-hidden" />
+    </div>
   );
 }
 
