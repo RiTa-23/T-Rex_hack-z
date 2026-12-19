@@ -1,3 +1,7 @@
+import forest from "#/assets/backgrounds/forest.svg";
+import meadow from "#/assets/backgrounds/meadow.svg";
+import sea from "#/assets/backgrounds/sea.svg";
+import sky from "#/assets/backgrounds/sky.svg";
 import castanetsHit from "#/assets/characters/castanets-hit.svg";
 import castanets from "#/assets/characters/castanets.svg";
 import handbellHit from "#/assets/characters/handbell-hit.svg";
@@ -49,6 +53,24 @@ export const TEXTURES = {
   character: { width: 240, height: 240 },
   /** 拡大してもぼやけないよう、何倍の解像度でラスタライズするか。 */
   resolution: 2,
+} as const;
+
+/**
+ * 背景。はじめは白い紙で、曲が進むと絵が替わって、原っぱ → 森 → 海 → 空の上へと旅していく。
+ * 叩けたかどうかは関係なく、曲の進み具合だけで替わる。
+ * pictures は出てくる順。from は演奏のどこから出すか (演奏の頭が 0、「おしまい!」が 1) で、小さい順に並べる。
+ * 絵はどれも TEXTURES.background の大きさで、下 3 割ほどをキャラが立つ地面にする。
+ */
+export const BACKGROUND = {
+  paper: 0xfffdf8,
+  pictures: [
+    { image: meadow, from: 0 },
+    { image: forest, from: 0.25 },
+    { image: sea, from: 0.5 },
+    { image: sky, from: 0.75 },
+  ],
+  /** 前の絵から次の絵へ、じわっと替わるミリ秒。 */
+  fadeMs: 1800,
 } as const;
 
 // ============================================================
