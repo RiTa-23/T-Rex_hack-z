@@ -3,6 +3,12 @@ import type { PartId } from "#/config/parts";
 // 曲を選ぶ画面 (/)。
 
 /**
+ * 画面のいちばん上に出すロゴ。手書きの 2 枚 (src/assets/logo) を swapMs ごとに入れ替える。
+ * width と height は絵の大きさ (px) で、縦横比を決めるのに使う。
+ */
+export const LOGO = { name: "てくい おんがくたい", swapMs: 700, width: 869, height: 371 } as const;
+
+/**
  * 曲を選ぶ画面。楽器を叩いて選ぶ。左はしの楽器で左の曲へ、右はしの楽器で右の曲へ動き、decide で決める。
  * 決めると「これで あそぶ?」と聞くので、もう一度 decide で始め、cancel で選び直す。
  * キーボードの ← → Enter Escape と、クリックでも選べる。

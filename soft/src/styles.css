@@ -36,3 +36,30 @@ body {
   --color-gold-soft: color-mix(in srgb, var(--color-gold) 45%, var(--color-white));
   --color-gold-pale: color-mix(in srgb, var(--color-gold) 20%, var(--color-white));
 }
+
+/* ロゴの 2 枚を入れ替える。前半は消し、後半だけ出す。速さは Logo が animation-duration で決める。 */
+@keyframes logo-swap {
+  0%,
+  49.99% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+
+.logo-frame {
+  animation: logo-swap 1400ms steps(1, end) infinite;
+}
+
+/* 動きを減らす設定では入れ替えず、1 枚めだけを出す。 */
+@media (prefers-reduced-motion: reduce) {
+  .logo-frame {
+    animation: none;
+  }
+
+  .logo-frame + .logo-frame {
+    opacity: 0;
+  }
+}
