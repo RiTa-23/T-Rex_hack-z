@@ -73,8 +73,8 @@ export const SHEET = {
   turnMs: 600,
   /** 印が出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
   pop: { from: 0.2, popMs: 320 },
-  /** 印のまわりにつける白いふちの太さ。レーンの上でも見えるようにする。 */
-  rim: 3,
+  /** 花と点のまわりにつけるふち。レーンの上でも見えるよう、白くする。 */
+  rim: { color: 0xffffff, width: 3 },
   /** うまく叩けたときの花。radius は全体の半径。 */
   flower: { radius: 17, center: 0xfff3c4 },
   /** うまく叩けなかったときの点。 */

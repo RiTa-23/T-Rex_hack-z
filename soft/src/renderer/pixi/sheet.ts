@@ -10,8 +10,6 @@ import { lerp, pop } from "./easing";
 import { fitToScreen } from "./fit";
 import { createPool, type IPoolItem } from "./pool";
 
-const WHITE = 0xffffff;
-
 // 背景の楽譜。白い紙のすぐ手前に置く。
 // 五線譜を画面いっぱいに並べ、演奏中に叩いたところへ印を置く。横が拍で、高さがパート。
 // うまく叩けると、花が出る。
@@ -150,7 +148,7 @@ function createCircleShape(color: number, radius: number) {
   return new GraphicsContext()
     .circle(0, 0, radius)
     .fill({ color })
-    .stroke({ color: WHITE, width: SHEET.rim });
+    .stroke({ color: SHEET.rim.color, width: SHEET.rim.width });
 }
 
 // 花びら 5 枚の花。白いふちをつける。
@@ -161,8 +159,8 @@ function createFlowerShape(color: number) {
     return { x: Math.cos(angle) * radius * 0.56, y: Math.sin(angle) * radius * 0.56 };
   });
   const shape = new GraphicsContext();
-  for (const { x, y } of petals) shape.circle(x, y, radius * 0.46 + SHEET.rim);
-  shape.fill({ color: WHITE });
+  for (const { x, y } of petals) shape.circle(x, y, radius * 0.46 + SHEET.rim.width);
+  shape.fill({ color: SHEET.rim.color });
   for (const { x, y } of petals) shape.circle(x, y, radius * 0.46);
   shape.fill({ color });
   return shape.circle(0, 0, radius * 0.36).fill({ color: center });
