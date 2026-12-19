@@ -2,6 +2,11 @@ import { HeadContent, Scripts, createRootRoute } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 
+import appleTouchIcon from "#/assets/favicon/apple-touch-icon.png";
+// 小さい絵は HTML に埋め込まれてしまうので、?no-inline でファイルのまま配る。
+import favicon32 from "#/assets/favicon/favicon-32.png?no-inline";
+import favicon from "#/assets/favicon/favicon.svg?no-inline";
+
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
@@ -23,6 +28,10 @@ export const Route = createRootRoute({
         rel: "stylesheet",
         href: appCss,
       },
+      // タブのアイコン。SVG を出せないブラウザは PNG を使う。
+      { rel: "icon", type: "image/svg+xml", href: favicon },
+      { rel: "icon", type: "image/png", sizes: "32x32", href: favicon32 },
+      { rel: "apple-touch-icon", href: appleTouchIcon },
     ],
   }),
   shellComponent: RootDocument,
