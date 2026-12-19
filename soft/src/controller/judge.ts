@@ -3,8 +3,8 @@ import type { ITimelineEntry, Timeline } from "#/timeline/timeline";
 
 export type Grade = "perfect" | "good" | "miss";
 
-/** ノーツ 1 つぶんの判定。 */
-export type Judge = { part: PartId; grade: Grade };
+/** ノーツ 1 つぶんの判定。passed は、叩かれないまま通り過ぎたノーツの Miss にだけ付く。 */
+export type Judge = { part: PartId; grade: Grade; passed?: true };
 
 type JudgeState = { notes: Timeline<PartId>; judges: Timeline<Judge> };
 
@@ -44,13 +44,14 @@ function gradeOf(distance: number): Grade {
 // 叩かれないまま、now の時点でもう叩けなくなったノーツを Miss にする。
 // notes から抜いて、叩けなくなった時刻 (ノーツの時刻 + JUDGE_WINDOW_MS.miss) で judges に記録する。
 // 呼ぶ間隔が空いても、記録される時刻は変わらない。
+// 点数やリザルトでは叩いた Miss と同じに数えるが、画面には何も出さないので passed で見分けられるようにする。
 export function judgePassed({ notes, judges }: JudgeState, now: number): void {
   const passed = notes.between(-Infinity, now - JUDGE_WINDOW_MS.miss);
   notes.remove(passed);
   judges.add(
     passed.map((note) => ({
       time: note.time + JUDGE_WINDOW_MS.miss,
-      value: { part: note.value, grade: "miss" },
+      value: { part: note.value, grade: "miss", passed: true },
     })),
   );
 }

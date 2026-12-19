@@ -51,10 +51,11 @@ function applyEffects(kinds: Kind[], judges: ITimelineEntry<Judge>[], now: numbe
 }
 
 // このパートの判定のうち、いま演出の途中のもの。
+// 叩かれないまま通り過ぎたノーツの Miss には、何も出さない。
 function judgesOnScreen({ now, judges }: ReadonlyPlayState, part: Part) {
   return judges
     .between(now - JUDGE_EFFECT.durationMs, now)
-    .filter((judge) => judge.value.part === part.id);
+    .filter((judge) => judge.value.part === part.id && !judge.value.passed);
 }
 
 type Shapes = { ring: GraphicsContext; dot: GraphicsContext; destroy: () => void };

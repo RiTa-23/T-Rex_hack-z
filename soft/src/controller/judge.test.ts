@@ -152,7 +152,10 @@ describe("judgePassed", () => {
     judgePassed(state, 1000 + JUDGE_WINDOW_MS.miss + 30);
     expect(noteTimes()).toEqual([]);
     expect(judges.entries).toEqual([
-      { time: 1000 + JUDGE_WINDOW_MS.miss, value: { part: "taiko", grade: "miss" } },
+      {
+        time: 1000 + JUDGE_WINDOW_MS.miss,
+        value: { part: "taiko", grade: "miss", passed: true },
+      },
     ]);
   });
 
@@ -173,7 +176,7 @@ describe("judgePassed", () => {
     judgePassed(state, 3000);
     expect(judges.entries.map((entry) => entry.value)).toEqual([
       { part: "taiko", grade: "perfect" },
-      { part: "handbell", grade: "miss" },
+      { part: "handbell", grade: "miss", passed: true },
     ]);
   });
 });
