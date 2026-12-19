@@ -38,3 +38,47 @@ export async function connectTriangle(hid: HidAccess): Promise<HidDevice | undef
 export async function sendTriangleGrade(device: HidDevice, grade: TriangleGrade): Promise<void> {
   await device.sendReport(TRIANGLE_HID.reportId, new Uint8Array([TRIANGLE_HID.grades[grade]]));
 }
+
+// 送信中は最新の判定だけを待たせ、古くなった演出は送らない。
+export function createGradeSender(
+  device: HidDevice,
+  onError: () => void,
+  now = () => performance.now(),
+) {
+  let pending: { grade: TriangleGrade; time: number } | undefined;
+  let sending = false;
+  let stopped = false;
+
+  const drain = async () => {
+    if (sending || stopped) return;
+    sending = true;
+    try {
+      while (!stopped && pending) {
+        const next = pending;
+        pending = undefined;
+        if (now() - next.time > 100) continue;
+        await sendTriangleGrade(device, next.grade);
+      }
+    } catch {
+      pending = undefined;
+      if (!stopped) {
+        stopped = true;
+        onError();
+      }
+    } finally {
+      sending = false;
+    }
+  };
+
+  return {
+    send(grade: TriangleGrade) {
+      if (stopped) return;
+      pending = { grade, time: now() };
+      void drain();
+    },
+    stop() {
+      stopped = true;
+      pending = undefined;
+    },
+  };
+}

@@ -19,7 +19,7 @@ import { findSong, readSong, type SongSearch } from "#/score/songs";
 import {
   browserHid,
   connectTriangle,
-  sendTriangleGrade,
+  createGradeSender,
   type HidDevice,
 } from "#/triangle-hid/triangle-hid";
 import {
@@ -59,6 +59,7 @@ function Play() {
   const navigate = useNavigate();
   const hostRef = useRef<HTMLDivElement>(null);
   const triangle = useRef<HidDevice | undefined>(undefined);
+  const sender = useRef<ReturnType<typeof createGradeSender> | undefined>(undefined);
   const [triangleStatus, setTriangleStatus] = useState("未接続");
   const [connecting, setConnecting] = useState(false);
   const triangleActive = useRef(false);
@@ -69,12 +70,16 @@ function Play() {
     const onDisconnect = (event: Event) => {
       const disconnected = (event as Event & { device: HidDevice }).device;
       if (triangle.current !== disconnected) return;
+      sender.current?.stop();
+      sender.current = undefined;
       triangle.current = undefined;
       setTriangleStatus("切断されました");
     };
     hid?.addEventListener("disconnect", onDisconnect);
     return () => {
       triangleActive.current = false;
+      sender.current?.stop();
+      sender.current = undefined;
       hid?.removeEventListener("disconnect", onDisconnect);
       const device = triangle.current;
       triangle.current = undefined;
@@ -97,6 +102,13 @@ function Play() {
       }
       if (device) {
         triangle.current = device;
+        sender.current = createGradeSender(device, () => {
+          if (triangle.current !== device) return;
+          triangle.current = undefined;
+          sender.current = undefined;
+          void device.close().catch(() => {});
+          setTriangleStatus("送信できませんでした");
+        });
         setTriangleStatus("接続中");
       } else {
         setTriangleStatus("機器が選ばれませんでした");
@@ -187,14 +199,7 @@ function Play() {
           });
         },
         (grade) => {
-          const device = triangle.current;
-          if (!device) return;
-          void sendTriangleGrade(device, grade).catch(() => {
-            if (triangle.current !== device) return;
-            triangle.current = undefined;
-            void device.close().catch(() => {});
-            setTriangleStatus("送信できませんでした");
-          });
+          sender.current?.send(grade);
         },
       );
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
