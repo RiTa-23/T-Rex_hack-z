@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readRoom } from "#/cheer/room-name";
 import { readUltrasonic } from "#/ultrasonic/mode";
@@ -7,6 +7,7 @@ import { SONGS } from "#/score/songs";
 import { nextSelect, type SelectInput, type SelectState } from "#/song-select/song-select";
 import { Card, CARD_TEXT, Confirm, Guide, INK, PAPER, SongCardBody } from "#/song-select/ui";
 import { useSelectKeys } from "#/song-select/use-select-keys";
+import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 
 export const Route = createFileRoute("/")({
   component: SongSelect,
@@ -39,6 +40,9 @@ function SongSelect() {
     }
   };
   useSelectKeys(apply);
+  // 選んでいる曲の聞きどころを流す。「これで あそぶ?」のあいだも流し、始めて /play に移ったら止まる。
+  const selected = select.index < MINE_INDEX ? SONGS[select.index] : undefined;
+  useSongPreview(useMemo(() => selected && previewOfSong(selected), [selected]));
 
   return (
     <div
