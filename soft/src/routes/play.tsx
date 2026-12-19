@@ -1,7 +1,16 @@
 import { useEffect, useRef } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import {
+  isQrShown,
+  keepQr,
+  readQr,
+  toggledQr,
+  type JoinCodeSwitch,
+  type QrSearch,
+} from "#/cheer/qr-mode";
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
 import { FullscreenButton } from "#/components/fullscreen-button";
+import { JOIN_CODE } from "#/config";
 import type { Controller } from "#/controller/controller";
 import { isMySongId } from "#/my-songs/id";
 import type { Song } from "#/score/chart";
@@ -17,10 +26,12 @@ export const Route = createFileRoute("/play")({
   component: Play,
   // ?song= で遊ぶ曲を選ぶ。曲を選ぶ画面 (/) から来るときに付く。
   // ?ultrasonic=1 で超音波モードを入れ、0 で切る。書かなければ ULTRASONIC.enabled に従う。
-  validateSearch: (search): RoomSearch & SongSearch & UltrasonicSearch => ({
+  // ?qr=0 で参加用の QR を出さない。書かなければ出す。
+  validateSearch: (search): RoomSearch & SongSearch & UltrasonicSearch & QrSearch => ({
     ...readRoom(search),
     ...readSong(search),
     ...readUltrasonic(search),
+    ...readQr(search),
   }),
   // 部屋を指定せずに開いたら、新しい部屋を作って URL に入れる。選んだ曲はそのまま残す。
   // URL に残すので、読み込み直しても同じ部屋のままで、つながっているスマホも離れない。
@@ -40,6 +51,31 @@ function Play() {
   const keep = keepUltrasonic(search).ultrasonic;
   const navigate = useNavigate();
   const hostRef = useRef<HTMLDivElement>(null);
+  const qrShown = isQrShown(search);
+  const qrKeep = keepQr(search).qr;
+  // QR を出すかどうか。描画側が毎フレーム読む。切り替えても遊び直さないよう、下の effect の依存には入れない。
+  // 戻るときに引き継ぐ ?qr= も、遊び始めてから切り替えたぶんを使うので、ここに置いて読む。
+  const qrRef = useRef<JoinCodeSwitch & QrSearch>({ shown: qrShown, qr: qrKeep });
+
+  useEffect(() => {
+    qrRef.current.shown = qrShown;
+    qrRef.current.qr = qrKeep;
+  }, [qrShown, qrKeep]);
+
+  // キーで QR を出す・出さないを切り替える。URL (?qr=) を書き換え、上の effect で描画に伝える。
+  // 履歴を増やさないよう replace で書き換える。
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== JOIN_CODE.toggleKey || event.repeat) return;
+      void navigate({
+        to: "/play",
+        search: (prev) => ({ ...prev, ...toggledQr(prev) }),
+        replace: true,
+      });
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [navigate]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -53,10 +89,17 @@ function Play() {
       // pixi.js に依存するブラウザ専用のモジュールなので、SSR で読まれないようにここで読み込む。
       const { createController } = await import("#/controller/controller");
       // 曲を選ぶ画面へは、同じ部屋のまま戻る。応援しているスマホがつながったままになる。
-      // 超音波モードの切り替えも引き継ぐ。じぶんの曲で遊んだあとは、じぶんの曲の画面 (/mine) に戻る。
+      // 超音波モードと QR の切り替えも引き継ぐ。じぶんの曲で遊んだあとは、じぶんの曲の画面 (/mine) に戻る。
       const to = isMySongId(songId) ? "/mine" : "/";
       const back = () =>
-        void navigate({ to, search: { room, ...(keep !== undefined && { ultrasonic: keep }) } });
+        void navigate({
+          to,
+          search: {
+            room,
+            ...(keep !== undefined && { ultrasonic: keep }),
+            ...keepQr(qrRef.current),
+          },
+        });
       const loaded = await loadSong(songId);
       if (disposed) {
         loaded?.release();
@@ -68,7 +111,14 @@ function Play() {
         return;
       }
       release = loaded.release;
-      const created = await createController(host, room, loaded.song, back, ultrasonic);
+      const created = await createController(
+        host,
+        room,
+        loaded.song,
+        back,
+        ultrasonic,
+        qrRef.current,
+      );
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
         created.unmount();

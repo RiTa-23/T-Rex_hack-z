@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { COLORS, PARTS, SONG_SELECT, type PartId } from "#/config";
-import type { Song } from "#/score/chart";
+import { showsArtist, type Song } from "#/score/chart";
 import {
   bpmLabel,
   lengthLabel,
@@ -57,7 +57,10 @@ export function Card({
   );
 }
 
-/** 札に書く、曲の名前・はやさ (BPM も)・ながさ・作者。cover があれば、上にジャケットの画像を出す。 */
+/**
+ * 札に書く、曲の名前・はやさ (BPM も)・ながさ・作者。じぶんで入れた曲は作者を出さない
+ * (CD から入れて、アーティスト名が分かったときは出す)。cover があれば、上にジャケットの画像を出す。
+ */
 export function SongCardBody({ song, cover }: { song: Song; cover?: Blob | string }) {
   return (
     <>
@@ -65,11 +68,13 @@ export function SongCardBody({ song, cover }: { song: Song; cover?: Blob | strin
       {/* 名前が長いときは、空白のところで折り返す。 */}
       <span className={`${CARD_TEXT.title} text-center [word-break:keep-all]`}>{song.title}</span>
       <span className={`${CARD_TEXT.body} whitespace-nowrap`}>
-        はやさ: {speedLabel(song)} ({bpmLabel(song)})
+        {speedLabel(song)} ({bpmLabel(song)})
         <br />
-        ながさ: やく {lengthLabel(playLengthMs(song))}
+        やく {lengthLabel(playLengthMs(song))}
       </span>
-      <span className={`${CARD_TEXT.note} whitespace-nowrap`}>音楽：{song.artist}</span>
+      {showsArtist(song) && (
+        <span className={`${CARD_TEXT.note} whitespace-nowrap`}>音楽：{song.artist}</span>
+      )}
     </>
   );
 }

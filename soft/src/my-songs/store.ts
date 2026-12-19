@@ -1,5 +1,5 @@
 import { ANALYSIS_VERSION, toSong, type Analysis } from "#/autochart/build";
-import type { Song } from "#/score/chart";
+import { MY_SONG_ARTIST, type Song } from "#/score/chart";
 
 // じぶんの曲を、端末のブラウザ (IndexedDB) に保存する。曲のファイルごと残すので、読み込み直しても消えない。
 // どこにも送らない。ブラウザの閲覧データを消すと、いっしょに消える。
@@ -23,8 +23,7 @@ export type MySongRecord = {
   cover?: Blob | string;
 };
 
-/** じぶんの曲の作者の欄に書くことば。 */
-export const MY_SONG_ARTIST = "じぶんで いれた きょく";
+export { MY_SONG_ARTIST } from "#/score/chart";
 
 const DB_NAME = "t-rex-hack-z";
 const DB_VERSION = 1;

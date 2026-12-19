@@ -214,6 +214,11 @@ export const JOIN_CODE = {
   size: 272,
   /** y は札の上端から文字の中心まで。 */
   label: { text: "スマホで おうえん!", y: 36, fontSize: 28 },
+  /**
+   * 演奏の画面で、QR を出す・出さないを切り替えるキー。楽器のキー (PARTS) とぶつけない。
+   * 切り替えると URL の ?qr= も書き換えるので、読み込み直しても曲を選び直しても保つ。
+   */
+  toggleKey: "KeyQ",
 } as const;
 
 /**
