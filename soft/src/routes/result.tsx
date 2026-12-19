@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createClock } from "#/clock/clock";
 import { JUDGE_EFFECT, PARTS, RESULT, SONG_SELECT } from "#/config";
@@ -22,6 +22,11 @@ function Result() {
   const navigate = useNavigate();
   const session = getResultSession();
   const { room, ultrasonic, mySong } = Route.useSearch();
+  const tally = useSyncExternalStore(
+    session?.cheer.subscribeTally ?? subscribeNone,
+    session?.cheer.getTally ?? getNoTally,
+    getNoTally,
+  );
   useEffect(() => {
     if (!session) {
       void navigate({
@@ -61,6 +66,7 @@ function Result() {
   }, [navigate, session, room, ultrasonic, mySong]);
   if (!session) return null;
   const { result } = session;
+  const ranking = tally?.ranking ?? result.ranking;
   const winners = new Set(result.best.map((part) => part.id));
   const praise = resultPraise(result);
   return (
@@ -131,11 +137,11 @@ function Result() {
           </article>
         ))}
       </section>
-      {result.ranking.length > 0 && (
+      {ranking.length > 0 && (
         <section className="result-cheers">
           <h2>おうえん ありがとう！</h2>
           <ol>
-            {result.ranking.map((rank, i) => (
+            {ranking.map((rank, i) => (
               <li key={i}>
                 <span>
                   {i + 1}. {rank.name}
@@ -162,4 +168,11 @@ function Result() {
       </button>
     </main>
   );
+}
+
+function subscribeNone() {
+  return () => {};
+}
+function getNoTally() {
+  return undefined;
 }
