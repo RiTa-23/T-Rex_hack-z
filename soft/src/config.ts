@@ -459,9 +459,11 @@ export const FINISH = {
  */
 export const RESULT = {
   y: 400,
-  panel: { width: 1200, height: 500, radius: 48, paddingX: 64 },
+  panel: { width: 1200, height: 620, radius: 48, paddingX: 64 },
   title: { text: "みんなの スコア", y: -170, fontSize: 60 },
   points: { y: -25, fontSize: 150, outlineWidth: 18, fill: 0xf5d07a },
+  hitRate: { y: 83, fontSize: 42 },
+  partJudges: { y: 202, fontSize: 29, columnOffset: 275, rowGap: 53 },
   praise: {
     /** パートの名前のうしろに続ける。同点なら、名前を「と」でつなぐ。 */
     one: "が いちばん うまく たたけてたよ!",

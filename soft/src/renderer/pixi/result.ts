@@ -1,6 +1,7 @@
 import { Container, Graphics } from "pixi.js";
 import {
   COLORS,
+  JUDGE_EFFECT,
   MESSAGE,
   OUTLINE_WIDTH,
   PARTS,
@@ -12,13 +13,13 @@ import {
 import { canGoBack } from "#/controller/back";
 import { latestPhaseOf } from "#/controller/phase";
 import { bestParts, teamPoints } from "#/controller/points";
+import { countPartJudges, teamHitPercentage } from "#/controller/result";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { hasRanking } from "#/renderer/pixi/cheer-ranking";
 import { pop } from "#/renderer/pixi/easing";
 import { createInkText, createOutlinedText } from "#/renderer/pixi/text";
 
-// リザルト。「おしまい!」のあとに、チーム全体の点数と、いちばん上手く叩けたパートだけを出す。
-// パートごとの点数や順位は、あえて出さない。
+// リザルト。「おしまい!」のあとに、チーム全体の点数と叩けた率、いちばん上手く叩けたパートを出す。
 // 会場の応援のランキング (cheer-ranking) を右に並べるときは、札を左に寄せる。
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
 export function createResult(state: ReadonlyPlayState) {
@@ -33,14 +34,26 @@ export function createResult(state: ReadonlyPlayState) {
   title.y = RESULT.title.y;
   const points = createOutlinedText(RESULT.points);
   points.y = RESULT.points.y;
+  const hitRate = createInkText(RESULT.hitRate.fontSize);
+  hitRate.y = RESULT.hitRate.y;
   const praise = createInkText(RESULT.praise.fontSize);
   praise.y = RESULT.praise.y;
+
+  const { fontSize, columnOffset, rowGap, y } = RESULT.partJudges;
+  const partRows = PARTS.map((part, index) => {
+    const label = createInkText(fontSize);
+    label.x = index % 2 === 0 ? -columnOffset : columnOffset;
+    label.y = y + Math.floor(index / 2) * rowGap;
+    return { part, label };
+  });
 
   // 曲を選ぶ画面へ戻る案内。札は pop でふくらむので、案内はその外に置いて揺らす。
   const back = createOutlinedText(RESULT.back);
   back.text = `${PARTS.find(({ id }) => id === SONG_SELECT.cancel)!.name}${RESULT.back.text}`;
 
-  const card = new Container({ children: [panel, title, points, praise] });
+  const card = new Container({
+    children: [panel, title, points, hitRate, praise, ...partRows.map(({ label }) => label)],
+  });
   const view = new Container({ children: [card, back] });
   view.position.set(MESSAGE.x, RESULT.y);
 
@@ -51,6 +64,14 @@ export function createResult(state: ReadonlyPlayState) {
     view.x = hasRanking(state) ? RESULT.withRanking.x : MESSAGE.x;
 
     points.text = `${teamPoints(state)}${TEAM_POINTS.unit}`;
+    hitRate.text = `たたけた率 ${teamHitPercentage(state).toFixed(1)}%`;
+    for (const { part, label } of partRows) {
+      const { perfect, good, miss } = countPartJudges(state, part.id);
+      const { grades } = JUDGE_EFFECT;
+      label.text = `${part.name}  ${grades.perfect.word} ${perfect}  ${grades.good.word} ${good}  ${grades.miss.word} ${miss}`;
+      label.scale.set(1);
+      label.scale.set(Math.min(1, (width / 2 - paddingX * 2) / label.width));
+    }
     praise.text = praiseFor(bestParts(state));
     // 同点のパートが多くて長くなったら、札に収まるまで縮める。
     praise.scale.set(1);
