@@ -14,15 +14,38 @@ body {
   margin: 0;
 }
 
+/*
+ * 絵本ふうの配色。HTML の画面は、bg-paper・text-ink・border-ink のようにここの色を使う。
+ * 目立たせたいところは、まず ink の枠と影で目立たせ、accent はほんの少しだけ差す。
+ * Pixi の画面は色を数値で持つので、同じ値を config.ts の COLORS にも書く。そろっていることは colors.test.ts が確かめる。
+ */
+@theme {
+  /* 生成りの紙。画面の地と、札の色。 */
+  --color-paper: #fbf3df;
+  /* 白い紙。選んでいる札と、プレイ画面の地。 */
+  --color-white: #fffdf8;
+  /* キャラ SVG の線と同じこげ茶。字と枠の色。 */
+  --color-ink: #3b2a2a;
+  /* 朱色。押すボタンと、応援のゲージや丸。 */
+  --color-accent: #d9533b;
+  /* 金色。おうえんパワーと 1 位にだけ使う、ごほうびの色。 */
+  --color-gold: #ffd23f;
+  /* 札の下に落とす、うすい影。 */
+  --color-shade: color-mix(in srgb, var(--color-ink) 22%, var(--color-paper));
+  /* 金色をうすめた地の色。 */
+  --color-gold-soft: color-mix(in srgb, var(--color-gold) 45%, var(--color-white));
+  --color-gold-pale: color-mix(in srgb, var(--color-gold) 20%, var(--color-white));
+}
+
 .result-page {
   display: flex;
   flex-direction: column;
   align-items: stretch;
   min-height: 100dvh;
   padding: 1rem 3vw 2rem;
-  color: #493029;
+  color: var(--color-ink);
   text-align: center;
-  background: radial-gradient(ellipse at 50% 35%, #fff9e8, #e1f0dc);
+  background: radial-gradient(ellipse at 50% 35%, var(--color-white), var(--color-paper));
   font-family: Jiyucho, "Hiragino Maru Gothic ProN", sans-serif;
 }
 .result-toolbar {
@@ -34,7 +57,7 @@ body {
 }
 .result-header p {
   margin: 0;
-  color: #b66d52;
+  color: var(--color-accent);
   font-size: clamp(1rem, 2vw, 1.5rem);
 }
 .result-header h1 {
@@ -45,13 +68,13 @@ body {
   display: inline-block;
   padding: 0.35rem 1.4rem;
   border-radius: 2rem;
-  background: #fff8df;
-  box-shadow: 0 3px 0 #d4bd8f;
+  background: var(--color-white);
+  box-shadow: 0 3px 0 var(--color-shade);
   font-size: clamp(1rem, 1.7vw, 1.5rem);
 }
 .result-total strong {
   margin-left: 0.5rem;
-  color: #c36841;
+  color: var(--color-accent);
   font-size: 1.6em;
 }
 .result-characters {
@@ -81,16 +104,16 @@ body {
 }
 .result-winner {
   min-height: 2.1em;
-  color: #96502e;
+  color: var(--color-ink);
   font-weight: bold;
 }
 .result-winner span {
   display: inline-block;
   padding: 0.15rem 1rem;
-  border: 2px solid #c98c4e;
+  border: 2px solid var(--color-ink);
   border-radius: 1rem;
-  background: #ffedb8;
-  box-shadow: 0 3px 0 #e2bd7d;
+  background: var(--color-gold-soft);
+  box-shadow: 0 3px 0 var(--color-shade);
 }
 .result-celebration {
   position: absolute;
@@ -101,9 +124,14 @@ body {
   position: absolute;
   z-index: -1;
   inset: 13% 5% 4%;
-  border: 3px dashed #e8c17b;
+  border: 3px dashed var(--color-gold);
   border-radius: 50%;
-  background: radial-gradient(circle, #fff4c9 30%, #f6de9d 72%, transparent 73%);
+  background: radial-gradient(
+    circle,
+    var(--color-gold-pale) 30%,
+    var(--color-gold-soft) 72%,
+    transparent 73%
+  );
   animation: result-halo-pulse 2s ease-in-out infinite alternate;
 }
 .result-crown {
@@ -113,12 +141,12 @@ body {
   left: 50%;
   width: 30%;
   transform: translateX(-50%) rotate(-12deg);
-  filter: drop-shadow(0 2px 0 #fff7df);
+  filter: drop-shadow(0 2px 0 var(--color-white));
 }
 .result-sparkle {
   position: absolute;
   z-index: 2;
-  color: #d99a42;
+  color: var(--color-gold);
   font-size: clamp(1rem, 2vw, 1.6rem);
   animation: result-sparkle 1.3s ease-in-out infinite alternate;
 }
@@ -134,7 +162,7 @@ body {
 .result-sparkle-three {
   bottom: 14%;
   left: 4%;
-  color: #d47d64;
+  color: var(--color-accent);
   animation-delay: 0.25s;
 }
 @keyframes result-halo-pulse {
@@ -155,8 +183,8 @@ body {
   padding: 0.7rem;
   border: 4px solid;
   border-radius: 1.4rem;
-  background: #fffaf0;
-  box-shadow: 0 4px 0 #dbcdb5;
+  background: var(--color-white);
+  box-shadow: 0 4px 0 var(--color-shade);
 }
 .result-card h2 {
   margin: 0 0 0.3rem;
@@ -166,7 +194,7 @@ body {
   margin: 0.15rem 0;
 }
 .result-card strong {
-  color: #bb6144;
+  color: var(--color-accent);
   font-size: 1.2em;
 }
 .result-badge {
@@ -174,7 +202,7 @@ body {
   margin-top: 0.35rem;
   padding: 0.2rem 0.6rem;
   border-radius: 1rem;
-  background: #fae4a6;
+  background: var(--color-gold-soft);
   font-weight: bold;
 }
 .result-cheers {
@@ -182,7 +210,7 @@ body {
   margin: 1.5rem auto;
   padding: 0.7rem 1.5rem;
   border-radius: 1.4rem;
-  background: #fff7e4;
+  background: var(--color-white);
 }
 .result-cheers h2 {
   margin: 0;
@@ -200,9 +228,9 @@ body {
 .result-back {
   margin: 1rem auto auto;
   padding: 0.7rem 1.4rem;
-  border: 2px solid #80664e;
+  border: 2px solid var(--color-ink);
   border-radius: 2rem;
-  background: #fffaf0;
+  background: var(--color-white);
   cursor: pointer;
 }
 @keyframes result-bob {
@@ -232,12 +260,12 @@ body {
   gap: clamp(0.4rem, 1vw, 1rem);
   margin: 0.6rem 0 0;
   padding-top: 0.45rem;
-  border-top: 1px dashed #dac9ab;
+  border-top: 1px dashed var(--color-shade);
   font-size: clamp(0.75rem, 1.1vw, 0.95rem);
 }
 .result-judges dd {
   margin: 0;
-  color: #bb6144;
+  color: var(--color-accent);
   font-size: 1.15em;
   font-weight: bold;
 }
@@ -246,7 +274,7 @@ body {
 .result-celebration-fc h1,
 .result-celebration-great h1 {
   animation: result-celebrate 1.4s ease-in-out infinite alternate;
-  color: #ad603e;
+  color: var(--color-accent);
 }
 @keyframes result-celebrate {
   to {

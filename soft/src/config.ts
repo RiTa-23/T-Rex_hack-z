@@ -25,10 +25,21 @@ import triangle from "#/assets/characters/triangle.svg";
  */
 export const SCREEN = { width: 1920, height: 1080, safeWidth: 1728 } as const;
 
-/** 絵本ふうの配色。紙の生成り色と、キャラ SVG の線と同じこげ茶。 */
+/**
+ * 絵本ふうの配色。Pixi の画面はここから色を取る。パートの色 (PARTS) とは別で、どのパートの色とも被らせない。
+ * HTML の画面は styles.css の @theme の色を使うので、値を変えるときは両方を変える (colors.test.ts が確かめる)。
+ */
 export const COLORS = {
+  /** 生成りの紙。画面の地と、札の色。 */
   paper: 0xfbf3df,
+  /** 白い紙。選んでいる札と、プレイ画面の地。 */
+  white: 0xfffdf8,
+  /** キャラ SVG の線と同じこげ茶。字と枠の色。 */
   ink: 0x3b2a2a,
+  /** 朱色。押すボタンと、応援のゲージや丸。 */
+  accent: 0xd9533b,
+  /** 金色。おうえんパワーと 1 位にだけ使う、ごほうびの色。 */
+  gold: 0xffd23f,
 } as const;
 
 /** こげ茶の輪郭線の太さ。 */
@@ -56,7 +67,7 @@ export const TEXTURES = {
  */
 export const BACKGROUND = {
   /** 紙の色。 */
-  paper: 0xfffdf8,
+  paper: COLORS.white,
   picture: {
     /** 絵の viewBox と同じ大きさ。 */
     width: 1600,
@@ -227,14 +238,14 @@ export const CHEER_POWER = {
   durationMs: 10_000,
   rate: 2,
   /** 出ているあいだのゲージとチームの点数の色。 */
-  color: 0xffd23f,
+  color: COLORS.gold,
   /** 左の脇に出すことば。x と y は中心で、lines の y はそこから測る。ゆっくり上下に揺れる。上の NOW_PLAYING と下の JOIN_CODE のあいだに収める。 */
   word: {
     x: 260,
     y: 272,
     lines: [
-      { text: "おうえん", y: -84, fontSize: 72, outlineWidth: 14, fill: 0xffd23f },
-      { text: "パワー!", y: 0, fontSize: 72, outlineWidth: 14, fill: 0xffd23f },
+      { text: "おうえん", y: -84, fontSize: 72, outlineWidth: 14, fill: COLORS.gold },
+      { text: "パワー!", y: 0, fontSize: 72, outlineWidth: 14, fill: COLORS.gold },
       { text: "スコア 2ばい", y: 76, fontSize: 44, outlineWidth: 10 },
     ],
     bob: { height: 8, periodMs: 1600 },
@@ -248,7 +259,7 @@ export const CHEER_POWER = {
     stars: {
       count: 24,
       radius: 22,
-      color: 0xffd23f,
+      color: COLORS.gold,
       riseMs: 4000,
       /** 星が昇る x の区間。ノーツと見間違えないよう、レーンを避ける。 */
       x: [
@@ -310,7 +321,7 @@ export const CHEER_METER = {
   /** 人数の桁が増えて maxWidth を超えたら、文字を縮めて収める。 */
   label: { text: "おうえん", unit: "にん", fontSize: 44, outlineWidth: 10, maxWidth: 300 },
   /** y は棒の上端。 */
-  gauge: { width: 280, height: 32, y: 38, color: 0xf2a39b },
+  gauge: { width: 280, height: 32, y: 38, color: COLORS.accent },
   /**
    * 応援している人の丸。y・width・height は並べる枠で、収まらなくなったら丸を小さくする。
    * CHEER_RANKING が出ているあいだは、枠の上端を belowRanking にずらす。
@@ -324,7 +335,7 @@ export const CHEER_METER = {
     pitch: 56,
     radius: 19,
     outline: 4,
-    on: 0xffd23f,
+    on: COLORS.accent,
     off: { color: 0x8c8078, alpha: 0.45 },
     glow: { scale: 1.45, alpha: 0.45 },
   },
@@ -346,8 +357,8 @@ export const CHEER_RANKING = {
     x: -128,
     radius: 17,
     fontSize: 22,
-    colors: [0xffd23f, 0xd9dde3, 0xe8a66b],
-    other: 0xfbf3df,
+    colors: [COLORS.gold, 0xd9dde3, 0xe8a66b],
+    other: COLORS.paper,
   },
   name: { x: -102, maxWidth: 156 },
   /** 点数の右端。 */
@@ -561,7 +572,7 @@ export const RESULT = {
   y: 400,
   panel: { width: 1200, height: 620, radius: 48, paddingX: 64 },
   title: { text: "みんなの スコア", y: -170, fontSize: 60 },
-  points: { y: -25, fontSize: 150, outlineWidth: 18, fill: 0xf5d07a },
+  points: { y: -25, fontSize: 150, outlineWidth: 18, fill: COLORS.gold },
   hitRate: { y: 83, fontSize: 42 },
   partJudges: { y: 202, fontSize: 29, columnOffset: 275, rowGap: 53 },
   praise: {
@@ -738,8 +749,6 @@ export const SONG_SELECT = {
     { upTo: 150, label: "ふつう" },
     { upTo: Infinity, label: "はやい" },
   ],
-  /** 選んでいる曲の札の色。 */
-  selectedColor: 0xf5d07a,
 } as const satisfies {
   prev: PartId;
   next: PartId;

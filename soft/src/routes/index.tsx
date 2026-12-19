@@ -7,7 +7,7 @@ import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
 import { SONGS } from "#/score/songs";
 import { nextSelect, type SelectInput, type SelectState } from "#/song-select/song-select";
-import { Card, CARD_TEXT, Confirm, Guide, INK, PAPER, SongCardBody } from "#/song-select/ui";
+import { Card, CARD_TEXT, Confirm, Guide, SongCardBody } from "#/song-select/ui";
 import { useSelectKeys } from "#/song-select/use-select-keys";
 import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 
@@ -52,8 +52,8 @@ function SongSelect() {
 
   return (
     <div
-      className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] pt-[10vh] pb-[4vh] select-none"
-      style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
+      className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] pt-[10vh] pb-[4vh] select-none bg-paper text-ink"
+      style={{ fontFamily: FONT_FAMILY }}
     >
       <FullscreenButton />
 

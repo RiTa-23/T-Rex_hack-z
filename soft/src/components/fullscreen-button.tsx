@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { FONT_FAMILY } from "#/config";
-import { INK, PAPER, SELECTED } from "#/song-select/ui";
 
 export function FullscreenButton({ inToolbar = false }: { inToolbar?: boolean }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -41,21 +40,16 @@ export function FullscreenButton({ inToolbar = false }: { inToolbar?: boolean })
         onKeyDown={(event) => {
           if (event.key === "Enter") event.stopPropagation();
         }}
-        className="cursor-pointer rounded-full border-[3px] px-4 py-1.5 text-sm font-bold whitespace-nowrap shadow-[0_3px_0_#3b2a2a] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 active:translate-y-0.5"
-        style={{
-          borderColor: INK,
-          backgroundColor: isFullscreen ? SELECTED : PAPER,
-          color: INK,
-          fontFamily: FONT_FAMILY,
-        }}
+        className={`cursor-pointer rounded-full border-[3px] border-ink px-4 py-1.5 text-sm font-bold whitespace-nowrap text-ink shadow-[0_3px_0_var(--color-ink)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 active:translate-y-0.5 ${isFullscreen ? "bg-white" : "bg-paper"}`}
+        style={{ fontFamily: FONT_FAMILY }}
       >
         {isFullscreen ? "全画面を解除する" : "全画面にする"}
       </button>
       {error && (
         <span
           role="alert"
-          className="rounded-lg px-2 py-1 text-sm"
-          style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
+          className="rounded-lg px-2 py-1 text-sm bg-paper text-ink"
+          style={{ fontFamily: FONT_FAMILY }}
         >
           全画面を切り替えられませんでした
         </span>
