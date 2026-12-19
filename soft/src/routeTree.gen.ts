@@ -15,6 +15,7 @@ import { Route as HidTestRouteImport } from './routes/hid-test'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as MySongsRouteImport } from './routes/my-songs'
 import { Route as PlayRouteImport } from './routes/play'
+import { Route as SongsRouteImport } from './routes/songs'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const PlayRoute = PlayRouteImport.update({
   path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SongsRoute = SongsRouteImport.update({
+  id: '/songs',
+  path: '/songs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/join': typeof JoinRoute
   '/my-songs': typeof MySongsRoute
   '/play': typeof PlayRoute
+  '/songs': typeof SongsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/join': typeof JoinRoute
   '/my-songs': typeof MySongsRoute
   '/play': typeof PlayRoute
+  '/songs': typeof SongsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,14 +79,23 @@ export interface FileRoutesById {
   '/join': typeof JoinRoute
   '/my-songs': typeof MySongsRoute
   '/play': typeof PlayRoute
+  '/songs': typeof SongsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/cheer' | '/hid-test' | '/join' | '/my-songs' | '/play'
+  fullPaths:
+    '/' | '/cheer' | '/hid-test' | '/join' | '/my-songs' | '/play' | '/songs'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cheer' | '/hid-test' | '/join' | '/my-songs' | '/play'
+  to: '/' | '/cheer' | '/hid-test' | '/join' | '/my-songs' | '/play' | '/songs'
   id:
-    '__root__' | '/' | '/cheer' | '/hid-test' | '/join' | '/my-songs' | '/play'
+    | '__root__'
+    | '/'
+    | '/cheer'
+    | '/hid-test'
+    | '/join'
+    | '/my-songs'
+    | '/play'
+    | '/songs'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -88,6 +105,7 @@ export interface RootRouteChildren {
   JoinRoute: typeof JoinRoute
   MySongsRoute: typeof MySongsRoute
   PlayRoute: typeof PlayRoute
+  SongsRoute: typeof SongsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -134,6 +152,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/songs': {
+      id: '/songs'
+      path: '/songs'
+      fullPath: '/songs'
+      preLoaderRoute: typeof SongsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -144,6 +169,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinRoute: JoinRoute,
   MySongsRoute: MySongsRoute,
   PlayRoute: PlayRoute,
+  SongsRoute: SongsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
