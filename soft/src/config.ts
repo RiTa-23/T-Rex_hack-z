@@ -713,7 +713,7 @@ export const RESULT = {
    */
   back: {
     waitMs: 2000,
-    text: " または Esc で きょくを えらびなおす",
+    text: "で きょくを えらびなおす",
     marginTop: 16,
     height: 50,
     paddingX: 23,
