@@ -88,8 +88,8 @@ function Play() {
       // pixi.js に依存するブラウザ専用のモジュールなので、SSR で読まれないようにここで読み込む。
       const { createController } = await import("#/controller/controller");
       // 曲を選ぶ画面へは、同じ部屋のまま戻る。応援しているスマホがつながったままになる。
-      // 超音波モードと QR の切り替えも引き継ぐ。じぶんの曲で遊んだあとは、じぶんの曲の画面 (/mine) に戻る。
-      const to = isMySongId(songId) ? "/mine" : "/";
+      // 超音波モードと QR の切り替えも引き継ぐ。じぶんの曲で遊んだあとは、じぶんの曲の画面 (/my-songs) に戻る。
+      const to = isMySongId(songId) ? "/my-songs" : "/";
       const back = () =>
         void navigate({
           to,
