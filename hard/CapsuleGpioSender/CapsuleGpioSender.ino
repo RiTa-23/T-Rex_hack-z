@@ -8,6 +8,8 @@
 #include <string.h>
 
 constexpr uint8_t inputPin = 3;
+constexpr uint8_t ledPin = 13;
+constexpr unsigned long ledDurationMs = 100;
 constexpr uint8_t powerHoldPin = 46;
 constexpr uint8_t gpioEventId = 2;
 constexpr uint8_t wifiChannel = 1;
@@ -16,6 +18,8 @@ constexpr unsigned int buzzerDurationMs = 100;
 const uint8_t broadcastMac[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
 TaskHandle_t senderTask = nullptr;
+bool ledActive = false;
+unsigned long ledStartMs = 0;
 
 void IRAM_ATTR onContactRise() {
     static bool hasEdge = false;
@@ -45,6 +49,8 @@ void setup() {
     M5Capsule.begin(cfg);
 
     pinMode(inputPin, INPUT);  // 外付けプルダウン抵抗を使用
+    pinMode(ledPin, OUTPUT);
+    digitalWrite(ledPin, LOW);
 
     if (!WiFi.mode(WIFI_STA) ||
         esp_wifi_set_channel(wifiChannel, WIFI_SECOND_CHAN_NONE) != ESP_OK ||
@@ -68,11 +74,19 @@ void setup() {
 }
 
 void loop() {
-    if (ulTaskNotifyTake(pdFALSE, pdMS_TO_TICKS(20)) == 0) {
+    const uint32_t pending = ulTaskNotifyTake(pdFALSE, pdMS_TO_TICKS(5));
+    if (ledActive && millis() - ledStartMs >= ledDurationMs) {
+        digitalWrite(ledPin, LOW);
+        ledActive = false;
+    }
+    if (pending == 0) {
         return;
     }
     const esp_err_t result = esp_now_send(broadcastMac, &gpioEventId, sizeof(gpioEventId));
     if (result == ESP_OK) {
+        digitalWrite(ledPin, HIGH);
+        ledStartMs = millis();
+        ledActive = true;
         Serial.println("GPIO3 HIGH: ESP-NOW event 2 queued.");
     } else {
         Serial.printf("ESP-NOW send error: %d\n", static_cast<int>(result));

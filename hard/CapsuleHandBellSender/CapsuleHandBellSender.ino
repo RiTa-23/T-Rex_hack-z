@@ -5,11 +5,11 @@
 #include <math.h>
 #include <string.h>
 
-constexpr float hitThresholdG = 0.65f;
+constexpr float hitThresholdG = 0.55f;
 constexpr float reverseThresholdG = 0.18f;
 constexpr float baselineFollow = 0.08f;
 constexpr unsigned long sampleIntervalMs = 10;
-constexpr unsigned long cooldownMs = 75;
+constexpr unsigned long cooldownMs = 180;
 constexpr unsigned long reverseHoldMs = 9;
 
 constexpr uint8_t powerHoldPin = 46;
@@ -114,10 +114,13 @@ void loop() {
         reversing = false;
     }
 
-    if (armed && forwardG >= hitThresholdG &&
-        (!hasHit || now - lastHitMs >= cooldownMs)) {
+    if (armed && forwardG >= hitThresholdG) {
         armed = false;
         reversing = false;
+        // 待ち時間中のピークは破棄し、遅れて送信しない。
+        if (hasHit && now - lastHitMs < cooldownMs) {
+            return;
+        }
         hasHit = true;
         lastHitMs = now;
 
