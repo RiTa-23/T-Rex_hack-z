@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { RESULT } from "#/config";
-import { canGoBack } from "#/controller/back";
+import { canChooseResultAction } from "#/controller/back";
 import type { Phase } from "#/controller/phase";
 import { Timeline } from "#/timeline/timeline";
 
@@ -16,21 +16,21 @@ const phasesUntil = (resultAt: number) => {
   return phases;
 };
 
-describe("canGoBack", () => {
+describe("canChooseResultAction", () => {
   it("始まるのを待っているあいだは戻れない", () => {
-    expect(canGoBack(new Timeline<Phase>(), 1000)).toBe(false);
+    expect(canChooseResultAction(new Timeline<Phase>(), 1000)).toBe(false);
   });
 
   it("演奏中と、曲が終わってリザルトが出るまでは戻れない", () => {
     const phases = phasesUntil(60_000);
-    expect(canGoBack(phases, 30_000)).toBe(false);
-    expect(canGoBack(phases, 59_000)).toBe(false);
+    expect(canChooseResultAction(phases, 30_000)).toBe(false);
+    expect(canChooseResultAction(phases, 59_000)).toBe(false);
   });
 
   it("リザルトが出た直後は戻れず、waitMs が過ぎたら戻れる", () => {
     const phases = phasesUntil(60_000);
-    expect(canGoBack(phases, 60_000)).toBe(false);
-    expect(canGoBack(phases, 60_000 + RESULT.back.waitMs - 1)).toBe(false);
-    expect(canGoBack(phases, 60_000 + RESULT.back.waitMs)).toBe(true);
+    expect(canChooseResultAction(phases, 60_000)).toBe(false);
+    expect(canChooseResultAction(phases, 60_000 + RESULT.actions.waitMs - 1)).toBe(false);
+    expect(canChooseResultAction(phases, 60_000 + RESULT.actions.waitMs)).toBe(true);
   });
 });

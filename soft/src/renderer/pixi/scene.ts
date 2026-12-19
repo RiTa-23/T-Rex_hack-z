@@ -1,4 +1,5 @@
 import { Container, type Renderer } from "pixi.js";
+import type { ResultActions } from "#/controller/back";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { creditOf, type Song } from "#/score/chart";
 import { createPowerGlow } from "#/renderer/pixi/cheer-power";
@@ -15,6 +16,7 @@ export async function createScene(
   state: ReadonlyPlayState,
   joinUrl: string,
   song: Song,
+  resultActions: ResultActions,
 ) {
   // 文字は書体が届いてから作る。先に作ると、代わりの書体で描いたまま残る。
   const [background, parts] = await Promise.all([
@@ -29,7 +31,7 @@ export async function createScene(
       createPowerGlow(renderer, state),
       createPenlights(renderer, state, song),
       parts,
-      createMessages(renderer, state, joinUrl, creditOf(song)),
+      createMessages(renderer, state, joinUrl, creditOf(song), resultActions),
     ],
   });
 }

@@ -481,19 +481,19 @@ export const RESULT = {
    */
   withRanking: { x: 735 },
   ranking: { x: 1580, y: 400, scale: 1.3 },
-  /**
-   * 曲を選ぶ画面へ戻る案内。リザルトが出てから waitMs 後に、札の下へ出す。それまでは叩いても戻らない。
-   * 戻るのは、曲を選ぶ画面で「もどる」の楽器 (SONG_SELECT.cancel) を叩いたとき。text はその楽器の名前のうしろに続ける。
-   * y は札の中心から文字の中心まで。fadeMs で現れ、ゆっくり上下に揺れる。
-   */
-  back: {
+  /** スコアの下に並べるボタン。waitMs が過ぎると操作を受け付ける。 */
+  actions: {
     waitMs: 2000,
-    text: "で きょくを えらびなおす",
-    y: 330,
-    fontSize: 48,
-    outlineWidth: 10,
     fadeMs: 400,
-    bob: { height: 8, periodMs: 1600 },
+    y: 360,
+    width: 520,
+    height: 140,
+    gap: 32,
+    radius: 28,
+    labelSize: 48,
+    hintSize: 32,
+    replayLabel: "もう一度遊ぶ",
+    backLabel: "楽曲を選ぶ",
   },
 } as const;
 
