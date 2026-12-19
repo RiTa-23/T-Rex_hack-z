@@ -61,8 +61,8 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
     header.view.visible = back.visible = !only;
     stage.scale.set(only ? DANCE.zoom : 1);
     const beat = since / (60_000 / DANCE.bpm);
-    clear.view.visible = only;
     if (only) clear.show(result.points, beat);
+    else clear.view.visible = false;
     header.view.y = top;
     header.show(result, since);
     const winners = new Set(result.best.map(({ id }) => id));
@@ -90,7 +90,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
   return view;
 }
 
-// 「ゲームクリア!」とチームの点数。どちらも決まった拍にふくらんで出る。
+// 「ゲームクリア!」とチームの点数。跳ねる拍に、そろってふくらんで出る。
 function createClear() {
   const title = createOutlinedText(CLEAR.title);
   title.text = CLEAR.title.text;
@@ -100,16 +100,15 @@ function createClear() {
   const view = new Container({ children: [title, score] });
   view.x = SCREEN.width / 2;
 
-  const appear = (word: Container, beat: number) => {
-    word.visible = beat >= 0;
-    word.scale.set(pop(beat / CLEAR.pop.beats, CLEAR.pop.from, 1));
-  };
   return {
     view,
     show: (points: number, beat: number) => {
       score.text = `${CLEAR.score.label}${points.toLocaleString()}`;
-      appear(title, beat - CLEAR.title.beat);
-      appear(score, beat - CLEAR.score.beat);
+      const since = beat - CLEAR.beat;
+      view.visible = since >= 0;
+      for (const word of [title, score]) {
+        word.scale.set(pop(since / CLEAR.pop.beats, CLEAR.pop.from, 1));
+      }
     },
   };
 }
