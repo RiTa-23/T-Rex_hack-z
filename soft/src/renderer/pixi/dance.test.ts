@@ -31,9 +31,10 @@ describe("dancePose", () => {
     expect(dancePose(jumpBeat + 1, 1, "fc").y).toBe(0);
   });
 
-  test("オールパーフェクトは 4 回まわり、止まったまま空中にとどまってから着地する", () => {
+  test("オールパーフェクトは 4 回まわり、大きくなって傾いたまま空中にとどまってから着地する", () => {
     const stopped = dancePose(jumpBeat + ap.beats * 0.7, 1, "ap");
-    expect(stopped.spin).toBeCloseTo(360 * ap.turns);
+    expect(stopped.spin).toBeCloseTo(360 * ap.turns + ap.stopTilt);
+    expect(stopped.scaleX).toBeGreaterThan(1);
     expect(stopped.y).toBeCloseTo(ap.height);
     expect(dancePose(jumpBeat + 1.5, 1, "ap").jumping).toBe(true);
     expect(dancePose(jumpBeat + ap.beats, 1, "ap").y).toBe(0);

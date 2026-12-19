@@ -213,7 +213,7 @@ export const DANCE = {
   fc: { heightScale: 1.75, turns: 1, up: 0.2, down: 0.3, spin: [0.06, 0.74] },
   /**
    * オールパーフェクトのパート。beats 拍のあいだ飛ぶ。ほかのパートが着地する拍でまわりおえてピタッと止まり、
-   * 空中にとどまってから、拍の頭に着地する。
+   * 空中にとどまってから、拍の頭に着地する。まわりながら grow 倍まで大きくなり、stopTilt 度だけ傾いて止まる。
    */
   ap: {
     height: 390,
@@ -223,5 +223,7 @@ export const DANCE = {
     down: 0.1,
     spin: [0.03, 0.5],
     landSquash: 0.45,
+    grow: 1.1,
+    stopTilt: 10,
   },
 } as const;

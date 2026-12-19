@@ -50,6 +50,7 @@ export function dancePose(beat: number, rate: number, grade: DanceGrade): DanceP
   let tilt = step.tilt * side * Math.sin(Math.PI * phase);
   let spin = 0;
   let jumping = false;
+  let grow = 1;
 
   const crouching = (beat - (jumpBeat - crouch.beats)) / crouch.beats;
   if (crouching >= 0 && crouching < 1) {
@@ -75,8 +76,13 @@ export function dancePose(beat: number, rate: number, grade: DanceGrade): DanceP
       air = hang(ratio, special.up, special.down);
       y = (grade === "ap" ? ap.height : height * fc.heightScale) * air;
       tilt = 0;
-      // オールパーフェクトは、同じ速さでまわってピタッと止まる。
-      spin = 360 * special.turns * (grade === "ap" ? turning : easeInOut(turning));
+      if (grade === "ap") {
+        // 同じ速さでまわって、ピタッと止まる。
+        spin = (360 * ap.turns + ap.stopTilt) * turning;
+        grow = lerp(1, ap.grow, turning);
+      } else {
+        spin = 360 * fc.turns * easeInOut(turning);
+      }
     }
   }
 
@@ -97,8 +103,8 @@ export function dancePose(beat: number, rate: number, grade: DanceGrade): DanceP
     y,
     tilt,
     spin,
-    scaleX: 1 + squash * 0.8 - stretch.thin * air,
-    scaleY: 1 - squash + stretch.tall * air,
+    scaleX: grow * (1 + squash * 0.8 - stretch.thin * air),
+    scaleY: grow * (1 - squash + stretch.tall * air),
     jumping,
   };
 }
