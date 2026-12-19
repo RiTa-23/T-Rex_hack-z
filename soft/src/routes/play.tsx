@@ -2,7 +2,9 @@ import { useEffect, useRef } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
 import type { Controller } from "#/controller/controller";
-import { findSong, isCustomSongMissing, readSong, type SongSearch } from "#/score/songs";
+import { isMySongId } from "#/my-songs/id";
+import type { Song } from "#/score/chart";
+import { findSong, readSong, type SongSearch } from "#/score/songs";
 import {
   isUltrasonicOn,
   keepUltrasonic,
@@ -21,15 +23,7 @@ export const Route = createFileRoute("/play")({
   }),
   // 部屋を指定せずに開いたら、新しい部屋を作って URL に入れる。選んだ曲はそのまま残す。
   // URL に残すので、読み込み直しても同じ部屋のままで、つながっているスマホも離れない。
-  // 持ち込んだ曲は端末のメモリにしかないので、読み込み直すと消える。そのときは曲を選ぶ画面に戻る。
   beforeLoad: ({ search }) => {
-    if (isCustomSongMissing(search)) {
-      throw redirect({
-        to: "/",
-        search: { ...(search.room && { room: search.room }), ...keepUltrasonic(search) },
-        replace: true,
-      });
-    }
     if (!search.room) {
       throw redirect({ to: "/play", search: { ...search, room: createRoomName() }, replace: true });
     }
@@ -40,7 +34,7 @@ export const Route = createFileRoute("/play")({
 function Play() {
   const { room } = Route.useRouteContext();
   const search = Route.useSearch();
-  const song = findSong(search);
+  const songId = search.song;
   const ultrasonic = isUltrasonicOn(search);
   const keep = keepUltrasonic(search).ultrasonic;
   const navigate = useNavigate();
@@ -52,18 +46,28 @@ function Play() {
 
     let disposed = false;
     let controller: Controller | undefined;
+    let release: (() => void) | undefined;
 
     void (async () => {
       // pixi.js に依存するブラウザ専用のモジュールなので、SSR で読まれないようにここで読み込む。
       const { createController } = await import("#/controller/controller");
       // 曲を選ぶ画面へは、同じ部屋のまま戻る。応援しているスマホがつながったままになる。
-      // 超音波モードの切り替えも引き継ぐ。
+      // 超音波モードの切り替えも引き継ぐ。じぶんの曲で遊んだあとは、じぶんの曲の画面 (/mine) に戻る。
+      const to = isMySongId(songId) ? "/mine" : "/";
       const back = () =>
-        void navigate({
-          to: "/",
-          search: { room, ...(keep !== undefined && { ultrasonic: keep }) },
-        });
-      const created = await createController(host, room, song, back, ultrasonic);
+        void navigate({ to, search: { room, ...(keep !== undefined && { ultrasonic: keep }) } });
+      const loaded = await loadSong(songId);
+      if (disposed) {
+        loaded?.release();
+        return;
+      }
+      // じぶんの曲が見つからなければ (消したあとなど)、じぶんの曲の画面に戻る。
+      if (!loaded) {
+        back();
+        return;
+      }
+      release = loaded.release;
+      const created = await createController(host, room, loaded.song, back, ultrasonic);
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
         created.unmount();
@@ -76,8 +80,20 @@ function Play() {
     return () => {
       disposed = true;
       controller?.unmount();
+      release?.();
     };
-  }, [room, song, navigate, ultrasonic, keep]);
+  }, [room, songId, navigate, ultrasonic, keep]);
 
   return <div ref={hostRef} className="h-dvh w-full overflow-hidden" />;
+}
+
+// 遊ぶ曲。用意してある曲はそのまま、じぶんの曲は端末 (IndexedDB) から読み込む。
+// じぶんの曲の音は blob: の URL で渡すので、遊び終わったら release で手放す。見つからなければ undefined。
+async function loadSong(
+  id: string | undefined,
+): Promise<{ song: Song; release: () => void } | undefined> {
+  if (!isMySongId(id)) return { song: findSong({ song: id }), release: () => {} };
+  const { getMySong, toPlayableSong } = await import("#/my-songs/store");
+  const record = await getMySong(id);
+  return record && toPlayableSong(record);
 }

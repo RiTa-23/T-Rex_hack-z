@@ -2,8 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { APPROACH_MS, PARTS } from "#/config";
 import { createScore, creditOf, STEPS_PER_BAR, toSteps } from "#/score/chart";
-import { CUSTOM_SONG_ID, setCustomSong } from "#/score/custom-song";
-import { DEFAULT_SONG, findSong, isCustomSongMissing, readSong, SONGS } from "#/score/songs";
+import { isMySongId } from "#/my-songs/id";
+import { DEFAULT_SONG, findSong, readSong, SONGS } from "#/score/songs";
 
 describe.each(SONGS)("$title の譜面", (song) => {
   it.each(song.sections)(
@@ -51,8 +51,8 @@ describe("曲の一覧", () => {
     for (const id of ids) expect(id).toMatch(/^[a-z0-9-]+$/);
   });
 
-  it("持ち込んだ曲の id とは重ならない", () => {
-    expect(SONGS.map(({ id }) => id)).not.toContain(CUSTOM_SONG_ID);
+  it("じぶんの曲の id の形とは重ならない", () => {
+    for (const { id } of SONGS) expect(isMySongId(id)).toBe(false);
   });
 });
 
@@ -73,19 +73,13 @@ describe("readSong と findSong", () => {
   });
 });
 
-describe("持ち込んだ曲 (じぶんの きょく)", () => {
-  it("作る前は、?song= に書いてあっても先頭の曲になり、ないことが分かる", () => {
-    expect(readSong({ song: CUSTOM_SONG_ID })).toEqual({ song: CUSTOM_SONG_ID });
-    expect(isCustomSongMissing({ song: CUSTOM_SONG_ID })).toBe(true);
-    expect(findSong({ song: CUSTOM_SONG_ID })).toBe(DEFAULT_SONG);
+describe("じぶんの曲の id", () => {
+  it("?song= に書いてあれば読む (中身は /play が端末から読み出す)", () => {
+    expect(readSong({ song: "my-0123abcd" })).toEqual({ song: "my-0123abcd" });
+    expect(readSong({ song: "my-xyz" })).toEqual({});
   });
 
-  it("作ったあとは、その曲で遊ぶ", () => {
-    const song = { ...DEFAULT_SONG, id: CUSTOM_SONG_ID, music: "blob:test" };
-    setCustomSong(song);
-    expect(isCustomSongMissing({ song: CUSTOM_SONG_ID })).toBe(false);
-    expect(findSong({ song: CUSTOM_SONG_ID })).toBe(song);
-    // ほかの曲を選んだときは、持ち込んだ曲の有無を気にしない。
-    expect(isCustomSongMissing({ song: "burning-heart" })).toBe(false);
+  it("findSong は用意してある曲だけを探すので、先頭の曲になる", () => {
+    expect(findSong({ song: "my-0123abcd" })).toBe(DEFAULT_SONG);
   });
 });
