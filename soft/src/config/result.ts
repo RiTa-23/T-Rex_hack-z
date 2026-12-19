@@ -227,3 +227,21 @@ export const DANCE = {
     stopTilt: 10,
   },
 } as const;
+
+/**
+ * キャラだけのリザルトに出すことば。キャラの後ろに、画面の中央にそろえて置く。
+ * title は跳ねる拍に、score はその着地の拍に、ふくらんで出る。beat は DANCE の拍。
+ */
+export const CLEAR = {
+  title: {
+    text: "ゲームクリア!",
+    y: 190,
+    fontSize: 150,
+    outlineWidth: 18,
+    fill: COLORS.gold,
+    beat: DANCE.jumpBeat,
+  },
+  score: { label: "スコア: ", y: 360, fontSize: 84, outlineWidth: 12, beat: DANCE.jumpBeat + 1 },
+  /** 出た瞬間のふくらみ。from の大きさから始め、beats 拍でふくらみきる。 */
+  pop: { from: 1.8, beats: 1 },
+} as const;

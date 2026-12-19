@@ -4,6 +4,7 @@ import { cssColor } from "#/css-color";
 import {
   CHARACTER,
   CHEER,
+  CLEAR,
   DANCE,
   PART,
   PARTS,
@@ -16,10 +17,10 @@ import { latestPhaseOf } from "#/controller/phase";
 import { generateResult, type ResultSummary } from "#/controller/result";
 import { resultPraise } from "#/controller/result-praise";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { lerp, sway } from "#/renderer/pixi/easing";
+import { lerp, pop, sway } from "#/renderer/pixi/easing";
 import { coverScreen } from "#/renderer/pixi/fit";
 import { createResultPart, lineUp } from "#/renderer/pixi/result-part";
-import { createText, fitText } from "#/renderer/pixi/text";
+import { createOutlinedText, createText, fitText } from "#/renderer/pixi/text";
 
 // リザルト。「おしまい!」のあとに、プレイ画面をまるごと覆って出す。
 // 上から、見出しとお祝いのことばとチームの点数・キャラと楽器ごとの札・会場の応援のランキング・戻る案内。
@@ -31,13 +32,14 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
   const parts = await Promise.all(PARTS.map(createResultPart));
   const ranking = createRanking();
   const back = createBack();
+  const clear = createClear();
 
   const stage = new Container({ children: parts.map(({ view }) => view) });
   stage.pivot.set(SCREEN.width / 2, CHARACTER.bottom);
   stage.position.copyFrom(stage.pivot);
 
   const view = new Container({
-    children: [backdrop, header.view, stage, ranking.view, back],
+    children: [backdrop, header.view, clear.view, stage, ranking.view, back],
   });
   view.visible = false;
   view.onRender = () => {
@@ -58,6 +60,9 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
     const only = RESULT.charactersOnly;
     header.view.visible = back.visible = !only;
     stage.scale.set(only ? DANCE.zoom : 1);
+    const beat = since / (60_000 / DANCE.bpm);
+    clear.view.visible = only;
+    if (only) clear.show(result.points, beat);
     header.view.y = top;
     header.show(result, since);
     const winners = new Set(result.best.map(({ id }) => id));
@@ -74,7 +79,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
         result.parts[index],
         winners.has(PARTS[index].id),
         since - index * partsStyle.bob.delayMs,
-        only ? { beat: since / (60_000 / DANCE.bpm), rate: result.percentage / 100 } : undefined,
+        only ? { beat, rate: result.percentage / 100 } : undefined,
       );
     }
     ranking.view.y = top + headerHeight + partsHeight + partsStyle.marginBottom;
@@ -83,6 +88,30 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
     back.y = top + backTop + RESULT.back.marginTop;
   };
   return view;
+}
+
+// 「ゲームクリア!」とチームの点数。どちらも決まった拍にふくらんで出る。
+function createClear() {
+  const title = createOutlinedText(CLEAR.title);
+  title.text = CLEAR.title.text;
+  title.y = CLEAR.title.y;
+  const score = createOutlinedText(CLEAR.score);
+  score.y = CLEAR.score.y;
+  const view = new Container({ children: [title, score] });
+  view.x = SCREEN.width / 2;
+
+  const appear = (word: Container, beat: number) => {
+    word.visible = beat >= 0;
+    word.scale.set(pop(beat / CLEAR.pop.beats, CLEAR.pop.from, 1));
+  };
+  return {
+    view,
+    show: (points: number, beat: number) => {
+      score.text = `${CLEAR.score.label}${points.toLocaleString()}`;
+      appear(title, beat - CLEAR.title.beat);
+      appear(score, beat - CLEAR.score.beat);
+    },
+  };
 }
 
 // 見えている範囲いっぱいに敷く下地。中心から外へ楕円に色が変わる。小さな canvas に描いて、その大きさに引きのばす。
