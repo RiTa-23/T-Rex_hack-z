@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, Texture, type Text } from "pixi.js";
 import { cssColor } from "#/css-color";
-import { CLEAR, JUDGE_EFFECT, RESULT, TEXTURES, type Part } from "#/config";
+import { CLEAR, DANCE, JUDGE_EFFECT, RESULT, TEXTURES, type Part } from "#/config";
 import type { ResultSummary } from "#/controller/result";
 import { loadTexture } from "#/renderer/pixi/character";
 import { dancePose, REST_POSE } from "#/renderer/pixi/dance";
@@ -33,7 +33,7 @@ export async function createResultPart(part: Part) {
   card.view.y = RESULT.parts.card.top - pivotY;
 
   const points = createOutlinedText(CLEAR.partPoints);
-  points.y = figureStyle.top - pivotY - CLEAR.partPoints.gap;
+  const pointsY = figureStyle.top - pivotY - CLEAR.partPoints.gap;
 
   const view = new Container({ children: [label, points, figure, card.view] });
   return {
@@ -63,6 +63,7 @@ export async function createResultPart(part: Part) {
       points.visible = RESULT.charactersOnly;
       const counted = Math.min(1, Math.max(0, (dance?.beat ?? 0) / CLEAR.partPoints.countBeats));
       points.text = Math.round(result.points * counted).toLocaleString();
+      points.y = pointsY - (CLEAR.partPoints.rise / DANCE.zoom) * counted;
       figure.angle = pose.tilt;
       figure.scale.set(pose.scaleX, pose.scaleY);
       character.angle = pose.spin;
