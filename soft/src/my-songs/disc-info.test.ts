@@ -6,9 +6,10 @@ import type { Folder } from "#/my-songs/folder";
 
 const TOC: Toc = { first: 1, last: 2, leadout: 40_000, offsets: [150, 20_000] };
 
-const track = (position: number, title: string, artist?: string) => ({
+const track = (position: number, title: string, artist?: string, length?: number) => ({
   position,
   title,
+  length,
   ...(artist && { "artist-credit": [{ name: artist }] }),
 });
 
@@ -72,6 +73,27 @@ describe("MusicBrainz の答えからアルバムを選ぶ", () => {
     expect(found?.covers[0]).toBe("https://coverartarchive.org/release/art/front-500");
   });
 
+  it("あいまい検索で曲の数が同じディスクが並んだら、曲の長さが TOC に近いほうを選ぶ", () => {
+    // TOC の曲の長さは やく 264.7 秒と 266.7 秒。
+    const found = pickRelease(
+      {
+        releases: [
+          {
+            id: "two-discs",
+            "cover-art-archive": { front: true },
+            media: [
+              { tracks: [track(1, "べつ", "A", 100_000), track(2, "べつ", "A", 400_000)] },
+              { tracks: [track(1, "これ", "A", 265_000), track(2, "これ", "A", 263_000)] },
+            ],
+          },
+        ],
+      },
+      "ID",
+      TOC,
+    );
+    expect(found?.info.tracks[0].title).toBe("これ");
+  });
+
   it("合うものがなければ undefined", () => {
     expect(pickRelease(undefined, "ID", TOC)).toBeUndefined();
     expect(pickRelease({ releases: [{ id: "x", media: [] }] }, "ID", TOC)).toBeUndefined();
@@ -101,6 +123,16 @@ describe("フォルダの曲と CD の曲を合わせる", () => {
     });
   });
 
+  it("同じトラック番号のファイルが 2 つあれば、どちらにも付けない", () => {
+    const folder: Folder = {
+      name: "CD",
+      files: [new File([], "1 a.aiff"), new File([], "1 b.aiff"), new File([], "2 c.aiff")],
+    };
+    expect(trackMetaOf(info, folder, 0)).toBeUndefined();
+    expect(trackMetaOf(info, folder, 1)).toBeUndefined();
+    expect(trackMetaOf(info, folder, 2)?.title).toBe("に");
+  });
+
   it("番号がなければ並びの順で合わせる", () => {
     const folder: Folder = { name: "CD", files: [new File([], "a.aiff"), new File([], "b.aiff")] };
     expect(trackMetaOf(info, folder, 1)?.title).toBe("に");
@@ -108,6 +140,21 @@ describe("フォルダの曲と CD の曲を合わせる", () => {
 });
 
 describe("フォルダから TOC を読む", () => {
+  it(".TOC.plist が読めなければ、AIFF の長さから組み立てる", async () => {
+    const toc = new File([], ".TOC.plist");
+    toc.text = () => Promise.reject(new Error("よめない"));
+    // 頭だけの AIFF (COMM のフレーム数が 588 × 100)。
+    const head = new Uint8Array(12 + 8 + 18);
+    const view = new DataView(head.buffer);
+    head.set(new TextEncoder().encode("FORM"), 0);
+    head.set(new TextEncoder().encode("AIFF"), 8);
+    head.set(new TextEncoder().encode("COMM"), 12);
+    view.setUint32(16, 18);
+    view.setUint32(22, 588 * 100);
+    const folder: Folder = { name: "CD", files: [new File([head], "1 a.aiff")], toc };
+    expect(await readToc(folder)).toEqual({ first: 1, last: 1, leadout: 250, offsets: [150] });
+  });
+
   it(".TOC.plist がなく、AIFF でない曲があれば探さない", async () => {
     const folder: Folder = { name: "x", files: [new File(["abc"], "a.mp3")] };
     expect(await readToc(folder)).toBeUndefined();
