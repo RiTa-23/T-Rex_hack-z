@@ -74,7 +74,7 @@ export const PARTS = [
     name: "カスタネット",
     image: castanets,
     hitImage: castanetsHit,
-    color: 0xa9d6a0,
+    color: 0x9cc7e6,
     key: "KeyD",
   },
   {
@@ -82,7 +82,7 @@ export const PARTS = [
     name: "トライアングル",
     image: triangle,
     hitImage: triangleHit,
-    color: 0x9cc7e6,
+    color: 0xa9d6a0,
     key: "KeyF",
   },
 ] as const;
