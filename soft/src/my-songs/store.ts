@@ -16,11 +16,6 @@ export type MySongRecord = {
   analysis: Analysis;
   /** analysis を作ったときの解析のしくみの版 (ANALYSIS_VERSION)。 */
   version: number;
-  /** CD から入れて、MusicBrainz で見つかったときだけある (my-songs/disc-info.ts)。 */
-  artist?: string;
-  album?: string;
-  /** ジャケットの画像。取れなかったときは、その URL。 */
-  cover?: Blob | string;
 };
 
 export { MY_SONG_ARTIST } from "#/score/chart";
@@ -67,8 +62,8 @@ export function toPreviewSong(record: MySongRecord): Song {
   return songOf(record, "");
 }
 
-function songOf({ id, title, artist, analysis }: MySongRecord, music: string): Song {
-  return toSong(analysis, { id, title, artist: artist || MY_SONG_ARTIST, music, gain: 1 });
+function songOf({ id, title, analysis }: MySongRecord, music: string): Song {
+  return toSong(analysis, { id, title, artist: MY_SONG_ARTIST, music, gain: 1 });
 }
 
 function open(): Promise<IDBDatabase> {
