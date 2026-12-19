@@ -2,6 +2,7 @@ import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-rout
 import { expect, it } from "vite-plus/test";
 
 import { cheerUrl, createRoomName, readRoom } from "#/cheer/room-name";
+import { ULTRASONIC } from "#/config";
 import { isUltrasonicOn, readUltrasonic } from "#/ultrasonic/mode";
 
 it("部屋の名前は、英字で始まる英小文字と数字の 6 文字", () => {
@@ -39,10 +40,14 @@ it("応援のページの URL は、ゲーム画面と同じ部屋を指す", ()
   expect(cheerUrl("https://example.com", "ab12cd")).toBe("https://example.com/cheer?room=ab12cd");
 });
 
-it("超音波モードなら、QR の URL でもスマホを超音波モードにする", () => {
-  const url = new URL(cheerUrl("https://example.com", "ab12cd", true));
-  expect(url.searchParams.get("ultrasonic")).toBe("true");
-  expect(isUltrasonicOn(readUltrasonic(defaultParseSearch(url.search)))).toBe(true);
+it("QR の URL は、超音波モードが設定どおりなら ?ultrasonic= を付けず、違うときだけ付ける", () => {
+  for (const ultrasonic of [true, false]) {
+    const url = new URL(cheerUrl("https://example.com", "ab12cd", ultrasonic));
+    const expected = ultrasonic === ULTRASONIC.enabled ? null : String(ultrasonic);
+    expect(url.searchParams.get("ultrasonic")).toBe(expected);
+    // スマホは、ゲーム画面と同じモードになる。
+    expect(isUltrasonicOn(readUltrasonic(defaultParseSearch(url.search)))).toBe(ultrasonic);
+  }
 });
 
 it("数として読める名前を指定しても、QR から開いたスマホは同じ部屋に入る", () => {
