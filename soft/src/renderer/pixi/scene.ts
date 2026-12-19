@@ -8,6 +8,7 @@ import { loadFont } from "./font";
 import { createMessages } from "./message";
 import { createParts } from "./parts";
 import { createPenlights } from "./penlights";
+import { createResult } from "./result";
 import { createSheet } from "./sheet";
 
 // プレイ画面の描画全体。層を奥から順に重ねるだけ。画面への合わせ方は、それぞれの層が自分で持つ。
@@ -25,6 +26,8 @@ export async function createScene(
     createBackground(renderer, state, song),
     loadFont(),
   ]);
+  // リザルトも文字を作るので、書体が届いてから作る。
+  const result = await createResult(renderer, state);
 
   return new Container({
     children: [
@@ -34,6 +37,8 @@ export async function createScene(
       createPenlights(renderer, state, song),
       parts,
       createMessages(renderer, state, joinUrl, song, joinCode),
+      // リザルトは、ほかの層をまるごと覆っていちばん手前に出す。
+      result,
     ],
   });
 }

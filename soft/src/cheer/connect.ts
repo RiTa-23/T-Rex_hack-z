@@ -1,5 +1,4 @@
 import { PartySocket } from "partysocket";
-import { createTallyStore } from "#/cheer/tally-store";
 import { createLatency } from "#/cheer/latency";
 import {
   ageStage,
@@ -70,8 +69,6 @@ export type ScreenConnection = {
   /** いまの進み具合を伝える。毎フレーム呼んでよく、送るのは必要なときだけ。 */
   report: (stage: CheerStage) => void;
   close: () => void;
-  getTally: () => CheerTally | undefined;
-  subscribeTally: (listener: () => void) => () => void;
 };
 
 /** ゲーム画面としてつなぐ。進み具合をスマホに伝え、会場の応援の集計を受け取る。 */
@@ -80,7 +77,6 @@ export function connectScreen(
   onTally: (tally: CheerTally) => void,
 ): ScreenConnection {
   let sent: { stage: CheerStage; at: number } | undefined;
-  const tallies = createTallyStore();
   // 見積もりが変わったら、前に送った時刻はずれているので、次の report で送り直す。
   const { socket, latency, close } = connect(room, "screen", () => {
     sent = undefined;
@@ -92,10 +88,7 @@ export function connectScreen(
   });
   socket.addEventListener("message", ({ data }) => {
     const tally = parseTally(data);
-    if (tally) {
-      onTally(tally);
-      tallies.update(tally);
-    }
+    if (tally) onTally(tally);
   });
 
   return {
@@ -107,8 +100,6 @@ export function connectScreen(
       sent = { stage, at: now };
     },
     close,
-    getTally: tallies.get,
-    subscribeTally: tallies.subscribe,
   };
 }
 

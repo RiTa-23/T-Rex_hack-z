@@ -19,3 +19,8 @@ export function easeOutBack(ratio: number) {
 export function pop(ratio: number, from: number, until: number) {
   return lerp(from, 1, easeOutBack(Math.min(1, ratio / until)));
 }
+
+/** 0 と 1 のあいだを、ゆっくり行き来する。elapsedMs が 0 のとき 0 で、halfMs かけて 1 に届き、同じ時間で 0 に戻る。 */
+export function sway(elapsedMs: number, halfMs: number) {
+  return (1 - Math.cos((elapsedMs / halfMs) * Math.PI)) / 2;
+}

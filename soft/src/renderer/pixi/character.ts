@@ -23,7 +23,8 @@ export async function createCharacter(part: Part, state: ReadonlyPlayState) {
   return view;
 }
 
-function loadTexture(src: string) {
+/** キャラの絵を読み込む。同じ絵は 1 回だけ読み込まれる。 */
+export function loadTexture(src: string) {
   return Assets.load<Texture>({
     src,
     data: { ...TEXTURES.character, resolution: TEXTURES.resolution },
