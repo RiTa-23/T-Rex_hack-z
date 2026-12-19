@@ -33,6 +33,15 @@ describe("followStage", () => {
     const powered = followStage({ ...countdown, phase: "playing", powerLeftMs: 5000 }, 20_000);
     expect(powered.powerUntil).toBe(25_000);
   });
+
+  it("超音波の区切りも、スマホの時計の時刻に置き直す", () => {
+    expect(followed.beacon).toBeNull();
+    const beacon = { nextInMs: 300, periodMs: 1040 };
+    expect(followStage({ ...countdown, beacon }, 10_000).beacon).toEqual({
+      at: 10_300,
+      periodMs: 1040,
+    });
+  });
 });
 
 describe("phaseNow", () => {

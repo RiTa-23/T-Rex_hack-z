@@ -19,6 +19,8 @@ export type FollowedStage = {
   /** おうえんパワーが終わる時刻。出ていなければ null。 */
   powerUntil: number | null;
   points: number;
+  /** 超音波のフレームの頭がスピーカーから出る時刻の 1 つと、その間隔。超音波モードでなければ null。 */
+  beacon: { at: number; periodMs: number } | null;
 };
 
 /**
@@ -37,6 +39,9 @@ export function followStage(stage: CheerStage, now: number): FollowedStage {
     gauge: stage.gauge,
     powerUntil: stage.powerLeftMs === null ? null : now + stage.powerLeftMs,
     points: stage.points,
+    beacon: stage.beacon
+      ? { at: now + stage.beacon.nextInMs, periodMs: stage.beacon.periodMs }
+      : null,
   };
 }
 

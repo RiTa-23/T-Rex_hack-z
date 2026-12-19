@@ -298,3 +298,26 @@ describe("ageStage", () => {
     expect(ageStage(waiting, 500)).toEqual(waiting);
   });
 });
+
+describe("超音波の音の区切り (beacon)", () => {
+  const withBeacon: CheerStage = { ...stage, beacon: { nextInMs: 700, periodMs: 1040 } };
+
+  it("あとから見ると、次の区切りまでの時間も減る", () => {
+    expect(ageStage(withBeacon, 500).beacon).toEqual({ nextInMs: 200, periodMs: 1040 });
+  });
+
+  it("区切りのない進み具合には付けない", () => {
+    expect(ageStage(stage, 500)).not.toHaveProperty("beacon");
+  });
+
+  it("届いた区切りを読む", () => {
+    expect(parseStage(JSON.stringify({ stage: withBeacon }))).toEqual(withBeacon);
+    expect(parseStage(JSON.stringify({ stage }))).toEqual(stage);
+  });
+
+  it("区切りが決めた形でなければ、進み具合ごと捨てる", () => {
+    for (const beacon of [null, 1, { nextInMs: 1 }, { nextInMs: 1, periodMs: 0 }]) {
+      expect(parseStage(JSON.stringify({ stage: { ...stage, beacon } }))).toBeUndefined();
+    }
+  });
+});

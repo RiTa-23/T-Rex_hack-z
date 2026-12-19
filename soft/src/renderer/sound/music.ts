@@ -1,4 +1,5 @@
 import { MUSIC } from "#/config";
+import { createLowpass } from "#/ultrasonic/lowpass";
 import type { Phase } from "#/controller/phase";
 import { planMusic } from "#/renderer/sound/music-plan";
 import type { Song } from "#/score/chart";
@@ -12,11 +13,18 @@ export type Music = {
 
 // プレイ中に流す曲。読み込み終わってから返すので、始めたときに遅れて鳴ることはない。
 // 楽器の音と違って Tone.js は使わない。音が実際に聞こえるまでの遅れ (outputLatency) を知る手段がないため。
-export async function createMusic(song: Song): Promise<Music> {
+// lowpass なら、超音波の帯域を空けておくため、高い音を削ってから流す (超音波モード)。
+export async function createMusic(song: Song, { lowpass = false } = {}): Promise<Music> {
   const context = new AudioContext();
   const level = MUSIC.volume * song.gain;
   const volume = new GainNode(context, { gain: level });
-  volume.connect(context.destination);
+  if (lowpass) {
+    const filter = createLowpass(context);
+    volume.connect(filter.input);
+    filter.output.connect(context.destination);
+  } else {
+    volume.connect(context.destination);
+  }
   const buffer = await load(context, song.music);
   let scheduled = false;
 

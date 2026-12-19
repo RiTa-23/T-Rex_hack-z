@@ -1,5 +1,5 @@
 import * as Tone from "tone";
-import type { PartId } from "#/config";
+import { ULTRASONIC, type PartId } from "#/config";
 import type { Cue } from "#/controller/cue";
 import { createCueSound } from "#/renderer/sound/cue-sound";
 import { nextStartTime } from "#/renderer/sound/start-time";
@@ -11,8 +11,19 @@ type Instrument = {
 };
 
 // 楽器ごとの音。音源ファイルがまだないので、Tone.js のシンセで作る仮の音。
-export function createSound() {
-  const output = new Tone.Volume(-6).toDestination();
+// lowpass なら、超音波の帯域を空けておくため、高い音を削ってから鳴らす (超音波モード)。
+export function createSound({ lowpass = false } = {}) {
+  const filter = lowpass
+    ? new Tone.Filter({
+        type: "lowpass",
+        frequency: ULTRASONIC.lowpass.hz,
+        // 曲と同じく、12dB/オクターブを stages 段つないだ傾きにする。
+        rolloff: (-12 * ULTRASONIC.lowpass.stages) as Tone.FilterRollOff,
+      }).toDestination()
+    : undefined;
+  const output = new Tone.Volume(-6);
+  if (filter) output.connect(filter);
+  else output.toDestination();
   const instruments: Record<PartId, Instrument> = {
     taiko: createTaiko(output),
     handbell: createHandbell(output),
@@ -42,6 +53,7 @@ export function createSound() {
       for (const instrument of Object.values(instruments)) instrument.destroy();
       cueSound.destroy();
       output.dispose();
+      filter?.dispose();
     },
   };
 }

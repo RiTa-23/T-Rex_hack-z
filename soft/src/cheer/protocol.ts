@@ -62,7 +62,16 @@ export type CheerStage = {
   powerLeftMs: number | null;
   /** チーム全体の点数。 */
   points: number;
+  /** 超音波モードで流している音の区切り。超音波モードでないとき・まだ流していないときは書かない。 */
+  beacon?: CheerBeacon;
 };
+
+/**
+ * 超音波モードで、ゲーム画面のスピーカーから流している音の区切り。
+ * nextInMs 後にフレームの頭 (チャープ) がスピーカーから出て、そのあと periodMs ごとに出る。
+ * スマホは、実際に聞こえた時刻と比べて、音が届くまでの遅れを測る。
+ */
+export type CheerBeacon = { nextInMs: number; periodMs: number };
 
 /** stage の時刻を、ms ミリ秒だけ後から見たものにする。届くまでにかかった時間を差し引くときに使う。 */
 export function ageStage(stage: CheerStage, ms: number): CheerStage {
@@ -71,6 +80,7 @@ export function ageStage(stage: CheerStage, ms: number): CheerStage {
     ...stage,
     playInMs: stage.playInMs === null ? null : stage.playInMs - ms,
     powerLeftMs: powerLeftMs !== null && powerLeftMs > 0 ? powerLeftMs : null,
+    ...(stage.beacon && { beacon: { ...stage.beacon, nextInMs: stage.beacon.nextInMs - ms } }),
   };
 }
 
@@ -192,7 +202,7 @@ export function parseStage(message: unknown): CheerStage | null | undefined {
   if (body.stage === null) return null;
   const stage = body.stage as Record<string, unknown> | undefined;
   if (typeof stage !== "object" || stage === null) return undefined;
-  const { phase, beatMs, firstBarMs, playInMs, gauge, powerLeftMs, points } = stage;
+  const { phase, beatMs, firstBarMs, playInMs, gauge, powerLeftMs, points, beacon } = stage;
   const { min, max } = CHEER.beatRangeMs;
   if (!PHASES.includes(phase as PhaseOrWaiting)) return undefined;
   if (!isFinite(beatMs) || beatMs < min || beatMs > max) return undefined;
@@ -201,6 +211,8 @@ export function parseStage(message: unknown): CheerStage | null | undefined {
   if (!isFinite(gauge) || gauge < 0 || gauge > 1) return undefined;
   if (powerLeftMs !== null && (!isFinite(powerLeftMs) || powerLeftMs <= 0)) return undefined;
   if (!isFinite(points) || points < 0) return undefined;
+  const parsedBeacon = parseBeacon(beacon);
+  if (parsedBeacon === null) return undefined;
   return {
     phase: phase as PhaseOrWaiting,
     beatMs,
@@ -209,7 +221,18 @@ export function parseStage(message: unknown): CheerStage | null | undefined {
     gauge,
     powerLeftMs,
     points,
+    ...(parsedBeacon && { beacon: parsedBeacon }),
   };
+}
+
+// 進み具合に入っている、超音波の音の区切り。書いていなければ undefined、決めた形でなければ null。
+function parseBeacon(value: unknown): CheerBeacon | undefined | null {
+  if (value === undefined) return undefined;
+  if (typeof value !== "object" || value === null) return null;
+  const { nextInMs, periodMs } = value as Record<string, unknown>;
+  const { min, max } = CHEER.beaconPeriodMs;
+  if (!isFinite(nextInMs) || !isFinite(periodMs) || periodMs < min || periodMs > max) return null;
+  return { nextInMs, periodMs };
 }
 
 // 往復の時間を測るためのやりとり。送った側の時刻を入れて送り、相手はそのまま送り返す。

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { resetsPoints, swingPoints } from "#/cheer/cheer-points";
 import { createCheerSound, type CheerSound } from "#/cheer/cheer-sound";
 import { connectAudience } from "#/cheer/connect";
@@ -30,18 +30,28 @@ import {
   FONT_FAMILY,
   PARTS,
   TEAM_POINTS,
+  ULTRASONIC,
   type Part,
 } from "#/config";
 import type { PhaseOrWaiting } from "#/controller/phase";
 import { beatMs } from "#/score/chart";
 import { DEFAULT_SONG } from "#/score/songs";
+import { beatError, createAcousticDelay, isOnBeat } from "#/ultrasonic/delay";
+import {
+  createMicrophone,
+  type Microphone,
+  type MicrophoneListener,
+} from "#/ultrasonic/microphone";
+import { isUltrasonicOn, readUltrasonic, type UltrasonicSearch } from "#/ultrasonic/mode";
 
 export const Route = createFileRoute("/cheer")({
   component: Cheer,
   // /cheer?debug で開くと、センサーの値を画面に出す。実機で CHEER の数値を決めるときに使う。
-  validateSearch: (search): RoomSearch & { debug?: true } => ({
+  // ?ultrasonic=1 で超音波モード。部屋を音で探せるようにし、参加したら音で遅れを測る。
+  validateSearch: (search): RoomSearch & { debug?: true } & UltrasonicSearch => ({
     ...readRoom(search),
     ...("debug" in search ? { debug: true } : {}),
+    ...readUltrasonic(search),
   }),
 });
 
@@ -50,14 +60,15 @@ const PAPER = cssColor(COLORS.paper);
 const GOLD = cssColor(CHEER_POWER.color);
 const { vibrate: VIBRATE } = CHEER.feedback;
 
-/** name は、ランキングに出す名前。 */
-type Started = { motion: boolean; sound: CheerSound; name: string };
+/** name は、ランキングに出す名前。microphone は、超音波モードで音の遅れを測るときのマイク。 */
+type Started = { motion: boolean; sound: CheerSound; name: string; microphone?: Microphone };
 
 // 観客がスマホで開く応援の画面。始めると画面全体がペンライトになる。
 // ゲーム画面の進み具合に合わせて、カウントダウンや拍、おうえんパワーを、画面・音・振動で返す。
 // リザルトのあともつながったままで、ゲーム画面が次の曲を始めたら、そのまま応援に戻る。
 function Cheer() {
   const search = Route.useSearch();
+  const ultrasonic = isUltrasonicOn(search);
   // 始めるまでは undefined。motion はセンサーを使えるか。
   const [started, setStarted] = useState<Started>();
   const [name, setName] = useState("");
@@ -72,15 +83,26 @@ function Cheer() {
     if (!ready) return;
     // iPhone のため、許可はほかの処理を挟まずに最初に求める。
     const asking = requestMotion();
-    // 音も、ボタンを押した処理の中で用意しないと鳴らせない。
+    // 音も、ボタンを押した処理の中で用意しないと鳴らせない。マイクも同じ。
     const sound = createCheerSound();
+    // 超音波モードなら、ゲーム画面の音が届くまでの遅れを測るためにマイクを使う。使えなくても応援はできる。
+    const microphone = ultrasonic ? tryMicrophone() : undefined;
     const motion = await asking;
     const cleaned = cleanName(name);
     localStorage.setItem(CHEER.name.storageKey, cleaned);
-    setStarted({ motion, sound, name: cleaned });
+    setStarted({ motion, sound, name: cleaned, microphone });
   };
 
-  useEffect(() => (started ? () => started.sound.close() : undefined), [started]);
+  useEffect(
+    () =>
+      started
+        ? () => {
+            started.sound.close();
+            started.microphone?.close();
+          }
+        : undefined,
+    [started],
+  );
 
   return (
     <div
@@ -99,6 +121,7 @@ function Cheer() {
             <br />
             よみとってね
           </h1>
+          {ultrasonic && <SoundSearch debug={search.debug} />}
         </div>
       ) : !started ? (
         // 名前を入れてから参加する。名前は、ゲーム画面とスマホのランキングに出る。
@@ -151,7 +174,7 @@ type View = {
   points: number;
 };
 
-function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
+function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProps) {
   const lightRef = useRef<HTMLDivElement>(null);
   const beatRef = useRef<HTMLDivElement>(null);
   const gaugeRef = useRef<HTMLDivElement>(null);
@@ -160,6 +183,10 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
   const gainRef = useRef<HTMLSpanElement>(null);
   const swingRef = useRef<(time: number) => void>(undefined);
   const [inRhythm, setInRhythm] = useState(false);
+  // 超音波で測った、会場の音がスマホに届くまでの遅れ。測れるまでは undefined。
+  const [delayMs, setDelayMs] = useState<number>();
+  // 拍の頭にも合わせて振れているか。遅れを測れたときだけ見る。
+  const [onBeat, setOnBeat] = useState(false);
   // タップで応援してもらうか。センサーの値が来ているあいだは、握った指が触れても数えない。
   const [byTap, setByTap] = useState(!motion);
   const byTapRef = useRef(byTap);
@@ -199,6 +226,18 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
     };
     // 届くまでと、つながらないときは、曲を指定しないときの曲の長さを使う。
     const beat = () => followed?.beatMs ?? beatMs(DEFAULT_SONG);
+    // 超音波のチャープが聞こえた時刻と、ゲーム画面から届いた区切りの時刻を比べて、遅れを測る。
+    const acoustic = createAcousticDelay();
+    // 最後に振ったときの、拍の頭からのずれ。?debug で出す。
+    let lastError: number | undefined;
+    microphone?.listen({
+      onChirp: (heardAt) => {
+        if (!followed?.beacon) return;
+        acoustic.add(heardAt, followed.beacon);
+        const measured = acoustic.delayMs();
+        if (measured !== undefined) setDelayMs(Math.round(measured));
+      },
+    });
 
     const connection = connectAudience(room, name, {
       onBoard: setBoard,
@@ -235,10 +274,19 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
       setInRhythm(matched);
       connection.report({ level: matched ? "rhythm" : "swing" });
       const now = performance.now();
+      // 遅れを測れていれば、会場で聞こえている拍の頭にも合っているかを見る。
+      const delay = acoustic.delayMs();
+      lastError =
+        followed && delay !== undefined && phaseNow(followed, now) === "playing"
+          ? beatError(followed, time, delay)
+          : undefined;
+      const beatMatched = matched && isOnBeat(lastError, beat());
+      setOnBeat(beatMatched);
       const gained = swingPoints({
         phase: followed ? phaseNow(followed, now) : undefined,
         matched,
         powered: followed ? isPowered(followed, now) : false,
+        onBeat: beatMatched,
       });
       if (gained > 0) {
         setMine(Math.min(mine + gained, CHEER.points.max));
@@ -251,6 +299,7 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
       resting = setTimeout(() => {
         times = [];
         setInRhythm(false);
+        setOnBeat(false);
         connection.report({ level: "rest" });
       }, beat() * CHEER.rhythm.restBeats);
     };
@@ -321,6 +370,7 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
       cancelAnimationFrame(frame);
       clearTimeout(resting);
       stopWatching?.();
+      microphone?.listen({});
       connection.close();
     };
 
@@ -335,14 +385,17 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
         if (!debugRef.current) return;
         fastest = Math.max(fastest, speed);
         const intervals = times.slice(1).map((time, index) => Math.round(time - times[index]));
-        debugRef.current.textContent = `はやさ ${Math.round(speed)} / さいだい ${Math.round(fastest)} / かんかく ${intervals.join(" ")}`;
+        const sonic = microphone
+          ? ` / おくれ ${acoustic.delayMs()?.toFixed(0) ?? "-"} / ずれ ${lastError?.toFixed(0) ?? "-"}`
+          : "";
+        debugRef.current.textContent = `はやさ ${Math.round(speed)} / さいだい ${Math.round(fastest)} / かんかく ${intervals.join(" ")}${sonic}`;
       });
       return () => {
         clearTimeout(waiting);
         stop();
       };
     }
-  }, [motion, name, room, sound]);
+  }, [motion, name, room, sound, microphone]);
 
   const counting = view?.count !== undefined;
   const showsGauge = view?.phase === "playing" || view?.phase === "finished";
@@ -406,7 +459,9 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
               {view?.powered
                 ? "おうえんパワー! スコア 2ばい"
                 : inRhythm
-                  ? "いいリズム!"
+                  ? onBeat
+                    ? ULTRASONIC.onBeat.label
+                    : "いいリズム!"
                   : byTap
                     ? "きょくに あわせて タップしてね!"
                     : "きょくに あわせて ふってね!"}
@@ -426,6 +481,15 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
                 style={{ backgroundColor: cssColor(part.color), borderColor: INK }}
               />
               がめんに おなじ いろの ペンライトが でるよ
+            </p>
+          )}
+          {delayMs !== undefined && (
+            // 超音波で遅れを測れたら、拍の頭に合わせて振るとポイントが増えることを知らせる。
+            <p
+              className="rounded-full px-4 py-1 text-base font-bold"
+              style={{ backgroundColor: PAPER }}
+            >
+              おとで タイミングを あわせたよ ({delayMs}ms)
             </p>
           )}
           {debug && (
@@ -494,6 +558,90 @@ function Penlight({ motion, sound, name, room, debug }: PenlightProps) {
           <p className="text-lg">つぎの きょくが はじまったら また ふってね</p>
         </div>
       )}
+    </div>
+  );
+}
+
+// マイクを用意する。音の処理を始められない古いブラウザなどでは undefined (マイクなしで続ける)。
+function tryMicrophone(listener?: MicrophoneListener): Microphone | undefined {
+  try {
+    return createMicrophone(listener);
+  } catch (error) {
+    console.warn("マイクを用意できませんでした。", error);
+    return undefined;
+  }
+}
+
+/** 音で部屋を探すようす。 */
+type SearchState = "idle" | "listening" | "failed" | "denied";
+
+// 超音波モードで、部屋の名前を音で探す。ゲーム画面のスピーカーから流れている超音波をマイクで聞き取り、読めたらその部屋に入る。
+// 読めなければ QR を案内する。QR はいつでも使える。
+function SoundSearch({ debug }: { debug?: boolean }) {
+  const navigate = useNavigate();
+  const [state, setState] = useState<SearchState>("idle");
+  const stopRef = useRef<() => void>(undefined);
+
+  useEffect(() => () => stopRef.current?.(), []);
+
+  const listen = () => {
+    // 前の試みは止める。止めた試みのあとから来た知らせは、どれも画面を変えない。
+    stopRef.current?.();
+    let finished = false;
+    const microphone = tryMicrophone({
+      onRoom: (room) => {
+        if (finished) return;
+        stop();
+        void navigate({
+          to: "/cheer",
+          search: { room, ultrasonic: true, ...(debug ? { debug: true as const } : {}) },
+        });
+      },
+    });
+    if (!microphone) {
+      setState("denied");
+      return;
+    }
+    const giveUp = setTimeout(() => {
+      if (finished) return;
+      stop();
+      setState("failed");
+    }, ULTRASONIC.listen.giveUpMs);
+    function stop() {
+      finished = true;
+      clearTimeout(giveUp);
+      microphone?.close();
+    }
+    stopRef.current = stop;
+    setState("listening");
+    void microphone.ready.then((ok) => {
+      if (ok || finished) return;
+      stop();
+      setState("denied");
+    });
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <p className="text-xl font-bold">または</p>
+      {state === "listening" ? (
+        <p className="animate-pulse text-2xl font-bold">きいているよ…</p>
+      ) : (
+        <button
+          type="button"
+          onClick={listen}
+          className="rounded-full border-4 border-current bg-[#f5d07a] px-10 py-5 text-2xl font-bold active:scale-95"
+        >
+          おとで さがす
+        </button>
+      )}
+      <p className="text-lg leading-relaxed">
+        {state === "failed"
+          ? "きこえなかったよ。QR を よみとってね"
+          : state === "denied"
+            ? "マイクが つかえないよ。QR を よみとってね"
+            : "ゲームがめんの ちかくで おしてね"}
+      </p>
     </div>
   );
 }

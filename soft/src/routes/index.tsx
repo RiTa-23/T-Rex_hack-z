@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readRoom } from "#/cheer/room-name";
+import { readUltrasonic } from "#/ultrasonic/mode";
 import { COLORS, FONT_FAMILY, PARTS, SONG_SELECT, type PartId } from "#/config";
 import { SONGS } from "#/score/songs";
 import {
@@ -15,8 +16,8 @@ import {
 
 export const Route = createFileRoute("/")({
   component: SongSelect,
-  // ?room= は、そのまま /play に引き継ぐ。
-  validateSearch: readRoom,
+  // ?room= と ?ultrasonic= は、そのまま /play に引き継ぐ。
+  validateSearch: (search) => ({ ...readRoom(search), ...readUltrasonic(search) }),
 });
 
 const INK = cssColor(COLORS.ink);

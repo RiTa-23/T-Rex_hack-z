@@ -2,6 +2,7 @@ import { defaultParseSearch, defaultStringifySearch } from "@tanstack/react-rout
 import { expect, it } from "vite-plus/test";
 
 import { cheerUrl, createRoomName, readRoom } from "#/cheer/room-name";
+import { isUltrasonicOn, readUltrasonic } from "#/ultrasonic/mode";
 
 it("部屋の名前は、英字で始まる英小文字と数字の 6 文字", () => {
   for (let i = 0; i < 1000; i++) expect(createRoomName()).toMatch(/^[a-z][a-z0-9]{5}$/);
@@ -36,6 +37,12 @@ it("使えない文字や長すぎる名前は、指定がないものとして�
 
 it("応援のページの URL は、ゲーム画面と同じ部屋を指す", () => {
   expect(cheerUrl("https://example.com", "ab12cd")).toBe("https://example.com/cheer?room=ab12cd");
+});
+
+it("超音波モードなら、QR の URL でもスマホを超音波モードにする", () => {
+  const url = new URL(cheerUrl("https://example.com", "ab12cd", true));
+  expect(url.searchParams.get("ultrasonic")).toBe("true");
+  expect(isUltrasonicOn(readUltrasonic(defaultParseSearch(url.search)))).toBe(true);
 });
 
 it("数として読める名前を指定しても、QR から開いたスマホは同じ部屋に入る", () => {

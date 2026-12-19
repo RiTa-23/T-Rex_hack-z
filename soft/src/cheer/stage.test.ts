@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { CheerStage, CheerTally } from "#/cheer/protocol";
 import { shouldSendStage, stageOf } from "#/cheer/stage";
-import { CHEER, CHEER_GAUGE, CHEER_POWER } from "#/config";
+import { CHEER, CHEER_GAUGE, CHEER_POWER, ULTRASONIC } from "#/config";
 import { beatMs } from "#/score/chart";
 import { shiningStar } from "#/score/shining-star";
 import type { Judge } from "#/controller/judge";
@@ -93,5 +93,20 @@ describe("shouldSendStage", () => {
   it("時刻が進んだだけなら送り直さない", () => {
     const next = { ...sent, playInMs: -60_000 };
     expect(shouldSendStage({ stage: sent, at: 0 }, next, 60_000)).toBe(false);
+  });
+
+  it("超音波を流し始めた・やめたときは、すぐ送る", () => {
+    const beacon = { nextInMs: 100, periodMs: 1040 };
+    expect(shouldSendStage({ stage: sent, at: 0 }, { ...sent, beacon }, 1)).toBe(true);
+    expect(shouldSendStage({ stage: { ...sent, beacon }, at: 0 }, sent, 1)).toBe(true);
+  });
+
+  it("超音波の区切りは、時計のずれを直すために、たまに送り直す", () => {
+    const beacon = { nextInMs: 100, periodMs: 1040 };
+    const current = { stage: { ...sent, beacon }, at: 0 };
+    const next = { ...sent, beacon: { ...beacon, nextInMs: 300 } };
+    const { resendMs } = ULTRASONIC.delay;
+    expect(shouldSendStage(current, next, resendMs - 1)).toBe(false);
+    expect(shouldSendStage(current, next, resendMs)).toBe(true);
   });
 });
