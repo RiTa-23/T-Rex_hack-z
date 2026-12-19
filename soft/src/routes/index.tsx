@@ -15,7 +15,7 @@ import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 
 export const Route = createFileRoute("/")({
   component: SongSelect,
-  // ?room= と ?ultrasonic= と ?qr= は、そのまま /play と /mine に引き継ぐ。
+  // ?room= と ?ultrasonic= と ?qr= は、そのまま /play と /my-songs に引き継ぐ。
   validateSearch: (search) => ({
     ...readRoom(search),
     ...readUltrasonic(search),
@@ -27,17 +27,17 @@ export const Route = createFileRoute("/")({
 const MINE_INDEX = SONGS.length;
 
 // 曲を選ぶ画面。楽器を叩いて選び、決めて「これで あそぶ?」にもう一度こたえたら /play で遊ぶ。
-// いちばん右の「じぶんの きょく」で決めると、保存した曲が並ぶ画面 (/mine) に移る。
+// いちばん右の「じぶんの きょく」で決めると、保存した曲が並ぶ画面 (/my-songs) に移る。
 function SongSelect() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [select, setSelect] = useState<SelectState>({ index: 0, confirming: false });
   const count = useMySongCount();
 
-  const openMine = () => void navigate({ to: "/mine", search });
+  const openMine = () => void navigate({ to: "/my-songs", search });
   const apply = (input: SelectInput) => {
     const next = nextSelect(select, input, SONGS.length + 1);
-    // 「じぶんの きょく」は、「これで あそぶ?」を聞かずにそのまま /mine に移る。
+    // 「じぶんの きょく」は、「これで あそぶ?」を聞かずにそのまま /my-songs に移る。
     if (next.state.confirming && !select.confirming && next.state.index === MINE_INDEX) {
       openMine();
       return;

@@ -25,7 +25,7 @@ import { useSelectKeys } from "#/song-select/use-select-keys";
 import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 import { readUltrasonic } from "#/ultrasonic/mode";
 
-export const Route = createFileRoute("/mine")({
+export const Route = createFileRoute("/my-songs")({
   component: MySongs,
   // ?room= と ?ultrasonic= と ?qr= は、そのまま /play と / に引き継ぐ。
   validateSearch: (search) => ({
