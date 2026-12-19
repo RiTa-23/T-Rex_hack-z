@@ -56,6 +56,15 @@ describe("曲の一覧", () => {
   });
 });
 
+describe("みじかい版", () => {
+  it("30 秒ほどで終わる", () => {
+    const short = SONGS.find(({ id }) => id === "shining-star-short")!;
+    const last = createScore(short, 0).entries.at(-1)!.time;
+    expect(last).toBeGreaterThan(25_000);
+    expect(last).toBeLessThan(40_000);
+  });
+});
+
 describe("readSong と findSong", () => {
   it("一覧にある曲の id だけを読む", () => {
     expect(readSong({ song: "burning-heart" })).toEqual({ song: "burning-heart" });

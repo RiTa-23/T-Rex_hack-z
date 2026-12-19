@@ -47,7 +47,8 @@ function SongSelect() {
     >
       <h1 className="text-[min(9vh,7vw)] font-bold">{SONG_SELECT.title}</h1>
 
-      <ul className="flex w-full max-w-[1600px] items-stretch justify-center gap-[2vw]">
+      {/* 札が 5 枚あるので、すき間をつめ、文字を少し小さくして 1 行に収める。 */}
+      <ul className="flex w-full max-w-[1800px] items-stretch justify-center gap-[1.2vw] [--card-text:0.82]">
         {SONGS.map((song, at) => (
           <li key={song.id} className="flex flex-1">
             <Card

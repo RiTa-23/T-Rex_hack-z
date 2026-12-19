@@ -16,6 +16,14 @@ export function isUltrasonicOn(search: UltrasonicSearch): boolean {
   return search.ultrasonic ?? ULTRASONIC.enabled;
 }
 
+/**
+ * スマホに渡す URL に付ける ?ultrasonic=。設定 (ULTRASONIC.enabled) と同じなら付けない。
+ * 付けないほうが QR のマスが少なく、読み取りやすい。
+ */
+export function ultrasonicParam(ultrasonic: boolean): UltrasonicSearch {
+  return ultrasonic === ULTRASONIC.enabled ? {} : { ultrasonic };
+}
+
 /** 次の画面へ引き継ぐ ?ultrasonic=。決まった値のときだけ付ける。 */
 export function keepUltrasonic(search: UltrasonicSearch): UltrasonicSearch {
   return search.ultrasonic === undefined ? {} : { ultrasonic: search.ultrasonic };

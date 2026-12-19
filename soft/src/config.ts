@@ -657,8 +657,8 @@ export const SONG_SELECT = {
  * - 音で部屋に入る: 部屋の名前を音にして流し続け、`/cheer` で「おとで さがす」を押したスマホがその部屋に入る
  * - 音で遅れを測る: 流す音の区切りの時刻をスマホに伝え、実際に聞こえた時刻との差から、会場の音がスマホに届くまでの遅れを測る
  *
- * うまく読めると実機で確かめるまでは enabled を false にしておく。false なら、今までと何も変わらない。
- * 試すときは URL に ?ultrasonic=1 を付ける (/play と /cheer の両方。QR と音で入るときは自動で付く)。?ultrasonic=0 なら切る。
+ * 実機で読めることを確かめたので、enabled を true にしていつも使う。false にすると、超音波を使う前と何も変わらない。
+ * URL の ?ultrasonic=0 でその場だけ切り、?ultrasonic=1 で入れる (/ /play /cheer。QR と音で入るときは自動で引き継ぐ)。
  * QR は ON でも OFF でも出したままにする。
  *
  * 音の形: [チャープ (低い音から高い音へ滑らかに上がる音)][すき間][データの記号 × symbols] を 1 つのフレームとして繰り返す。
@@ -666,8 +666,8 @@ export const SONG_SELECT = {
  * データの記号は 16 本の高さのどれか 1 つを鳴らして 4 bit を表す (16 値の FSK)。
  */
 export const ULTRASONIC = {
-  /** 超音波モードを使うか。URL の ?ultrasonic= があれば、そちらを優先する。 */
-  enabled: false,
+  /** 超音波モードを使うか。URL の ?ultrasonic= があれば、そちらを優先する。実機で読めることを確かめたので ON にした。 */
+  enabled: true,
   /** 流す音の大きさ (0 から 1)。大きいほど遠くまで届くが、聞こえる人が増える。 */
   volume: 0.25,
   /** チャープ。fromHz から toHz まで lengthMs かけて上がる。 */
