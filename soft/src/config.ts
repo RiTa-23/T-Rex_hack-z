@@ -45,10 +45,40 @@ export const FONT_FAMILY = `"${FONT.name}", "Hiragino Maru Gothic ProN", "BIZ UD
  * SVG は viewBox だけで寸法を持たないので、それぞれの viewBox と同じ値を書く。
  */
 export const TEXTURES = {
-  background: { width: 1600, height: 900 },
   character: { width: 240, height: 240 },
   /** 拡大してもぼやけないよう、何倍の解像度でラスタライズするか。 */
   resolution: 2,
+} as const;
+
+/** プレイ画面の背景。楽譜を載せる、白い紙の色。 */
+export const BACKGROUND = { paper: 0xfffdf8 } as const;
+
+/**
+ * 背景の楽譜。五線譜を画面いっぱいに並べ、演奏中に叩いたところへ印を置いていく。
+ * 横は拍で決まっていて、1 段に barsPerRow 小節、1 ページに rows 段。
+ * ページが埋まると、印を消して左上からまた並べる。
+ */
+export const SHEET = {
+  barsPerRow: 4,
+  rows: 4,
+  /** 段の左端と右端の x。 */
+  x: [110, 1810],
+  /** 1 段目のいちばん上の線の y。rowGap は段と段の間、lineGap は線と線の間。 */
+  top: 150,
+  rowGap: 240,
+  lineGap: 36,
+  /** 五線と小節線。 */
+  line: { color: 0xd3cac1, width: 3 },
+  /** ページが替わるとき、前のページの印が消えるまでのミリ秒。 */
+  turnMs: 600,
+  /** 印が出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
+  pop: { from: 0.2, popMs: 320 },
+  /** 花と点のまわりにつけるふち。レーンの上でも見えるよう、白くする。 */
+  rim: { color: 0xffffff, width: 3 },
+  /** うまく叩けたときの花。radius は全体の半径。 */
+  flower: { radius: 17, center: 0xfff3c4 },
+  /** うまく叩けなかったときの点。 */
+  dot: { radius: 5 },
 } as const;
 
 // ============================================================
