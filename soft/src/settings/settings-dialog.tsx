@@ -1,28 +1,52 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Toggle } from "#/components/toggle";
-import { FONT_FAMILY, PARTS, SONG_SELECT } from "#/config";
+import { FONT_FAMILY, PARTS, SONG_SELECT, VOLUME, type PartId } from "#/config";
 import { useFullscreen } from "#/settings/use-fullscreen";
+import { getVolume, setVolume } from "#/settings/volume";
 import { Character, partOf } from "#/song-select/ui";
 
-// 設定のポップアップ。いまの画面の上に重ねて開く。
-// マウスかキーボードで動かし、「とじる」の楽器か Escape で閉じる。
+/** つまみを離したときに鳴らす、大きさを確かめる音。 */
+const SAMPLE: PartId = "handbell";
+
+// 設定のポップアップ。いまの画面の上に重ねて、音の大きさと全画面を決める。
+// マウスかキーボードで動かし、「とじる」の楽器か Escape で閉じる。楽器を叩くと音が鳴るので、大きさを確かめられる。
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const fullscreen = useFullscreen();
+  const [volume, setVolumeState] = useState<number>(VOLUME.default);
+  const soundRef = useRef<{ play: (part: PartId) => void } | undefined>(undefined);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const cancel = partOf(SONG_SELECT.cancel);
 
   useEffect(() => {
+    setVolumeState(getVolume());
+    let disposed = false;
+    let sound: { play: (part: PartId) => void; destroy: () => void } | undefined;
+    // Tone.js はブラウザ専用なので、SSR で読まれないようにここで読み込む。
+    void import("#/renderer/sound/sound").then(({ createSound }) => {
+      if (disposed) return;
+      sound = createSound();
+      soundRef.current = sound;
+    });
+
     // 開いているあいだは、下の画面にキーを渡さない (楽器を叩いても曲が選ばれないようにする)。
     const onKeyDown = (event: KeyboardEvent) => {
       event.stopPropagation();
       if (event.repeat) return;
       const part = PARTS.find(({ key }) => key === event.code)?.id;
+      if (part) sound?.play(part);
       if (part === SONG_SELECT.cancel || event.code === "Escape") closeRef.current();
     };
     window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
+    return () => {
+      disposed = true;
+      window.removeEventListener("keydown", onKeyDown, true);
+      soundRef.current = undefined;
+      sound?.destroy();
+    };
   }, []);
+
+  const playSample = () => soundRef.current?.play(SAMPLE);
 
   return (
     <div
@@ -41,6 +65,28 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         <h2 className="text-[min(7vh,5vw)] font-bold">せってい</h2>
 
         <ul className="flex w-full flex-col text-[min(5vh,3.4vw)] font-bold">
+          <Row label="おとの おおきさ">
+            <input
+              type="range"
+              aria-label="おとの おおきさ"
+              className="volume-slider"
+              min={0}
+              max={1}
+              step={VOLUME.step}
+              value={volume}
+              style={{ "--fill": `${volume * 100}%` } as React.CSSProperties}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setVolumeState(next);
+                setVolume(next);
+              }}
+              onPointerUp={playSample}
+              onKeyUp={(event) => {
+                if (/^(Arrow|Home|End|Page)/.test(event.key)) playSample();
+              }}
+            />
+            <span className="w-[2.4em] text-right tabular-nums">{Math.round(volume * 100)}</span>
+          </Row>
           <Row label="ぜんがめん" note={fullscreenNote(fullscreen)}>
             <Toggle
               label="ぜんがめん"

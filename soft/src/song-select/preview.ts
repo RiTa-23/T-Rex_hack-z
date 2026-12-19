@@ -1,4 +1,5 @@
 import { SONG_PREVIEW } from "#/config";
+import { masterGain, onVolumeChange } from "#/settings/volume";
 import { cutExcerpt, findHighlight } from "#/song-select/highlight";
 
 // 曲を選ぶ画面で、選んでいる曲の聞きどころを流す。ブラウザ専用なので、画面から import() で読み込む。
@@ -32,7 +33,9 @@ export function createPreview(): Preview {
   const excerpts = new Map<string, Promise<Excerpt | undefined>>();
   let context: AudioContext | undefined;
   /** 流している曲。 */
-  let playing: { id: string; source: AudioBufferSourceNode; volume: GainNode } | undefined;
+  let playing:
+    | { id: string; gain: number; source: AudioBufferSourceNode; volume: GainNode }
+    | undefined;
   /** 流したい曲。読み込み中や、音を出せるようになるのを待っているあいだも持っておく。 */
   let wanted: PreviewTarget | undefined;
   let destroyed = false;
@@ -50,6 +53,11 @@ export function createPreview(): Preview {
   const removeGestureListeners = () => {
     for (const type of gestures) window.removeEventListener(type, onGesture, true);
   };
+
+  // 設定でつまみを動かしたら、流している曲の大きさもその場で変える。
+  const stopListening = onVolumeChange(() => {
+    if (playing) playing.volume.gain.value = SONG_PREVIEW.volume * playing.gain * masterGain();
+  });
 
   const stopPlaying = () => {
     if (!playing || !context) return;
@@ -76,13 +84,15 @@ export function createPreview(): Preview {
     if (stale()) return;
     stopPlaying();
 
-    const volume = new GainNode(context, { gain: SONG_PREVIEW.volume * target.gain });
+    const volume = new GainNode(context, {
+      gain: SONG_PREVIEW.volume * target.gain * masterGain(),
+    });
     volume.connect(context.destination);
     // 切り出した波形には入りと終わりのフェードが入っているので、そのまま繰り返せばよい。
     const source = new AudioBufferSourceNode(context, { buffer: excerpt.buffer, loop: true });
     source.connect(volume);
     source.start();
-    playing = { id: target.id, source, volume };
+    playing = { id: target.id, gain: target.gain, source, volume };
   };
 
   const excerptOf = (target: PreviewTarget): Promise<Excerpt | undefined> => {
@@ -115,6 +125,7 @@ export function createPreview(): Preview {
       destroyed = true;
       wanted = undefined;
       removeGestureListeners();
+      stopListening();
       stopPlaying();
       const closing = context;
       // 消し終わってから閉じる。

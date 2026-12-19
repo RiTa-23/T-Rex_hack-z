@@ -100,3 +100,45 @@ body {
     animation: none;
   }
 }
+
+/* 設定の画面の、音の大きさのつまみ。左から --fill までを朱色に塗る。 */
+.volume-slider {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  max-width: 14em;
+  height: 0.5em;
+  border: 0.1em solid var(--color-ink);
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent) var(--fill, 100%),
+    var(--color-shade) var(--fill, 100%)
+  );
+  cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.1em;
+  height: 1.1em;
+  border: 0.1em solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 0.08em 0 var(--color-ink);
+}
+
+.volume-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.1em;
+  height: 1.1em;
+  border: 0.1em solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 0.08em 0 var(--color-ink);
+}
+
+.volume-slider:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 6px;
+}
