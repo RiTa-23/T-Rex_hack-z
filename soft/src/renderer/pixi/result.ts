@@ -63,7 +63,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
     stage.scale.set(only ? DANCE.zoom : 1);
     const beat = since / (60_000 / DANCE.bpm);
     clear.view.visible = only;
-    clear.show(result.points, beat);
+    clear.show(result.points, beat, result.percentage / 100);
     header.view.y = top;
     header.show(result, since);
     const winners = new Set(result.best.map(({ id }) => id));
@@ -102,9 +102,9 @@ function createClear() {
   view.x = SCREEN.width / 2;
   return {
     view,
-    show: (points: number, beat: number) => {
+    show: (points: number, beat: number, rate: number) => {
       title.visible = beat >= CLEAR.countBeats;
-      score.text = `${CLEAR.score.label}${Math.round(points * countRatio(beat)).toLocaleString()}`;
+      score.text = `${CLEAR.score.label}${Math.round(points * countRatio(beat, rate)).toLocaleString()}`;
     },
   };
 }

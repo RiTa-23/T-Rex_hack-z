@@ -231,10 +231,12 @@ export const DANCE = {
 /**
  * キャラだけのリザルトに出すことば。キャラの後ろに、画面の中央にそろえて置く。
  * 点はどれも 0 から数え上がり、countBeats 拍 (DANCE の拍) で届く。はじめはゆっくりで、だんだん速くなる。
+ * 速くなる度合いは、たたけた率が高いほど強い。countPower は、率が 0 のときと 1 のときの指数 (1 なら同じ速さ)。
  * title は、点が届いたときに出す。
  */
 export const CLEAR = {
   countBeats: DANCE.jumpBeat,
+  countPower: [1, 3],
   title: { text: "ゲームクリア!", y: 120, fontSize: 84, outlineWidth: 12, fill: COLORS.gold },
   score: { label: "スコア: ", y: 280, fontSize: 150, outlineWidth: 18 },
   /**

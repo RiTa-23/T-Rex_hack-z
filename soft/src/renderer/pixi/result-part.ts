@@ -61,7 +61,7 @@ export async function createResultPart(part: Part) {
       const pose = dance ? dancePose(dance.beat, dance.rate, grade) : REST_POSE;
       figure.y = feetY - pose.y;
       points.visible = RESULT.charactersOnly;
-      const counted = countRatio(dance?.beat ?? 0);
+      const counted = countRatio(dance?.beat ?? 0, result.percentage / 100);
       points.text = Math.round(result.points * counted).toLocaleString();
       points.y = pointsY - (CLEAR.partPoints.rise / DANCE.zoom) * counted;
       figure.angle = pose.tilt;

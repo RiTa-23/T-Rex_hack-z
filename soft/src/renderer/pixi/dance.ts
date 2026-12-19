@@ -38,9 +38,13 @@ const easeInOut = (ratio: number) => (ratio < 0.5 ? 4 * ratio ** 3 : 1 - (-2 * r
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
 
-/** リザルトが出てから beat 拍めに、点をどこまで数えたか (0 から 1)。はじめはゆっくりで、だんだん速くなる。 */
-export function countRatio(beat: number) {
-  return clamp01(beat / CLEAR.countBeats) ** 2;
+/**
+ * リザルトが出てから beat 拍めに、点をどこまで数えたか (0 から 1)。はじめはゆっくりで、だんだん速くなる。
+ * rate はたたけた率 (0 から 1) で、高いほど速くなる度合いが強い。
+ */
+export function countRatio(beat: number, rate: number) {
+  const [low, high] = CLEAR.countPower;
+  return clamp01(beat / CLEAR.countBeats) ** lerp(low, high, clamp01(rate));
 }
 
 /** リザルトが出てから beat 拍めの姿。rate はチームのたたけた率 (0 から 1)。 */
