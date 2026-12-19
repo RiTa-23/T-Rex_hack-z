@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { PartId } from "#/config";
 import { repeat, type Section, type Song } from "#/score/chart";
-import { barAt, pageStartMs, rowMoods, sheetPlace } from "#/score/sheet";
+import { barAt, pageStartMs, sheetPlace } from "#/score/sheet";
 
 const layout = { barsPerRow: 4, rows: 4 };
 
@@ -69,27 +69,5 @@ describe("pageStartMs", () => {
     expect(pageStartMs(song, 0, layout)).toBe(0);
     expect(pageStartMs(song, 1, layout)).toBe(500 + 16 * 2000);
     expect(pageStartMs(song, 2, layout)).toBe(500 + 32 * 2000);
-  });
-});
-
-describe("rowMoods", () => {
-  const threshold = { calm: 0.75, lively: 1.25 };
-
-  it("叩く数が平均より少ない段は calm、多い段は lively", () => {
-    const moods = rowMoods(
-      songOf([section("x.......", 4), section("x...x...", 4), section("x.x.x.x.", 4)]),
-      4,
-      threshold,
-    );
-    // 1 小節あたり 4・8・16 回で、平均は約 9.3 回。
-    expect(moods).toEqual(["calm", "normal", "lively"]);
-  });
-
-  it("ずっと同じ叩き方なら、どの段も normal", () => {
-    expect(rowMoods(song, 4, threshold)).toEqual(["normal", "normal"]);
-  });
-
-  it("最後の段が 4 小節に足りなくても、1 小節あたりの数で比べる", () => {
-    expect(rowMoods(songOf([section("x...x...", 6)]), 4, threshold)).toEqual(["normal", "normal"]);
   });
 });

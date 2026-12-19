@@ -4,25 +4,23 @@ import type { Grade } from "#/controller/judge";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import type { Song } from "#/score/chart";
-import { barAt, pageStartMs, rowMoods, sheetPlace, type Mood } from "#/score/sheet";
+import { barAt, pageStartMs, sheetPlace } from "#/score/sheet";
 import type { ITimelineEntry } from "#/timeline/timeline";
 import { lerp, pop } from "./easing";
 import { fitToScreen } from "./fit";
 import { createPool, type IPoolItem } from "./pool";
 
 const WHITE = 0xffffff;
-const MOODS = ["calm", "normal", "lively"] as const satisfies readonly Mood[];
 
 // 背景の楽譜。白い紙のすぐ手前に置く。
 // 五線譜を画面いっぱいに並べ、演奏中に叩いたところへ印を置く。横が拍で、高さがパート。
-// うまく叩けると、その段の雰囲気に合わせた形の印が出る。
+// うまく叩けると、花が出る。
 // うまく叩けなかったとき (Miss と、ノーツのないところを叩いたとき) は、同じ場所に小さな点だけが出る。
 // 印はそのページのあいだ残り、ページが埋まると消えて、左上からまた並ぶ。
 // 描かれるたびに state を読んで、いま出すぶんを並べ直す。
 // 場所は叩いた時刻から決め、姿は叩いてからの経過だけで決まるので、こちらでは何も覚えない。
 export function createSheet(renderer: Renderer, state: ReadonlyPlayState, song: Song) {
   const view = new Container({ children: [createStaff()] });
-  const moods = rowMoods(song, SHEET.barsPerRow, SHEET.mood);
   // 五線の 4 つの間に、高い音のパートから順に上から置く。
   const kinds = PARTS.map((part, index) => ({
     ...createKind(view, part),
@@ -33,17 +31,14 @@ export function createSheet(renderer: Renderer, state: ReadonlyPlayState, song: 
   view.onRender = () => {
     const marks = marksOnScreen(state, song);
     const grades = gradesOf(state, marks);
-    for (const { part, space, take, takeDots } of kinds) {
+    for (const { part, space, takeFlowers, takeDots } of kinds) {
       const mine = marks
         .filter(({ hit }) => hit.value === part.id)
         .map((mark) => ({ ...mark, grade: grades.get(keyOf(mark.hit)) }));
       const good = mine.filter(({ grade }) => grade === "perfect" || grade === "good");
       const bad = mine.filter(({ grade }) => grade !== "perfect" && grade !== "good");
-      for (const mood of MOODS) {
-        const same = good.filter(({ bar }) => moodAt(moods, bar) === mood);
-        const views = take[mood](same.length);
-        for (const [index, mark] of same.entries()) apply(views[index].view, mark, space, state);
-      }
+      const flowers = takeFlowers(good.length);
+      for (const [index, mark] of good.entries()) apply(flowers[index].view, mark, space, state);
       const dots = takeDots(bad.length);
       for (const [index, mark] of bad.entries()) apply(dots[index].view, mark, space, state);
     }
@@ -80,11 +75,6 @@ function marksOnScreen({ now, hits, phases }: ReadonlyPlayState, song: Song): Ma
       bar: barAt(song, hit.time - playing.time),
       alpha: hit.time < currentStart ? fading : 1,
     }));
-}
-
-// 小節の位置 bar がある段の雰囲気。譜面が終わったあとは、ふつう。
-function moodAt(moods: readonly Mood[], bar: number): Mood {
-  return moods[Math.floor(Math.max(0, bar) / SHEET.barsPerRow)] ?? "normal";
 }
 
 // いま出す打鍵についた判定。打鍵と判定は、パートと時刻が同じもので結びつける。
@@ -139,23 +129,17 @@ function createStaff() {
   return staff.stroke({ color: line.color, width: line.width, cap: "round" });
 }
 
-// パート 1 つぶんの印と点。形はパートの色で 1 度だけ作り、使い回す。
+// パート 1 つぶんの花と点。形はパートの色で 1 度だけ作り、使い回す。
 function createKind(parent: Container, part: Part) {
   const shapes = {
-    calm: createCircleShape(part.color, SHEET.mark.calm.radius),
-    normal: createFlowerShape(part.color),
-    lively: createStarShape(part.color),
+    flower: createFlowerShape(part.color),
     dot: createCircleShape(part.color, SHEET.dot.radius),
   };
   const poolOf = (shape: GraphicsContext) =>
     createPool((): IPoolItem => ({ view: parent.addChild(new Graphics(shape)) }));
   return {
     part,
-    take: {
-      calm: poolOf(shapes.calm),
-      normal: poolOf(shapes.normal),
-      lively: poolOf(shapes.lively),
-    },
+    takeFlowers: poolOf(shapes.flower),
     takeDots: poolOf(shapes.dot),
     destroy: () => Object.values(shapes).forEach((shape) => shape.destroy()),
   };
@@ -171,7 +155,7 @@ function createCircleShape(color: number, radius: number) {
 
 // 花びら 5 枚の花。白いふちをつける。
 function createFlowerShape(color: number) {
-  const { radius, center } = SHEET.mark.normal;
+  const { radius, center } = SHEET.flower;
   const petals = Array.from({ length: 5 }, (_, index) => {
     const angle = (index / 5) * Math.PI * 2 - Math.PI / 2;
     return { x: Math.cos(angle) * radius * 0.56, y: Math.sin(angle) * radius * 0.56 };
@@ -182,13 +166,4 @@ function createFlowerShape(color: number) {
   for (const { x, y } of petals) shape.circle(x, y, radius * 0.46);
   shape.fill({ color });
   return shape.circle(0, 0, radius * 0.36).fill({ color: center });
-}
-
-// 角が 5 つの星。白いふちをつける。
-function createStarShape(color: number) {
-  const { radius } = SHEET.mark.lively;
-  return new GraphicsContext()
-    .star(0, 0, 5, radius, radius * 0.5)
-    .fill({ color })
-    .stroke({ color: WHITE, width: SHEET.rim, join: "round" });
 }

@@ -75,17 +75,8 @@ export const SHEET = {
   pop: { from: 0.2, popMs: 320 },
   /** 印のまわりにつける白いふちの太さ。レーンの上でも見えるようにする。 */
   rim: 3,
-  /**
-   * 段の雰囲気の分け方。その段の叩く数が、曲全体の平均の calm 倍より少なければ静か、
-   * lively 倍より多ければにぎやか、そのあいだはふつう。
-   */
-  mood: { calm: 0.75, lively: 1.25 },
-  /** うまく叩けたときの印。雰囲気ごとに形を変える。静かな段は丸、ふつうの段は花、にぎやかな段は星。 */
-  mark: {
-    calm: { radius: 12 },
-    normal: { radius: 17, center: 0xfff3c4 },
-    lively: { radius: 19 },
-  },
+  /** うまく叩けたときの花。radius は全体の半径。 */
+  flower: { radius: 17, center: 0xfff3c4 },
   /** うまく叩けなかったときの点。 */
   dot: { radius: 5 },
 } as const;
