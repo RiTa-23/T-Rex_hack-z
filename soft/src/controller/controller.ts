@@ -5,7 +5,7 @@ import type { CheerTally } from "#/cheer/protocol";
 import { cheerUrl } from "#/cheer/room-name";
 import { stageOf } from "#/cheer/stage";
 import { createClock } from "#/clock/clock";
-import { COLORS, CUE_LATE_MS, SONG_SELECT, ULTRASONIC, type PartId } from "#/config";
+import { COLORS, CUE_LATE_MS, ULTRASONIC, type PartId } from "#/config";
 import { canGoBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type HitGrade, type Judge } from "#/controller/judge";
@@ -100,9 +100,10 @@ export async function createController(
     // 叩かれたパートは準備ができたとみなす。この打鍵で全パートがそろったら始める。
     // Input は記録してから知らせるので、いまの打鍵も hits に入っている。
     // 判定のあとに始めるので、始めるきっかけになった打鍵は判定されない。
-    if (isAllReady({ hits, phases }, time)) startGame({ score, notes, phases }, time, song);
-    // リザルトのあとは、曲を選ぶ画面と同じ「もどる」の楽器で戻る。
-    if (part === SONG_SELECT.cancel && canGoBack(phases, time)) onBack();
+    const allReady = isAllReady({ hits, phases }, time);
+    if (allReady) startGame({ score, notes, phases }, time, song);
+    // リザルトのあとは、始めるときと同じく、全パートが叩いたら曲を選ぶ画面へ戻る。
+    if (allReady && canGoBack(phases, time)) onBack();
   });
   // 楽器がないときは Escape で戻る。
   const onKeyDown = (event: KeyboardEvent) => {
