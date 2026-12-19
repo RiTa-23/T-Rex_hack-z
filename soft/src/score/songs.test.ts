@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { APPROACH_MS, PARTS } from "#/config";
-import { createScore, creditOf, STEPS_PER_BAR, toSteps } from "#/score/chart";
+import { createScore, creditOf, MY_SONG_ARTIST, STEPS_PER_BAR, toSteps } from "#/score/chart";
 import { isMySongId } from "#/my-songs/id";
 import { DEFAULT_SONG, findSong, readSong, SONGS } from "#/score/songs";
 
@@ -41,6 +41,11 @@ describe.each(SONGS)("$title の譜面", (song) => {
 describe("creditOf", () => {
   it("曲の名前と、利用ルールにあわせた作者の書き方をつなぐ", () => {
     expect(creditOf(DEFAULT_SONG)).toBe("きょく: シャイニングスター (音楽：魔王魂)");
+  });
+
+  it("じぶんで入れた曲は名前だけ書く", () => {
+    const song = { ...DEFAULT_SONG, title: "てすと", artist: MY_SONG_ARTIST };
+    expect(creditOf(song)).toBe("きょく: てすと");
   });
 });
 
