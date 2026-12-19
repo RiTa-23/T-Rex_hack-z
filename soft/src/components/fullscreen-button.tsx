@@ -38,6 +38,9 @@ export function FullscreenButton({ inToolbar = false }: { inToolbar?: boolean })
       <button
         type="button"
         onClick={toggleFullscreen}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.stopPropagation();
+        }}
         className="cursor-pointer rounded-full border-[3px] px-4 py-1.5 text-sm font-bold whitespace-nowrap shadow-[0_3px_0_#3b2a2a] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 active:translate-y-0.5"
         style={{
           borderColor: INK,
