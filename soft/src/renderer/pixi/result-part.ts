@@ -35,8 +35,10 @@ export async function createResultPart(part: Part) {
   const points = createOutlinedText(CLEAR.partPoints);
   const pointsY = figureStyle.top - pivotY - CLEAR.partPoints.gap;
   const stats = CLEAR.partStats;
-  const statLines = [...GRADES, "combo" as const].map((kind, index) => {
+  const statLines = ["combo" as const, ...GRADES].map((kind, index) => {
     const line = createText(stats.fontSize, RESULT.ink);
+    line.anchor.set(0, 0.5);
+    line.x = stats.left;
     line.y = pointsY - CLEAR.partPoints.rise / DANCE.zoom + stats.top + stats.pitch * index;
     return { kind, line };
   });
@@ -72,16 +74,14 @@ export async function createResultPart(part: Part) {
       const counted = countRatio(dance?.beat ?? 0, result.percentage / 100);
       points.text = Math.round(result.points * counted).toLocaleString();
       points.y = pointsY - (CLEAR.partPoints.rise / DANCE.zoom) * counted;
-      const sinceCounted = (dance?.beat ?? 0) - CLEAR.countBeats;
       const judged = GRADES.reduce((sum, grade) => sum + result.counts[grade], 0);
       for (const { kind, line } of statLines) {
+        line.visible = RESULT.charactersOnly && points.y <= line.y - stats.top;
         if (kind === "combo") {
           const { before, after } = RESULT.parts.card.combo;
-          line.visible = RESULT.charactersOnly && sinceCounted >= stats.comboAfter;
           line.text = `${before} ${result.maxCombo} ${after}`;
         } else {
           const percent = judged > 0 ? Math.round((result.counts[kind] / judged) * 100) : 0;
-          line.visible = RESULT.charactersOnly && sinceCounted >= stats.judgesAfter;
           line.text = `${JUDGE_EFFECT.grades[kind].word} ${percent}%`;
         }
       }

@@ -250,8 +250,8 @@ export const CLEAR = {
     rise: 270,
   },
   /**
-   * 上がりきった点の下に出す、判定ごとの割合と、さいこうコンボ。top は点の中心から 1 行めの中心まで、pitch は行の間隔。
-   * 点が届いてから judgesAfter 拍後に判定の割合を、comboAfter 拍後にさいこうコンボを出す。
+   * 点が上がっていったあとに残す、さいこうコンボと判定ごとの割合。上から、さいこうコンボ・判定の順に、左をそろえて並べる。
+   * 点が通りすぎた行から出す。left は列の中央から行の左端まで、top は上がりきった点の中心から 1 行めの中心まで、pitch は行の間隔。
    */
-  partStats: { top: 46, pitch: 30, fontSize: 22, judgesAfter: 1, comboAfter: 2 },
+  partStats: { left: -85, top: 46, pitch: 30, fontSize: 22 },
 } as const;
