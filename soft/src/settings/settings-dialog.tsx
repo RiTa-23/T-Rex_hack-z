@@ -1,25 +1,24 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Toggle } from "#/components/toggle";
-import { FONT_FAMILY, PARTS, SONG_SELECT, VOLUME, type PartId } from "#/config";
+import { FONT_FAMILY, PARTS, SONG_SELECT, VOLUME, type PartId, type VolumeChannel } from "#/config";
 import { useFullscreen } from "#/settings/use-fullscreen";
 import { getVolume, setVolume } from "#/settings/volume";
 import { Character, partOf } from "#/song-select/ui";
 
-/** つまみを離したときに鳴らす、大きさを確かめる音。 */
+/** 効果音のつまみを離したときに鳴らす、大きさを確かめる音。 */
 const SAMPLE: PartId = "handbell";
 
-// 設定のポップアップ。いまの画面の上に重ねて、音の大きさと全画面を決める。
+// 設定のポップアップ。いまの画面の上に重ねて、音の大きさ (曲・効果音・超音波) と全画面を決める。
 // マウスかキーボードで動かし、「とじる」の楽器か Escape で閉じる。楽器を叩くと音が鳴るので、大きさを確かめられる。
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const fullscreen = useFullscreen();
-  const [volume, setVolumeState] = useState<number>(VOLUME.default);
+  const [volumes, setVolumes] = useState(readVolumes);
   const soundRef = useRef<{ play: (part: PartId) => void } | undefined>(undefined);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const cancel = partOf(SONG_SELECT.cancel);
 
   useEffect(() => {
-    setVolumeState(getVolume());
     let disposed = false;
     let sound: { play: (part: PartId) => void; destroy: () => void } | undefined;
     // Tone.js はブラウザ専用なので、SSR で読まれないようにここで読み込む。
@@ -46,7 +45,9 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
     };
   }, []);
 
-  const playSample = () => soundRef.current?.play(SAMPLE);
+  const playSample = (channel: VolumeChannel) => {
+    if (channel === "se") soundRef.current?.play(SAMPLE);
+  };
 
   return (
     <div
@@ -65,28 +66,32 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         <h2 className="text-[min(7vh,5vw)] font-bold">せってい</h2>
 
         <ul className="flex w-full flex-col text-[min(5vh,3.4vw)] font-bold">
-          <Row label="おとの おおきさ">
-            <input
-              type="range"
-              aria-label="おとの おおきさ"
-              className="volume-slider"
-              min={0}
-              max={1}
-              step={VOLUME.step}
-              value={volume}
-              style={{ "--fill": `${volume * 100}%` } as React.CSSProperties}
-              onChange={(event) => {
-                const next = Number(event.target.value);
-                setVolumeState(next);
-                setVolume(next);
-              }}
-              onPointerUp={playSample}
-              onKeyUp={(event) => {
-                if (/^(Arrow|Home|End|Page)/.test(event.key)) playSample();
-              }}
-            />
-            <span className="w-[2.4em] text-right tabular-nums">{Math.round(volume * 100)}</span>
-          </Row>
+          {VOLUME.channels.map(({ id, label }) => (
+            <Row key={id} label={label}>
+              <input
+                type="range"
+                aria-label={`${label}の おおきさ`}
+                className="volume-slider"
+                min={0}
+                max={1}
+                step={VOLUME.step}
+                value={volumes[id]}
+                style={{ "--fill": `${volumes[id] * 100}%` } as React.CSSProperties}
+                onChange={(event) => {
+                  const next = Number(event.target.value);
+                  setVolumes((before) => ({ ...before, [id]: next }));
+                  setVolume(id, next);
+                }}
+                onPointerUp={() => playSample(id)}
+                onKeyUp={(event) => {
+                  if (/^(Arrow|Home|End|Page)/.test(event.key)) playSample(id);
+                }}
+              />
+              <span className="w-[2.4em] text-right tabular-nums">
+                {Math.round(volumes[id] * 100)}
+              </span>
+            </Row>
+          ))}
           <Row label="ぜんがめん" note={fullscreenNote(fullscreen)}>
             <Toggle
               label="ぜんがめん"
@@ -110,6 +115,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
+// ポップアップはブラウザでしか開かないので、最初から保存してある大きさを読む。
+function readVolumes(): Record<VolumeChannel, number> {
+  return { bgm: getVolume("bgm"), se: getVolume("se"), ultrasonic: getVolume("ultrasonic") };
+}
+
 function fullscreenNote({ available, error }: { available: boolean; error: boolean }) {
   if (error) return "きりかえられませんでした";
   return available ? undefined : "この ブラウザでは つかえません";
@@ -118,7 +128,7 @@ function fullscreenNote({ available, error }: { available: boolean; error: boole
 /** 設定の 1 行。左に名前、右に動かすもの。 */
 function Row({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
   return (
-    <li className="flex items-center justify-between gap-[3vw] border-ink/25 py-[3.5vh] not-first:border-t-[3px]">
+    <li className="flex items-center justify-between gap-[3vw] border-ink/25 py-[2.4vh] not-first:border-t-[3px]">
       <span className="flex flex-col whitespace-nowrap">
         {label}
         {note && (

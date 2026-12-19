@@ -3,7 +3,7 @@ import { createLowpass } from "#/ultrasonic/lowpass";
 import type { Phase } from "#/controller/phase";
 import { planMusic } from "#/renderer/sound/music-plan";
 import type { Song } from "#/score/chart";
-import { masterGain } from "#/settings/volume";
+import { volumeGain } from "#/settings/volume";
 import type { IReadonlyTimeline } from "#/timeline/timeline";
 
 export type Music = {
@@ -18,7 +18,7 @@ export type Music = {
 export async function createMusic(song: Song, { lowpass = false } = {}): Promise<Music> {
   const context = new AudioContext();
   try {
-    const level = MUSIC.volume * song.gain * masterGain();
+    const level = MUSIC.volume * song.gain * volumeGain("bgm");
     const volume = new GainNode(context, { gain: level });
     if (lowpass) {
       const filter = createLowpass(context);

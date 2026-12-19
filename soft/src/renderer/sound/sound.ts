@@ -3,7 +3,7 @@ import { ULTRASONIC, type PartId } from "#/config";
 import type { Cue } from "#/controller/cue";
 import { createCueSound } from "#/renderer/sound/cue-sound";
 import { nextStartTime } from "#/renderer/sound/start-time";
-import { masterGain } from "#/settings/volume";
+import { volumeGain } from "#/settings/volume";
 
 type Instrument = {
   /** time は AudioContext の時刻 (秒)。 */
@@ -22,7 +22,7 @@ export function createSound({ lowpass = false } = {}) {
         rolloff: (-12 * ULTRASONIC.lowpass.stages) as Tone.FilterRollOff,
       }).toDestination()
     : undefined;
-  const master = new Tone.Gain(masterGain());
+  const master = new Tone.Gain(volumeGain("se"));
   if (filter) master.connect(filter);
   else master.toDestination();
   const output = new Tone.Volume(-6).connect(master);
@@ -41,7 +41,7 @@ export function createSound({ lowpass = false } = {}) {
       // ブラウザは操作の中でしか音を出せる状態にできないので、ここで起こす。
       if (Tone.getContext().state !== "running") void Tone.start();
       // 設定でつまみを動かしたら、次の音から効く。
-      master.gain.value = masterGain();
+      master.gain.value = volumeGain("se");
       // Tone.js は既定で 0.1 秒先に予約する。それを待たずに鳴らす。
       // 同じ楽器を同じ時刻に 2 回鳴らすと例外になるので、前の音より後ろの時刻にする。
       const time = nextStartTime(Tone.immediate(), lastStartTimes[part]);

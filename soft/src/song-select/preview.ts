@@ -1,5 +1,5 @@
 import { SONG_PREVIEW } from "#/config";
-import { masterGain, onVolumeChange } from "#/settings/volume";
+import { onVolumeChange, volumeGain } from "#/settings/volume";
 import { cutExcerpt, findHighlight } from "#/song-select/highlight";
 
 // 曲を選ぶ画面で、選んでいる曲の聞きどころを流す。ブラウザ専用なので、画面から import() で読み込む。
@@ -56,7 +56,7 @@ export function createPreview(): Preview {
 
   // 設定でつまみを動かしたら、流している曲の大きさもその場で変える。
   const stopListening = onVolumeChange(() => {
-    if (playing) playing.volume.gain.value = SONG_PREVIEW.volume * playing.gain * masterGain();
+    if (playing) playing.volume.gain.value = SONG_PREVIEW.volume * playing.gain * volumeGain("bgm");
   });
 
   const stopPlaying = () => {
@@ -85,7 +85,7 @@ export function createPreview(): Preview {
     stopPlaying();
 
     const volume = new GainNode(context, {
-      gain: SONG_PREVIEW.volume * target.gain * masterGain(),
+      gain: SONG_PREVIEW.volume * target.gain * volumeGain("bgm"),
     });
     volume.connect(context.destination);
     // 切り出した波形には入りと終わりのフェードが入っているので、そのまま繰り返せばよい。

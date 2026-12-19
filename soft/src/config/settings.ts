@@ -1,7 +1,21 @@
-// 設定のポップアップ。右上の「せってい」で開く。
+// 設定のポップアップ。右上の歯車で開く。
 
 /**
  * 音の大きさ。0 (消す) から 1 (いちばん大きい) を、つまみの step ごとに選ぶ。端末に覚えておく。
- * 曲・楽器の音・合図の音に掛ける。超音波とスマホの音には掛けない。
+ * channels は上から順に並べるつまみ。
+ * - bgm: 遊ぶときの曲と、曲を選ぶ画面の聞きどころ
+ * - se: 楽器の音と、合図の音
+ * - ultrasonic: ゲーム画面から流す超音波 (ULTRASONIC.volume に掛ける)。下げると届く距離が縮む
+ * スマホの音には掛けない。
  */
-export const VOLUME = { default: 1, step: 0.05, storageKey: "volume" } as const;
+export const VOLUME = {
+  default: 1,
+  step: 0.05,
+  channels: [
+    { id: "bgm", label: "きょく", storageKey: "volume-bgm" },
+    { id: "se", label: "こうかおん", storageKey: "volume-se" },
+    { id: "ultrasonic", label: "ちょうおんぱ", storageKey: "volume-ultrasonic" },
+  ],
+} as const;
+
+export type VolumeChannel = (typeof VOLUME.channels)[number]["id"];

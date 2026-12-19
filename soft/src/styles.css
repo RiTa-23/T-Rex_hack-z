@@ -104,9 +104,8 @@ body {
 /* 設定の画面の、音の大きさのつまみ。左から --fill までを朱色に塗る。 */
 .volume-slider {
   appearance: none;
-  flex: 1;
-  min-width: 0;
-  max-width: 14em;
+  flex: none;
+  width: 7em;
   height: 0.5em;
   border: 0.1em solid var(--color-ink);
   border-radius: 999px;
