@@ -481,18 +481,18 @@ export const RESULT = {
    */
   withRanking: { x: 735 },
   ranking: { x: 1580, y: 400, scale: 1.3 },
-  /** リザルトの操作案内。waitMs 後に入力を受け付け、札の下に案内を出す。 */
-  actions: {
+  /** リザルトの操作案内。曲選択に戻れる時刻に合わせて、再プレイも受け付ける。 */
+  back: {
     waitMs: 2000,
-    y: 330,
-    gap: 72,
+    text: "で きょくを えらびなおす (Esc)",
+    y: 366,
     fontSize: 48,
+    lineHeight: 72,
     outlineWidth: 10,
     fadeMs: 400,
     bob: { height: 8, periodMs: 1600 },
-    replayText: "で もういちど (Enter)",
-    backText: "で きょくを えらびなおす (Esc)",
   },
+  replayText: "で もういちど (Enter)",
 } as const;
 
 export const READY_MARK = {

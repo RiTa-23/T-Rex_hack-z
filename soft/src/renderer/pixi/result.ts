@@ -9,9 +9,9 @@ import {
   TEAM_POINTS,
   type Part,
 } from "#/config";
+import { canGoBack } from "#/controller/back";
 import { latestPhaseOf } from "#/controller/phase";
 import { bestParts, teamPoints } from "#/controller/points";
-import { canChooseResultAction } from "#/controller/result-actions";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { hasRanking } from "#/renderer/pixi/cheer-ranking";
 import { pop } from "#/renderer/pixi/easing";
@@ -37,12 +37,12 @@ export function createResult(state: ReadonlyPlayState) {
   praise.y = RESULT.praise.y;
 
   // 札は pop でふくらむので、操作の案内はその外に置いて揺らす。
-  const replay = createOutlinedText(RESULT.actions);
-  replay.text = `${PARTS.find(({ id }) => id === SONG_SELECT.decide)!.name}${RESULT.actions.replayText}`;
-  const back = createOutlinedText(RESULT.actions);
-  back.text = `${PARTS.find(({ id }) => id === SONG_SELECT.cancel)!.name}${RESULT.actions.backText}`;
-  back.y = RESULT.actions.gap;
-  const actions = new Container({ children: [replay, back] });
+  const bell = PARTS.find(({ id }) => id === SONG_SELECT.decide)!;
+  const castanets = PARTS.find(({ id }) => id === SONG_SELECT.cancel)!;
+  const actions = createOutlinedText(RESULT.back);
+  actions.text = `${bell.name}${RESULT.replayText}\n${castanets.name}${RESULT.back.text}`;
+  actions.style.align = "center";
+  actions.style.lineHeight = RESULT.back.lineHeight;
 
   const card = new Container({ children: [panel, title, points, praise] });
   const view = new Container({ children: [card, actions] });
@@ -61,8 +61,8 @@ export function createResult(state: ReadonlyPlayState) {
     praise.scale.set(Math.min(1, (width - paddingX * 2) / praise.width));
     card.scale.set(pop((state.now - result.time) / RESULT.pop.popMs, RESULT.pop.from, 1));
 
-    const { waitMs, fadeMs, bob, y } = RESULT.actions;
-    actions.visible = canChooseResultAction(state.phases, state.now);
+    const { waitMs, fadeMs, bob, y } = RESULT.back;
+    actions.visible = canGoBack(state.phases, state.now);
     actions.alpha = Math.min(1, (state.now - result.time - waitMs) / fadeMs);
     actions.y = y + Math.sin((state.now / bob.periodMs) * Math.PI * 2) * bob.height;
   };

@@ -5,11 +5,11 @@ import { cheerUrl } from "#/cheer/room-name";
 import { stageOf } from "#/cheer/stage";
 import { createClock } from "#/clock/clock";
 import { COLORS, CUE_LATE_MS, SONG_SELECT, ULTRASONIC, type PartId } from "#/config";
+import { canGoBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
 import { isAllReady } from "#/controller/ready";
-import { canChooseResultAction } from "#/controller/result-actions";
 import { startGame } from "#/controller/start";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
@@ -76,7 +76,8 @@ export async function createController(
     : undefined;
   let leavingResult = false;
   const chooseResultAction = (action: () => void, time: number) => {
-    if (leavingResult || !canChooseResultAction(phases, time)) return;
+    // 再プレイも、曲選択に戻れるようになるまで待つ。
+    if (leavingResult || !canGoBack(phases, time)) return;
     // 画面が切り替わるまでに続けて叩かれても、最初の操作だけを受け付ける。
     leavingResult = true;
     action();
