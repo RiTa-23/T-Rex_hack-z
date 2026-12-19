@@ -8,18 +8,27 @@ import {
   releaseResultSession,
   retainResultSession,
 } from "#/controller/result-session";
+import { readResultSearch } from "#/controller/result-search";
 import { resultPraise } from "#/controller/result-praise";
 import { createInput } from "#/input/input";
 import { FullscreenButton } from "#/components/fullscreen-button";
 
-export const Route = createFileRoute("/result")({ component: Result });
+export const Route = createFileRoute("/result")({
+  component: Result,
+  validateSearch: readResultSearch,
+});
 
 function Result() {
   const navigate = useNavigate();
   const session = getResultSession();
+  const { room, ultrasonic, mySong } = Route.useSearch();
   useEffect(() => {
     if (!session) {
-      void navigate({ to: "/", search: {} });
+      void navigate({
+        to: mySong ? "/mine" : "/",
+        search: { ...(room && { room }), ...(ultrasonic !== undefined && { ultrasonic }) },
+        replace: true,
+      });
       return;
     }
     retainResultSession();
@@ -49,7 +58,7 @@ function Result() {
       window.clearInterval(timer);
       releaseResultSession();
     };
-  }, [navigate, session]);
+  }, [navigate, session, room, ultrasonic, mySong]);
   if (!session) return null;
   const { result } = session;
   const winners = new Set(result.best.map((part) => part.id));

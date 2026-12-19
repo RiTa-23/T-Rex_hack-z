@@ -77,7 +77,14 @@ function Play() {
         ultrasonic,
         (result, cheer, stage) => {
           setResultSession({ result, cheer, stage, room, keep, mySong: isMySongId(songId) });
-          void navigate({ to: "/result" });
+          void navigate({
+            to: "/result",
+            search: {
+              room,
+              ...(keep !== undefined && { ultrasonic: keep }),
+              mySong: isMySongId(songId),
+            },
+          });
         },
       );
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
