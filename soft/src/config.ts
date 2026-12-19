@@ -739,32 +739,6 @@ export const SONG_PREVIEW = {
   cacheSize: 8,
 } as const;
 
-/**
- * CD から曲を入れるとき、どの CD かを MusicBrainz で調べ、ジャケットの画像と曲の名前を取ってくる (my-songs/disc-info.ts)。
- * 見つからなくても、つながらなくても、曲はいつもどおり入る (画像なし、ファイルの名前のまま)。
- */
-export const DISC_INFO = {
-  /** CD を探す MusicBrainz の窓口。 */
-  musicBrainz: "https://musicbrainz.org/ws/2",
-  /** ジャケットの画像を置いている Cover Art Archive。 */
-  coverArt: "https://coverartarchive.org",
-  /** 取ってくる画像の大きさ (250 / 500 / 1200)。札に出すだけなので 500 で足りる。 */
-  coverSize: 500,
-  /** 1 回の問い合わせを待つミリ秒。これを過ぎたら、見つからなかったことにする。 */
-  timeoutMs: 10_000,
-  /** 調べ始めてから、全体で待つミリ秒。曲の取り込みはこれを待つので、長くしすぎない。 */
-  totalTimeoutMs: 25_000,
-  /** 保存する画像の大きさの上限 (バイト)。500px の画像はふつう 100KB ほど。 */
-  maxCoverBytes: 2_000_000,
-  /**
-   * MusicBrainz で画像が見つからなかったときに使う、Workers の中継 (my-songs/disc-server.ts)。
-   * gnudb で CD の TOC からアルバムの名前を引き、その名前で iTunes を検索してジャケットを取る。
-   */
-  gnudb: "https://gnudb.gnudb.org/~cddb/cddb.cgi",
-  /** Workers から gnudb・iTunes に問い合わせるときに、1 回ごとに待つミリ秒。 */
-  serverTimeoutMs: 5000,
-} as const;
-
 // ============================================================
 // 超音波 (ゲーム画面とスマホの音でのやりとり)
 // ============================================================
