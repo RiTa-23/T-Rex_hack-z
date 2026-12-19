@@ -6,7 +6,7 @@ import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { beatMs, type Song } from "#/score/chart";
 import { backdropOf, sceneAt, type Backdrop } from "#/score/scenes";
 import { barAt } from "#/score/sheet";
-import { waveLayers } from "#/score/waves";
+import { waveColor, waveLayers } from "#/score/waves";
 
 // 背景の層。白い紙に、曲の音から作った波を敷く。設計上の画面に収めず、実際に見えている範囲の端まで広げる。
 // 波は曲の場面ごとに替わる。どこで替えてどんな波を出すかは src/score/scenes.ts と src/score/waves.ts が決め、ここは描くだけ。
@@ -22,6 +22,7 @@ export function createBackground(renderer: Renderer, state: ReadonlyPlayState, s
     paper.clear().rect(x, y, width, height).fill({ color: BACKGROUND.paper });
     const bottom = y + height;
     for (const [index, graphics] of waves.entries()) {
+      const color = waveColor(backdrop.scenes[index]);
       graphics.clear();
       for (const { heights, alpha } of layers[index]) {
         const points = heights.map((level, step) => ({
@@ -38,7 +39,7 @@ export function createBackground(renderer: Renderer, state: ReadonlyPlayState, s
         graphics
           .lineTo(x + width, points.at(-1)!.y)
           .lineTo(x + width, bottom)
-          .fill({ color: BACKGROUND.wave.color, alpha });
+          .fill({ color, alpha });
       }
     }
   });

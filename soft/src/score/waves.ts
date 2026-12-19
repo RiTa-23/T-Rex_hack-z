@@ -28,3 +28,33 @@ export function waveLayers({ wave, loud, fine }: Scene): WaveLayer[] {
     };
   });
 }
+
+// 場面の波の色。色相は seed から決め、どの色相でも同じ明るさに見えるようにする。
+// HSL の明るさをそろえるだけだと、黄色は明るく青は暗く見えて、黄色の波が紙に埋もれる。
+export function waveColor({ seed }: Scene): number {
+  const { saturation, brightness } = BACKGROUND.wave;
+  const hue = seed % 360;
+  let dark = 0;
+  let light = 1;
+  for (let round = 0; round < 20; round++) {
+    const middle = (dark + light) / 2;
+    if (brightnessOf(rgbOf(hue, saturation, middle)) < brightness) dark = middle;
+    else light = middle;
+  }
+  const [red, green, blue] = rgbOf(hue, saturation, dark).map((level) => Math.round(level * 255));
+  return (red << 16) | (green << 8) | blue;
+}
+
+// HSL から RGB へ。hue は 0 から 360、ほかは 0 から 1。
+function rgbOf(hue: number, saturation: number, lightness: number): number[] {
+  const spread = saturation * Math.min(lightness, 1 - lightness);
+  return [0, 8, 4].map((offset) => {
+    const position = (offset + hue / 30) % 12;
+    return lightness - spread * Math.max(-1, Math.min(position - 3, 9 - position, 1));
+  });
+}
+
+// 目に見える明るさ。緑は明るく、青は暗く見える。
+function brightnessOf([red, green, blue]: number[]): number {
+  return 0.299 * red + 0.587 * green + 0.114 * blue;
+}

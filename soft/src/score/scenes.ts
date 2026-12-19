@@ -10,8 +10,9 @@ import { STEPS_PER_BAR, type Song } from "#/score/chart";
  * 絵を替えずに出しておく、ひと続きの小節。fromBar は始まりの小節 (0 から数える)。
  * wave は 8 分音符ごとの音の大きさで、曲のいちばん大きいところを 1 とした 0 から 1。音を測っていない曲は空。
  * loud は wave の平均。fine は wave がどれだけ細かく上下するかで、8 分音符ごとに上下が入れ替わると 1、ずっと平らなら 0。
+ * seed は wave から作った 0 以上の整数。同じ wave ならいつも同じ値で、少しでも違えばばらばらの値になる。
  */
-export type Scene = { fromBar: number; wave: number[]; loud: number; fine: number };
+export type Scene = { fromBar: number; wave: number[]; loud: number; fine: number; seed: number };
 
 export type Backdrop = { scenes: Scene[] };
 
@@ -21,10 +22,11 @@ type Bar = Record<PartId, boolean[]>;
 export function backdropOf(song: Song): Backdrop {
   const { bars, heads } = readBars(song);
   const cuts = [0, ...findCuts(bars, heads), bars.length];
-  const levels = song.tone ? song.tone.wave.split("").map((digit) => parseInt(digit, 36) / 35) : [];
+  const marks = song.tone?.wave ?? "";
   const scenes = cuts.slice(0, -1).map((fromBar, index) => {
-    const wave = levels.slice(fromBar * STEPS_PER_BAR, cuts[index + 1] * STEPS_PER_BAR);
-    return { fromBar, wave, loud: mean(wave), fine: fineness(wave) };
+    const part = marks.slice(fromBar * STEPS_PER_BAR, cuts[index + 1] * STEPS_PER_BAR);
+    const wave = part.split("").map((mark) => parseInt(mark, 36) / 35);
+    return { fromBar, wave, loud: mean(wave), fine: fineness(wave), seed: hash(part) };
   });
   return { scenes };
 }
@@ -123,6 +125,15 @@ function fineness(wave: number[]): number {
   const slopes = moves.filter((move) => move !== 0);
   const turns = slopes.slice(1).filter((slope, index) => slope * slopes[index] < 0).length;
   return turns / Math.max(1, wave.length - 2);
+}
+
+// FNV-1a の 32 ビット。
+function hash(text: string): number {
+  let value = 0x811c9dc5;
+  for (let index = 0; index < text.length; index++) {
+    value = Math.imul(value ^ text.charCodeAt(index), 0x01000193);
+  }
+  return value >>> 0;
 }
 
 function mean(values: number[]): number {

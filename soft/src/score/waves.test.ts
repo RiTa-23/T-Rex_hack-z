@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { BACKGROUND } from "#/config";
 import type { Scene } from "#/score/scenes";
-import { waveLayers } from "#/score/waves";
+import { waveColor, waveLayers } from "#/score/waves";
 
 const { maxCount, reach, density } = BACKGROUND.wave;
 
@@ -11,6 +11,7 @@ const scene = (rest: Partial<Scene>): Scene => ({
   wave: [0.25, 0.75, 0.5, 0.75],
   loud: 0.5,
   fine: 0,
+  seed: 0,
   ...rest,
 });
 
@@ -43,5 +44,25 @@ describe("場面の波", () => {
 
   it("音を測っていない場面は、波を出さない", () => {
     expect(waveLayers(scene({ wave: [], loud: 0 }))).toEqual([]);
+  });
+});
+
+describe("場面の波の色", () => {
+  const channels = (color: number) => [color >> 16, (color >> 8) & 0xff, color & 0xff];
+
+  it("seed が違うと、色相が変わる", () => {
+    // 色相 0 は赤、240 は青。
+    const [red, , blue] = channels(waveColor(scene({ seed: 0 })));
+    expect(red).toBeGreaterThan(blue);
+    const [otherRed, , otherBlue] = channels(waveColor(scene({ seed: 240 })));
+    expect(otherBlue).toBeGreaterThan(otherRed);
+  });
+
+  it("どの色相でも、見た目の明るさが同じ", () => {
+    for (let seed = 0; seed < 360; seed += 30) {
+      const [red, green, blue] = channels(waveColor(scene({ seed })));
+      const seen = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
+      expect(seen).toBeCloseTo(BACKGROUND.wave.brightness, 2);
+    }
   });
 });

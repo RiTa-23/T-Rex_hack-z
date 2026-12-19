@@ -93,6 +93,13 @@ describe("場面の波", () => {
     expect(scene.fine).toBeCloseTo(6 / 14);
   });
 
+  it("seed は、同じ波なら同じ値で、違う波なら違う値", () => {
+    const seedOf = (wave: string) =>
+      backdropOf(songOf([section(BUSY, 1)], { tone: { wave } })).scenes[0].seed;
+    expect(seedOf("0z0z0z0z")).toBe(seedOf("0z0z0z0z"));
+    expect(seedOf("0z0z0z0z")).not.toBe(seedOf("0z0z0z0y"));
+  });
+
   it("場面ごとに、その場面のところだけを取る", () => {
     const long = songOf([section(BUSY, 12), section(BUSY, 12)], {
       tone: { wave: "0z".repeat(48) + "z".repeat(96) },
