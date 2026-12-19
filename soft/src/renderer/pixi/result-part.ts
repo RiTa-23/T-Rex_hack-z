@@ -3,7 +3,7 @@ import { cssColor } from "#/css-color";
 import { CLEAR, DANCE, JUDGE_EFFECT, RESULT, TEXTURES, type Part } from "#/config";
 import type { ResultSummary } from "#/controller/result";
 import { loadTexture } from "#/renderer/pixi/character";
-import { dancePose, REST_POSE } from "#/renderer/pixi/dance";
+import { countRatio, dancePose, REST_POSE } from "#/renderer/pixi/dance";
 import { lerp, sway } from "#/renderer/pixi/easing";
 import { createOutlinedText, createText, fitText } from "#/renderer/pixi/text";
 
@@ -61,7 +61,7 @@ export async function createResultPart(part: Part) {
       const pose = dance ? dancePose(dance.beat, dance.rate, grade) : REST_POSE;
       figure.y = feetY - pose.y;
       points.visible = RESULT.charactersOnly;
-      const counted = Math.min(1, Math.max(0, (dance?.beat ?? 0) / CLEAR.countBeats));
+      const counted = countRatio(dance?.beat ?? 0);
       points.text = Math.round(result.points * counted).toLocaleString();
       points.y = pointsY - (CLEAR.partPoints.rise / DANCE.zoom) * counted;
       figure.angle = pose.tilt;

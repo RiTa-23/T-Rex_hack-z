@@ -17,6 +17,7 @@ import { latestPhaseOf } from "#/controller/phase";
 import { generateResult, type ResultSummary } from "#/controller/result";
 import { resultPraise } from "#/controller/result-praise";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
+import { countRatio } from "#/renderer/pixi/dance";
 import { lerp, sway } from "#/renderer/pixi/easing";
 import { coverScreen } from "#/renderer/pixi/fit";
 import { createResultPart, lineUp } from "#/renderer/pixi/result-part";
@@ -102,8 +103,7 @@ function createClear() {
   return {
     view,
     show: (points: number, beat: number) => {
-      const counted = Math.min(1, Math.max(0, beat / CLEAR.countBeats));
-      score.text = `${CLEAR.score.label}${Math.round(points * counted).toLocaleString()}`;
+      score.text = `${CLEAR.score.label}${Math.round(points * countRatio(beat)).toLocaleString()}`;
     },
   };
 }

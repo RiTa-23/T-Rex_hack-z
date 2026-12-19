@@ -230,7 +230,7 @@ export const DANCE = {
 
 /**
  * キャラだけのリザルトに出すことば。キャラの後ろに、画面の中央にそろえて置く。
- * 点はどれも 0 から数え上がり、countBeats 拍 (DANCE の拍) で届く。
+ * 点はどれも 0 から数え上がり、countBeats 拍 (DANCE の拍) で届く。はじめはゆっくりで、だんだん速くなる。
  */
 export const CLEAR = {
   countBeats: DANCE.jumpBeat,

@@ -1,4 +1,4 @@
-import { DANCE } from "#/config";
+import { CLEAR, DANCE } from "#/config";
 import { lerp } from "#/renderer/pixi/easing";
 
 /** そのパートの出来。フルコンボとオールパーフェクトは、跳ね方が特別になる。 */
@@ -37,6 +37,11 @@ const hang = (ratio: number, up: number, down: number) => {
 const easeInOut = (ratio: number) => (ratio < 0.5 ? 4 * ratio ** 3 : 1 - (-2 * ratio + 2) ** 3 / 2);
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
+
+/** リザルトが出てから beat 拍めに、点をどこまで数えたか (0 から 1)。はじめはゆっくりで、だんだん速くなる。 */
+export function countRatio(beat: number) {
+  return clamp01(beat / CLEAR.countBeats) ** 2;
+}
 
 /** リザルトが出てから beat 拍めの姿。rate はチームのたたけた率 (0 から 1)。 */
 export function dancePose(beat: number, rate: number, grade: DanceGrade): DancePose {
