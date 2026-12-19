@@ -23,7 +23,7 @@ import {
 
 export const Route = createFileRoute("/play")({
   component: Play,
-  // ?song= で遊ぶ曲を選ぶ。曲を選ぶ画面 (/) から来るときに付く。
+  // ?song= で遊ぶ曲を選ぶ。曲を選ぶ画面 (/songs) から来るときに付く。
   // ?ultrasonic=1 で超音波モードを入れ、0 で切る。書かなければ ULTRASONIC.enabled に従う。
   // ?qr=0 で参加用の QR を出さない。書かなければ出す。
   validateSearch: (search): RoomSearch & SongSearch & UltrasonicSearch & QrSearch => ({
@@ -89,7 +89,7 @@ function Play() {
       const { createController } = await import("#/controller/controller");
       // 曲を選ぶ画面へは、同じ部屋のまま戻る。応援しているスマホがつながったままになる。
       // 超音波モードと QR の切り替えも引き継ぐ。じぶんの曲で遊んだあとは、じぶんの曲の画面 (/my-songs) に戻る。
-      const to = isMySongId(songId) ? "/my-songs" : "/";
+      const to = isMySongId(songId) ? "/my-songs" : "/songs";
       const back = () =>
         void navigate({
           to,

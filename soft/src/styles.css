@@ -63,3 +63,40 @@ body {
     opacity: 0;
   }
 }
+
+/* タイトル画面のキャラ。順にずらして、小さく上下にゆれる。 */
+@keyframes title-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6vh);
+  }
+}
+
+.title-bob {
+  animation: title-bob 1400ms ease-in-out infinite;
+}
+
+/* タイトル画面の「たたいて はじめよう!」。ゆっくり薄くなって戻る。 */
+@keyframes title-prompt {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.title-prompt {
+  animation: title-prompt 1800ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-bob,
+  .title-prompt {
+    animation: none;
+  }
+}
