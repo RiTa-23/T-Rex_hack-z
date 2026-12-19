@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { PARTS, SONG_SELECT } from "#/config";
 import { DEFAULT_SONG } from "#/score/songs";
 import {
+  bpmLabel,
   inputOf,
   lengthLabel,
   nextSelect,
@@ -81,5 +82,13 @@ describe("lengthLabel", () => {
 describe("playLengthMs", () => {
   it("最後のノーツの時刻になる", () => {
     expect(playLengthMs(DEFAULT_SONG)).toBeGreaterThan(60_000);
+  });
+});
+
+describe("bpmLabel", () => {
+  it("BPM を整数に丸めて書く", () => {
+    expect(bpmLabel({ ...DEFAULT_SONG, bpm: 158 })).toBe("BPM 158");
+    expect(bpmLabel({ ...DEFAULT_SONG, bpm: 157.6 })).toBe("BPM 158");
+    expect(bpmLabel({ ...DEFAULT_SONG, bpm: 120.4 })).toBe("BPM 120");
   });
 });

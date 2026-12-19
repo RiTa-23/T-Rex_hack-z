@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 import { COLORS, PARTS, SONG_SELECT, type PartId } from "#/config";
 import type { Song } from "#/score/chart";
-import { lengthLabel, playLengthMs, speedLabel, type SelectInput } from "#/song-select/song-select";
+import {
+  bpmLabel,
+  lengthLabel,
+  playLengthMs,
+  speedLabel,
+  type SelectInput,
+} from "#/song-select/song-select";
 
 // 曲を選ぶ画面で使う部品。札、「これで あそぶ?」、叩き方の案内など。
 
@@ -51,14 +57,14 @@ export function Card({
   );
 }
 
-/** 札に書く、曲の名前・はやさ・ながさ・作者。 */
+/** 札に書く、曲の名前・はやさ (BPM も)・ながさ・作者。 */
 export function SongCardBody({ song }: { song: Song }) {
   return (
     <>
       {/* 名前が長いときは、空白のところで折り返す。 */}
       <span className={`${CARD_TEXT.title} text-center [word-break:keep-all]`}>{song.title}</span>
       <span className={`${CARD_TEXT.body} whitespace-nowrap`}>
-        はやさ: {speedLabel(song)}
+        はやさ: {speedLabel(song)} ({bpmLabel(song)})
         <br />
         ながさ: やく {lengthLabel(playLengthMs(song))}
       </span>
