@@ -58,6 +58,7 @@ export const TEXTURES = {
 /**
  * 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。key は KeyboardEvent.code。
  * hitImage は叩いたときの絵。image と同じ大きさ・同じ位置で描く。
+ * color は物理デバイスの LED の色に合わせる。変えるときはデバイス側とそろえる。
  */
 export const PARTS = [
   { id: "taiko", name: "太鼓", image: taiko, hitImage: taikoHit, color: 0xa9d6a0, key: "KeyA" },
