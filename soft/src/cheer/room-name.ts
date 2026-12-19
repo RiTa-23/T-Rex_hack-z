@@ -53,3 +53,12 @@ export function cheerUrl(
   const search = { room, ...ultrasonicParam(ultrasonic) };
   return `${origin}/cheer${defaultStringifySearch(search)}`;
 }
+
+/**
+ * 参加用の QR (/join) に入れる URL。部屋を指定しないので、いつでも同じ URL になり、壁やチラシに貼っておける。
+ * 開いたスマホは「おとで さがす」で、そのとき近くで鳴っているゲーム画面の部屋に入る。
+ * ?ultrasonic= は cheerUrl と同じく、設定と違うときだけ付ける。
+ */
+export function joinUrl(origin: string, ultrasonic: boolean = ULTRASONIC.enabled): string {
+  return `${origin}/cheer${defaultStringifySearch(ultrasonicParam(ultrasonic))}`;
+}

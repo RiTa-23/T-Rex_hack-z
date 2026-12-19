@@ -16,45 +16,50 @@ export type Music = {
 // lowpass なら、超音波の帯域を空けておくため、高い音を削ってから流す (超音波モード)。
 export async function createMusic(song: Song, { lowpass = false } = {}): Promise<Music> {
   const context = new AudioContext();
-  const level = MUSIC.volume * song.gain;
-  const volume = new GainNode(context, { gain: level });
-  if (lowpass) {
-    const filter = createLowpass(context);
-    volume.connect(filter.input);
-    filter.output.connect(context.destination);
-  } else {
-    volume.connect(context.destination);
+  try {
+    const level = MUSIC.volume * song.gain;
+    const volume = new GainNode(context, { gain: level });
+    if (lowpass) {
+      const filter = createLowpass(context);
+      volume.connect(filter.input);
+      filter.output.connect(context.destination);
+    } else {
+      volume.connect(context.destination);
+    }
+    const buffer = await load(context, song.music);
+    let scheduled = false;
+
+    return {
+      update: (phases, now) => {
+        if (scheduled || !buffer || phases.entries.length === 0) return;
+        // ブラウザは操作のあとでしか音を出せない。準備の打鍵が済んでいるので、ここで起こせる。
+        // 起きるまでは時計が止まっていて、予約しても時刻がずれる。
+        if (context.state !== "running") {
+          void context.resume();
+          return;
+        }
+
+        const plan = planMusic(phases, now, latencyMs(context));
+        if (!plan) return;
+        scheduled = true;
+
+        const startAt = context.currentTime + plan.delayMs / 1000;
+        const fadeAt = startAt + plan.lengthMs / 1000;
+        const endAt = fadeAt + MUSIC.fadeOutMs / 1000;
+        volume.gain.setValueAtTime(level, fadeAt);
+        volume.gain.linearRampToValueAtTime(0, endAt);
+
+        const source = new AudioBufferSourceNode(context, { buffer });
+        source.connect(volume);
+        source.start(startAt, plan.offsetMs / 1000);
+        source.stop(endAt);
+      },
+      destroy: () => void context.close(),
+    };
+  } catch (error) {
+    await context.close().catch(() => {});
+    throw error;
   }
-  const buffer = await load(context, song.music);
-  let scheduled = false;
-
-  return {
-    update: (phases, now) => {
-      if (scheduled || !buffer || phases.entries.length === 0) return;
-      // ブラウザは操作のあとでしか音を出せない。準備の打鍵が済んでいるので、ここで起こせる。
-      // 起きるまでは時計が止まっていて、予約しても時刻がずれる。
-      if (context.state !== "running") {
-        void context.resume();
-        return;
-      }
-
-      const plan = planMusic(phases, now, latencyMs(context));
-      if (!plan) return;
-      scheduled = true;
-
-      const startAt = context.currentTime + plan.delayMs / 1000;
-      const fadeAt = startAt + plan.lengthMs / 1000;
-      const endAt = fadeAt + MUSIC.fadeOutMs / 1000;
-      volume.gain.setValueAtTime(level, fadeAt);
-      volume.gain.linearRampToValueAtTime(0, endAt);
-
-      const source = new AudioBufferSourceNode(context, { buffer });
-      source.connect(volume);
-      source.start(startAt, plan.offsetMs / 1000);
-      source.stop(endAt);
-    },
-    destroy: () => void context.close(),
-  };
 }
 
 async function load(context: AudioContext, url: string): Promise<AudioBuffer | undefined> {

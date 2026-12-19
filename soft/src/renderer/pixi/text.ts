@@ -25,3 +25,10 @@ function createText(fontSize: number, fill: number) {
   text.anchor.set(0.5);
   return text;
 }
+
+/** 文字を書き、maxWidth を超えたら収まるまで縮める。 */
+export function fitText(word: Text, text: string, maxWidth: number) {
+  word.text = text;
+  word.scale.set(1);
+  word.scale.set(Math.min(1, maxWidth / word.width));
+}

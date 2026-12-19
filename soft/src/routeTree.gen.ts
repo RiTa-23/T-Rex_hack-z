@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheerRouteImport } from './routes/cheer'
+import { Route as JoinRouteImport } from './routes/join'
 import { Route as MineRouteImport } from './routes/mine'
 import { Route as PlayRouteImport } from './routes/play'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const CheerRoute = CheerRouteImport.update({
   id: '/cheer',
   path: '/cheer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JoinRoute = JoinRouteImport.update({
+  id: '/join',
+  path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MineRoute = MineRouteImport.update({
@@ -38,12 +44,14 @@ const PlayRoute = PlayRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cheer': typeof CheerRoute
+  '/join': typeof JoinRoute
   '/mine': typeof MineRoute
   '/play': typeof PlayRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cheer': typeof CheerRoute
+  '/join': typeof JoinRoute
   '/mine': typeof MineRoute
   '/play': typeof PlayRoute
 }
@@ -51,20 +59,22 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/cheer': typeof CheerRoute
+  '/join': typeof JoinRoute
   '/mine': typeof MineRoute
   '/play': typeof PlayRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/cheer' | '/mine' | '/play'
+  fullPaths: '/' | '/cheer' | '/join' | '/mine' | '/play'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cheer' | '/mine' | '/play'
-  id: '__root__' | '/' | '/cheer' | '/mine' | '/play'
+  to: '/' | '/cheer' | '/join' | '/mine' | '/play'
+  id: '__root__' | '/' | '/cheer' | '/join' | '/mine' | '/play'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CheerRoute: typeof CheerRoute
+  JoinRoute: typeof JoinRoute
   MineRoute: typeof MineRoute
   PlayRoute: typeof PlayRoute
 }
@@ -83,6 +93,13 @@ declare module '@tanstack/react-router' {
       path: '/cheer'
       fullPath: '/cheer'
       preLoaderRoute: typeof CheerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/join': {
+      id: '/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mine': {
@@ -105,6 +122,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CheerRoute: CheerRoute,
+  JoinRoute: JoinRoute,
   MineRoute: MineRoute,
   PlayRoute: PlayRoute,
 }

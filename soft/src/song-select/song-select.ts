@@ -38,6 +38,11 @@ export function speedLabel({ bpm }: Song): string {
   return SONG_SELECT.speeds.find(({ upTo }) => bpm < upTo)?.label ?? "";
 }
 
+/** 曲のテンポを「BPM 158」のように書く。じぶんの曲の BPM は小数のことがあるので、整数に丸める。 */
+export function bpmLabel({ bpm }: Song): string {
+  return `BPM ${Math.round(bpm)}`;
+}
+
 /** 曲を流し始めてから、最後のノーツを叩くまでのミリ秒。 */
 export function playLengthMs(song: Song): number {
   return createScore(song, 0).entries.at(-1)?.time ?? 0;

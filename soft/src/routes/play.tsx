@@ -9,6 +9,7 @@ import {
   type QrSearch,
 } from "#/cheer/qr-mode";
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
+import { FullscreenButton } from "#/components/fullscreen-button";
 import { JOIN_CODE } from "#/config";
 import type { Controller } from "#/controller/controller";
 import { isMySongId } from "#/my-songs/id";
@@ -134,7 +135,14 @@ function Play() {
     };
   }, [room, songId, navigate, ultrasonic, keep]);
 
-  return <div ref={hostRef} className="h-dvh w-full overflow-hidden" />;
+  return (
+    <div className="flex h-dvh w-full flex-col overflow-hidden">
+      <div className="flex shrink-0 justify-end bg-[#e6f2ef] px-3 py-2">
+        <FullscreenButton inToolbar />
+      </div>
+      <div ref={hostRef} className="min-h-0 w-full flex-1 overflow-hidden" />
+    </div>
+  );
 }
 
 // 遊ぶ曲。用意してある曲はそのまま、じぶんの曲は端末 (IndexedDB) から読み込む。

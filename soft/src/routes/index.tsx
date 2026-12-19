@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readQr } from "#/cheer/qr-mode";
 import { readRoom } from "#/cheer/room-name";
+import { FullscreenButton } from "#/components/fullscreen-button";
 import { readUltrasonic } from "#/ultrasonic/mode";
 import { FONT_FAMILY, SONG_SELECT } from "#/config";
 import { SONGS } from "#/score/songs";
 import { nextSelect, type SelectInput, type SelectState } from "#/song-select/song-select";
 import { Card, CARD_TEXT, Confirm, Guide, INK, PAPER, SongCardBody } from "#/song-select/ui";
 import { useSelectKeys } from "#/song-select/use-select-keys";
+import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 
 export const Route = createFileRoute("/")({
   component: SongSelect,
@@ -44,12 +46,17 @@ function SongSelect() {
     }
   };
   useSelectKeys(apply);
+  // 選んでいる曲の聞きどころを流す。「これで あそぶ?」のあいだも流し、始めて /play に移ったら止まる。
+  const selected = select.index < MINE_INDEX ? SONGS[select.index] : undefined;
+  useSongPreview(useMemo(() => selected && previewOfSong(selected), [selected]));
 
   return (
     <div
       className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] py-[4vh] select-none"
       style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
     >
+      <FullscreenButton />
+
       <h1 className="text-[min(9vh,7vw)] font-bold">{SONG_SELECT.title}</h1>
 
       {/* 札が 5 枚あるので、すき間をつめ、文字を少し小さくして 1 行に収める。 */}

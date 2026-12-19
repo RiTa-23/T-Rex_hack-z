@@ -14,10 +14,10 @@ export async function createBackground(renderer: Renderer) {
   // 原っぱがいつもキャラの足元に来るよう、下端中央を基準にする。
   view.anchor.set(0.5, 1);
 
-  // 実際の画面を覆う大きさに合わせる。はみ出したぶん (上か左右) は切れる。
+  // 空や太陽が切れないよう、背景全体を表示領域に合わせる。
   const fit = () => {
     const { width, height } = renderer.screen;
-    view.scale.set(Math.max(width / WIDTH, height / HEIGHT));
+    view.scale.set(width / WIDTH, height / HEIGHT);
     view.position.set(width / 2, height);
   };
 
