@@ -143,16 +143,29 @@ export function toWav(pcm: AiffPcm): Uint8Array<ArrayBuffer> {
 /**
  * ファイルを読み切ってから WAV にする。CD から読むのは遅いので、読んだ割合を onProgress に渡す (0 から 1)。
  */
-export async function aiffToWav(file: Blob, onProgress: (ratio: number) => void): Promise<Blob> {
-  const bytes = await readAll(file, onProgress);
+export async function aiffToWav(
+  file: Blob,
+  onProgress: (ratio: number) => void,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const bytes = await readAll(file, onProgress, signal);
   return new Blob([toWav(parseAiff(bytes))], { type: "audio/wav" });
 }
 
-async function readAll(file: Blob, onProgress: (ratio: number) => void): Promise<Uint8Array> {
+// signal が来たら、読むのをやめる (先読みした曲がいらなくなったときなど)。
+async function readAll(
+  file: Blob,
+  onProgress: (ratio: number) => void,
+  signal?: AbortSignal,
+): Promise<Uint8Array> {
   const bytes = new Uint8Array(file.size);
   const reader = file.stream().getReader();
   let read = 0;
   for (;;) {
+    if (signal?.aborted) {
+      await reader.cancel();
+      throw new Error("とりやめました");
+    }
     const { done, value } = await reader.read();
     if (done) break;
     bytes.set(value.subarray(0, Math.max(0, bytes.length - read)), read);

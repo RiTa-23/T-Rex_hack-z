@@ -4,6 +4,7 @@ import { ANALYSIS_VERSION, type Analysis } from "#/autochart/build";
 import type { AnalysisJob } from "#/autochart/load";
 import { aiffToWav, isAiff } from "#/my-songs/aiff";
 import { newMySongId } from "#/my-songs/id";
+import { createPrefetcher } from "#/my-songs/prefetch";
 import {
   deleteMySong,
   getMySong,
@@ -17,13 +18,27 @@ import { createScore } from "#/score/chart";
 
 // じぶんの曲の画面 (/mine) で使う。保存してある曲の一覧と、曲を足したり解析し直したりする順番待ちを持つ。
 // 解析は重いので 1 曲ずつ順に行う。
+// 曲のファイルを読む (AIFF なら WAV にする) のは先読みする。いまの曲を解析しているあいだに、
+// 次の曲を CD から読んでおく (prefetch.ts)。CD から読むのは遅いので、解析の時間がそこに隠れる。
 
 /** 順番待ちの 1 件。足すファイルか、解析のしくみが変わって解析し直す曲。 */
 export type Task =
   | { key: number; kind: "add"; file: File }
   | { key: number; kind: "reanalyze"; record: MySongRecord };
 
-export type Running = { title: string; progress: number };
+/** いま扱っている曲。phase は、ファイルを読んでいる (read) か、解析している (analyze) か。 */
+export type Running = { title: string; phase: "read" | "analyze"; progress: number };
+
+/** 解析できる形にする。Mac の音楽 CD の曲 (.aiff) は Safari でしか読めないので WAV にする。 */
+async function prepare(
+  task: Task,
+  onProgress: (ratio: number) => void,
+  signal: AbortSignal,
+): Promise<Blob> {
+  if (task.kind === "reanalyze") return task.record.file;
+  if (!(await isAiff(task.file))) return task.file;
+  return aiffToWav(task.file, onProgress, signal);
+}
 
 export function useMySongs() {
   /** 読み込み終わるまでは undefined。 */
@@ -32,6 +47,20 @@ export function useMySongs() {
   const [running, setRunning] = useState<Running | undefined>(undefined);
   const [error, setError] = useState<string | undefined>(undefined);
   const nextKey = useRef(0);
+  const prefetcher = useRef<ReturnType<typeof createPrefetcher<number, Task>> | undefined>(
+    undefined,
+  );
+
+  // 先読みのしくみ。画面を離れたら、読んでいる途中の曲も捨てる。
+  // 解析の effect より前に置き、先に作られるようにする。
+  useEffect(() => {
+    const created = createPrefetcher<number, Task>(prepare);
+    prefetcher.current = created;
+    return () => {
+      created.dispose();
+      prefetcher.current = undefined;
+    };
+  }, []);
 
   const refresh = async () => {
     const list = await listMySongs();
@@ -64,13 +93,23 @@ export function useMySongs() {
     };
   }, []);
 
-  // 順番待ちの先頭を 1 件ずつ解析する。先頭が変わったときだけ動かす (後ろに足しても、いまの解析は止めない)。
+  // 先読みするのは、いまの曲と次の曲だけ。読んだ曲はメモリに載るので、それより先は読まない。
   const head = tasks[0];
+  const second = tasks[1];
   useEffect(() => {
-    if (!head) return;
+    const current = prefetcher.current;
+    if (!current) return;
+    const ahead = [head, second].filter((task): task is Task => task !== undefined);
+    current.keep(ahead.map(({ key }) => key));
+    for (const task of ahead) current.prepare(task.key, task);
+  }, [head, second]);
+
+  // 順番待ちの先頭を 1 件ずつ解析する。先頭が変わったときだけ動かす (後ろに足しても、いまの解析は止めない)。
+  useEffect(() => {
+    if (!head || !prefetcher.current) return;
     let active = true;
     let job: AnalysisJob | undefined;
-    const original = head.kind === "add" ? head.file : head.record.file;
+    const prepared = prefetcher.current.prepare(head.key, head);
     const name = head.kind === "add" ? head.file.name : head.record.fileName;
     const finish = (message?: string) => {
       if (!active) return;
@@ -79,27 +118,26 @@ export function useMySongs() {
       setTasks((list) => list.filter(({ key }) => key !== head.key));
     };
 
-    setRunning({ title: name, progress: 0 });
+    // 先読みで読み終えていれば、すぐに解析に進む。
+    setRunning({ title: name, phase: "read", progress: prepared.progress() });
+    const unsubscribe = prepared.subscribe((progress) => {
+      if (active) setRunning({ title: name, phase: "read", progress });
+    });
     // 解析は Web Worker と Web Audio を使うブラウザ専用のモジュールなので、SSR で読まれないようにここで読み込む。
     void import("#/autochart/load").then(async ({ analyzeFile, titleOf }) => {
       if (!active) return;
-      // Mac の音楽 CD の曲 (.aiff) は、Safari でしか読めないので WAV にしてから解析・保存する。
-      // CD から読むのは遅いので、読むのに進み具合の前半を、解析に後半を使う。
-      let file = original;
-      let from = 0;
-      if (await isAiff(original)) {
-        try {
-          file = await aiffToWav(original, (ratio) => {
-            if (active) setRunning({ title: name, progress: ratio / 2 });
-          });
-        } catch {
-          return finish(`「${titleOf(name)}」を よみこめませんでした`);
-        }
-        if (!active) return;
-        from = 0.5;
+      let file: Blob;
+      try {
+        file = await prepared.blob;
+      } catch {
+        return finish(`「${titleOf(name)}」を よみこめませんでした`);
+      } finally {
+        unsubscribe();
       }
+      if (!active) return;
+      setRunning({ title: name, phase: "analyze", progress: 0 });
       job = analyzeFile(file, (progress) => {
-        if (active) setRunning({ title: name, progress: from + progress * (1 - from) });
+        if (active) setRunning({ title: name, phase: "analyze", progress });
       });
       let analysis: Analysis;
       try {
@@ -136,6 +174,7 @@ export function useMySongs() {
     // 画面を離れたら解析をやめる。順番待ちは残るので、もう一度動かすと先頭からやり直す。
     return () => {
       active = false;
+      unsubscribe();
       job?.cancel();
     };
   }, [head]);

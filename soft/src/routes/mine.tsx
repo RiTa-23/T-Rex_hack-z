@@ -274,7 +274,8 @@ function AddCardBody({ running, waiting }: { running: Running | undefined; waiti
       {running ? (
         <>
           <span className={text}>
-            しらべちゅう… {Math.floor(running.progress * 100)}%
+            {running.phase === "read" ? "よみこみちゅう…" : "しらべちゅう…"}{" "}
+            {Math.floor(running.progress * 100)}%
             {waiting > 0 && (
               <>
                 <br />
