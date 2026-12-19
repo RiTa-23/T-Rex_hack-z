@@ -1,10 +1,10 @@
-import { Container, Graphics, type Text } from "pixi.js";
+import { Container, Graphics } from "pixi.js";
 import type { CheerRank } from "#/cheer/protocol";
 import { CHEER, CHEER_RANKING, COLORS, OUTLINE_WIDTH, RESULT } from "#/config";
 import { latestPhaseOf, phaseAt } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { pop } from "#/renderer/pixi/easing";
-import { createInkText } from "#/renderer/pixi/text";
+import { createInkText, fitText } from "#/renderer/pixi/text";
 
 // 会場の応援のランキング。おうえんポイントの多い順に、名前とポイントを紙色の札に書く。
 // 演奏中は右上に小さく、リザルトではリザルトの札の右に大きく出す。
@@ -130,11 +130,4 @@ function createRow(index: number) {
       fitText(points, `${rank.points}${CHEER.points.unit}`, pointsStyle.maxWidth);
     },
   };
-}
-
-// 文字を書き、maxWidth を超えたら収まるまで縮める。
-function fitText(word: Text, text: string, maxWidth: number) {
-  word.text = text;
-  word.scale.set(1);
-  word.scale.set(Math.min(1, maxWidth / word.width));
 }
