@@ -1,11 +1,11 @@
 import { Container, Graphics, Sprite, Texture, type Text } from "pixi.js";
 import { cssColor } from "#/css-color";
-import { JUDGE_EFFECT, RESULT, TEXTURES, type Part } from "#/config";
+import { CLEAR, JUDGE_EFFECT, RESULT, TEXTURES, type Part } from "#/config";
 import type { ResultSummary } from "#/controller/result";
 import { loadTexture } from "#/renderer/pixi/character";
 import { dancePose, REST_POSE } from "#/renderer/pixi/dance";
 import { lerp, sway } from "#/renderer/pixi/easing";
-import { createText, fitText } from "#/renderer/pixi/text";
+import { createOutlinedText, createText, fitText } from "#/renderer/pixi/text";
 
 const GRADES = ["perfect", "good", "miss"] as const;
 
@@ -32,7 +32,10 @@ export async function createResultPart(part: Part) {
   const card = createCard(part);
   card.view.y = RESULT.parts.card.top - pivotY;
 
-  const view = new Container({ children: [label, figure, card.view] });
+  const points = createOutlinedText(CLEAR.partPoints);
+  const pointsY = figureStyle.top - pivotY - CLEAR.partPoints.gap;
+
+  const view = new Container({ children: [label, points, figure, card.view] });
   return {
     view,
     /**
@@ -57,6 +60,9 @@ export async function createResultPart(part: Part) {
       const grade = result.ap ? "ap" : result.fc ? "fc" : "none";
       const pose = dance ? dancePose(dance.beat, dance.rate, grade) : REST_POSE;
       figure.y = feetY - pose.y;
+      points.visible = RESULT.charactersOnly;
+      points.text = result.points.toLocaleString();
+      points.y = pointsY - pose.y;
       figure.angle = pose.tilt;
       figure.scale.set(pose.scaleX, pose.scaleY);
       character.angle = pose.spin;
