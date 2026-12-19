@@ -253,7 +253,8 @@ export const CLEAR = {
    * 点が上がっていったあとに残す、さいこうコンボと判定ごとの割合。上から、さいこうコンボ・判定の順に並べる。
    * 行は名前と値に分け、名前は左に、値は右にそろえる。
    * 点が上がる道のりを同じ間隔に割って置き、点が通りすぎた行から出す。
+   * fontSize はさいこうコンボの、judgeFontSize は判定の行の文字の大きさ。
    * left と right は列の中央から行の左端と右端まで、margin は頭の上 (点の出はじめの位置) に空けるすき間。
    */
-  partStats: { left: -95, right: 95, margin: 24, fontSize: 22 },
+  partStats: { left: -95, right: 95, margin: 24, fontSize: 22, judgeFontSize: 18 },
 } as const;

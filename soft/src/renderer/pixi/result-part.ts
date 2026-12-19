@@ -41,12 +41,13 @@ export async function createResultPart(part: Part) {
   const statKinds = ["combo", ...GRADES] as const;
   const statPitch = (climb - stats.margin) / statKinds.length;
   const statLines = statKinds.map((kind, index) => {
-    const name = createText(stats.fontSize, RESULT.ink);
+    const fontSize = kind === "combo" ? stats.fontSize : stats.judgeFontSize;
+    const name = createText(fontSize, RESULT.ink);
     name.anchor.set(0, 0.5);
     name.x = stats.left;
     const { before, after } = RESULT.parts.card.combo;
     name.text = kind === "combo" ? `${before}${after}` : JUDGE_EFFECT.grades[kind].word;
-    const value = createText(stats.fontSize, RESULT.ink);
+    const value = createText(fontSize, RESULT.ink);
     value.anchor.set(1, 0.5);
     value.x = stats.right;
     const line = new Container({ children: [name, value] });
