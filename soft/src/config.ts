@@ -60,7 +60,7 @@ export const TEXTURES = {
  * hitImage は叩いたときの絵。image と同じ大きさ・同じ位置で描く。
  */
 export const PARTS = [
-  { id: "taiko", name: "太鼓", image: taiko, hitImage: taikoHit, color: 0xf2a39b, key: "KeyA" },
+  { id: "taiko", name: "太鼓", image: taiko, hitImage: taikoHit, color: 0xa9d6a0, key: "KeyA" },
   {
     id: "handbell",
     name: "ハンドベル",
@@ -74,7 +74,7 @@ export const PARTS = [
     name: "カスタネット",
     image: castanets,
     hitImage: castanetsHit,
-    color: 0x9cc7e6,
+    color: 0xf2a39b,
     key: "KeyD",
   },
   {
@@ -82,7 +82,7 @@ export const PARTS = [
     name: "トライアングル",
     image: triangle,
     hitImage: triangleHit,
-    color: 0xa9d6a0,
+    color: 0x9cc7e6,
     key: "KeyF",
   },
 ] as const;
