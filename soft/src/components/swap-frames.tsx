@@ -1,4 +1,4 @@
-import { LOGO } from "#/config";
+import { SWAP } from "#/config";
 
 // 線が少しだけ違う 2 枚を交互に出して、手書きの絵のようにゆらゆら動かす。
 // 2 枚めは 1 枚めの上に重ね、半周期ずらして出したり消したりする。大きさは className か style で決める。
@@ -13,7 +13,7 @@ export function SwapFrames({
   className?: string;
   style?: React.CSSProperties;
 }) {
-  const period = `${LOGO.swapMs * 2}ms`;
+  const period = `${SWAP.ms * 2}ms`;
   return (
     <span className={`relative block ${className}`} style={style}>
       <img
@@ -21,7 +21,7 @@ export function SwapFrames({
         alt={alt}
         draggable={false}
         className="swap-frame absolute inset-0 h-full w-full"
-        style={{ animationDuration: period, animationDelay: `-${LOGO.swapMs}ms` }}
+        style={{ animationDuration: period, animationDelay: `-${SWAP.ms}ms` }}
       />
       <img
         src={frames[1]}
