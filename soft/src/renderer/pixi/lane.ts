@@ -65,9 +65,15 @@ function createBarLines(state: ReadonlyPlayState, song: Song) {
     for (const time of times) {
       const y = noteY(playing.time + time - state.now);
       if (y < LANE.top || y > LANE.bottom) continue;
-      view.moveTo(12, y).lineTo(PART.width - 12, y);
+      // 生成りのふちを付け、背景の五線やどの色のレーンの上でも見分けられるようにする。
+      view
+        .moveTo(16, y)
+        .lineTo(PART.width - 16, y)
+        .stroke({ color: COLORS.paper, alpha: 0.9, width: 10, cap: "round" })
+        .moveTo(16, y)
+        .lineTo(PART.width - 16, y)
+        .stroke({ color: COLORS.ink, alpha: 0.65, width: 4, cap: "round" });
     }
-    view.stroke({ color: COLORS.ink, alpha: 0.3, width: 3, cap: "round" });
   };
   return view;
 }
