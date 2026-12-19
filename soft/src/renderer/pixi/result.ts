@@ -32,8 +32,12 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
   const ranking = createRanking();
   const back = createBack();
 
+  const stage = new Container({ children: parts.map(({ view }) => view) });
+  stage.pivot.set(SCREEN.width / 2, CHARACTER.bottom);
+  stage.position.copyFrom(stage.pivot);
+
   const view = new Container({
-    children: [backdrop, header.view, ...parts.map(({ view }) => view), ranking.view, back],
+    children: [backdrop, header.view, stage, ranking.view, back],
   });
   view.visible = false;
   view.onRender = () => {
@@ -53,6 +57,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
 
     const only = RESULT.charactersOnly;
     header.view.visible = back.visible = !only;
+    stage.scale.set(only ? DANCE.zoom : 1);
     header.view.y = top;
     header.show(result, since);
     const winners = new Set(result.best.map(({ id }) => id));

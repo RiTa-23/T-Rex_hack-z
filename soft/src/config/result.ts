@@ -196,6 +196,8 @@ export const RESULT = {
 export const DANCE = {
   bpm: 132,
   jumpBeat: 4,
+  /** キャラに寄る倍率。足元の高さと画面の中央は動かさずに、キャラの並びを大きくする。 */
+  zoom: 1.25,
   /** 足踏み。height だけ跳ね、tilt 度だけ左右交互に傾き、着地で squash の割合だけつぶれる。 */
   step: { height: 14, tilt: 6, squash: 0.07 },
   /** 跳ねる前のため。beats 拍かけて、squash の割合までしゃがむ。 */
