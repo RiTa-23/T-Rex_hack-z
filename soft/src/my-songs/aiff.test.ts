@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
-import { aiffToWav, isAiffHeader, parseAiff, readExtended, toWav } from "#/my-songs/aiff";
+import {
+  aiffFrameCount,
+  aiffToWav,
+  isAiffHeader,
+  parseAiff,
+  readExtended,
+  toWav,
+} from "#/my-songs/aiff";
 
 // テスト用の AIFF を組み立てる。samples はチャンネルを交互に並べた値。
 function buildAiff({
@@ -170,5 +177,16 @@ describe("AIFF を WAV にする", () => {
     expect(wav.type).toBe("audio/wav");
     expect(readWav(new Uint8Array(await wav.arrayBuffer())).samples).toEqual(samples);
     expect(progress.at(-1)).toBe(1);
+  });
+});
+
+describe("AIFF の長さだけを読む", () => {
+  it("COMM チャンクのフレーム数を返す", () => {
+    const aiff = buildAiff({ samples: [1, 2, 3, 4, 5, 6], extraChunk: true });
+    expect(aiffFrameCount(aiff.subarray(0, 64))).toBe(3);
+  });
+
+  it("AIFF でなければ undefined", () => {
+    expect(aiffFrameCount(new TextEncoder().encode("RIFF....WAVEfmt "))).toBeUndefined();
   });
 });

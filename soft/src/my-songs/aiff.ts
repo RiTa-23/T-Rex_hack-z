@@ -175,6 +175,29 @@ async function readAll(
   return bytes;
 }
 
+/**
+ * AIFF の頭のバイト列から、曲の長さ (1 チャンネルあたりのサンプル数) だけを読む。
+ * COMM チャンクは本体より前にあるので、頭の数 KB を読めば足りる。見つからなければ undefined。
+ */
+export function aiffFrameCount(head: Uint8Array): number | undefined {
+  if (!isAiffHeader(head)) return undefined;
+  const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
+  let at = 12;
+  while (at + 8 <= head.length) {
+    const size = view.getUint32(at + 4);
+    if (fourCC(head, at) === "COMM") {
+      return at + 8 + 6 <= head.length ? view.getUint32(at + 8 + 2) : undefined;
+    }
+    at += 8 + size + (size % 2);
+  }
+  return undefined;
+}
+
+/** ファイルの頭を読んで、AIFF の長さ (1 チャンネルあたりのサンプル数) を返す。AIFF でなければ undefined。 */
+export async function readAiffFrameCount(file: Blob): Promise<number | undefined> {
+  return aiffFrameCount(new Uint8Array(await file.slice(0, 4096).arrayBuffer()));
+}
+
 function fourCC(bytes: Uint8Array, at: number): string {
   return String.fromCharCode(...bytes.subarray(at, at + 4));
 }

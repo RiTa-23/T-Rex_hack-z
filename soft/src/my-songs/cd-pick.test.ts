@@ -76,6 +76,14 @@ describe("CD のフォルダから曲を集める", () => {
     expect(folderOfInput([file("1 a.aiff", 0, "すきな アルバム")]).name).toBe("すきな アルバム");
   });
 
+  it("いちばん上の .TOC.plist を TOC として拾う", () => {
+    const top = file(".TOC.plist");
+    const inner = new File([], ".TOC.plist");
+    Object.defineProperty(inner, "webkitRelativePath", { value: "Audio CD/おまけ/.TOC.plist" });
+    expect(folderOfInput([file("1 a.aiff"), inner, top]).toc).toBe(top);
+    expect(folderOfInput([file("1 a.aiff"), inner]).toc).toBeUndefined();
+  });
+
   it("名前の先頭からトラック番号を読む", () => {
     expect(trackNumberOf("03 きょく.aiff")).toBe(3);
     expect(trackNumberOf("10-きょく.aiff")).toBe(10);
