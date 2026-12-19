@@ -40,11 +40,34 @@ function SongSelect() {
   };
   useSelectKeys(apply);
 
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  function syncFullscreen() {
+    setIsFullscreen(document.fullscreenElement !== null);
+  }
+
+  async function toggleFullscreen() {
+    try {
+      if(document.fullscreenElement === null) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+      
+    } catch (error) {
+      console.error("全画面表示にできませんでした", error);
+    }
+  }
+
   return (
     <div
       className="flex min-h-dvh flex-col items-center justify-center gap-[4vh] overflow-hidden px-[4vw] py-[4vh] select-none"
       style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
     >
+      <button type="button" onClick={toggleFullscreen}>
+        {isFullscreen ? "全画面を解除する" : "全画面にする"}
+      </button>
+
       <h1 className="text-[min(9vh,7vw)] font-bold">{SONG_SELECT.title}</h1>
 
       {/* 札が 5 枚あるので、すき間をつめ、文字を少し小さくして 1 行に収める。 */}
