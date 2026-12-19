@@ -1,7 +1,3 @@
-import forest from "#/assets/backgrounds/forest.svg";
-import meadow from "#/assets/backgrounds/meadow.svg";
-import sea from "#/assets/backgrounds/sea.svg";
-import sky from "#/assets/backgrounds/sky.svg";
 import castanetsHit from "#/assets/characters/castanets-hit.svg";
 import castanets from "#/assets/characters/castanets.svg";
 import handbellHit from "#/assets/characters/handbell-hit.svg";
@@ -49,58 +45,49 @@ export const FONT_FAMILY = `"${FONT.name}", "Hiragino Maru Gothic ProN", "BIZ UD
  * SVG は viewBox だけで寸法を持たないので、それぞれの viewBox と同じ値を書く。
  */
 export const TEXTURES = {
-  background: { width: 1600, height: 900 },
   character: { width: 240, height: 240 },
   /** 拡大してもぼやけないよう、何倍の解像度でラスタライズするか。 */
   resolution: 2,
 } as const;
 
-/**
- * 背景。はじめは白い紙で、曲が進むと絵が替わって、原っぱ → 森 → 海 → 空の上へと旅していく。
- * 叩けたかどうかは関係なく、曲の進み具合だけで替わる。
- * pictures は出てくる順。from は演奏のどこから出すか (演奏の頭が 0、「おしまい!」が 1) で、小さい順に並べる。
- * 絵はどれも TEXTURES.background の大きさで、下 3 割ほどをキャラが立つ地面にする。
- */
-export const BACKGROUND = {
-  paper: 0xfffdf8,
-  pictures: [
-    { image: meadow, from: 0 },
-    { image: forest, from: 0.25 },
-    { image: sea, from: 0.5 },
-    { image: sky, from: 0.75 },
-  ],
-  /** 前の絵から次の絵へ、じわっと替わるミリ秒。 */
-  fadeMs: 1800,
-} as const;
+/** プレイ画面の背景。楽譜を載せる、白い紙の色。 */
+export const BACKGROUND = { paper: 0xfffdf8 } as const;
 
 /**
- * 演奏中に叩くと背景に咲くもの。画面いっぱいの五線譜の上に、左上から右下へ順に並ぶ。
- * 咲いたものはその絵が出ているあいだ残り、絵が替わるときに前の絵と一緒に消える。
+ * 背景の楽譜。五線譜を画面いっぱいに並べ、演奏中に叩いたところへ印を置いていく。
+ * 横は拍で決まっていて、1 段に barsPerRow 小節、1 ページに rows 段。
+ * ページが埋まると、印を消して左上からまた並べる。
  */
-export const HIT_BLOOM = {
-  /** 出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
+export const SHEET = {
+  barsPerRow: 4,
+  rows: 4,
+  /** 段の左端と右端の x。 */
+  x: [110, 1810],
+  /** 1 段目のいちばん上の線の y。rowGap は段と段の間、lineGap は線と線の間。 */
+  top: 150,
+  rowGap: 240,
+  lineGap: 36,
+  /** 五線と小節線。 */
+  line: { color: 0xd3cac1, width: 3 },
+  /** ページが替わるとき、前のページの印が消えるまでのミリ秒。 */
+  turnMs: 600,
+  /** 印が出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
   pop: { from: 0.2, popMs: 320 },
-  /** まわりにつける白いふちの太さ。 */
-  rim: 4,
+  /** 印のまわりにつける白いふちの太さ。レーンの上でも見えるようにする。 */
+  rim: 3,
   /**
-   * 五線譜。絵 1 枚ぶんの時間を rows 段に分け、段の中は x の範囲を左から右へ進む。
-   * 段の中の線はパートごとに 1 本で、上から PARTS の順。top は 1 段目のいちばん上の線の y。
-   * rowGap は段と段の間、lineGap は線と線の間。
+   * 段の雰囲気の分け方。その段の叩く数が、曲全体の平均の calm 倍より少なければ静か、
+   * lively 倍より多ければにぎやか、そのあいだはふつう。
    */
-  staff: {
-    rows: 4,
-    x: [110, 1810],
-    top: 130,
-    rowGap: 250,
-    lineGap: 44,
-    line: { color: 0xffffff, alpha: 0.5, width: 4 },
-    /** ノーツの間が longerMs より長い休みは、長さに関係なく asMs ぶんの幅に縮める。 */
-    rest: { longerMs: 2000, asMs: 1000 },
+  mood: { calm: 0.75, lively: 1.25 },
+  /** うまく叩けたときの印。雰囲気ごとに形を変える。静かな段は丸、ふつうの段は花、にぎやかな段は星。 */
+  mark: {
+    calm: { radius: 12 },
+    normal: { radius: 17, center: 0xfff3c4 },
+    lively: { radius: 19 },
   },
-  /** うまく叩けたときの花。radius は全体の半径。 */
-  flower: { radius: 22, center: 0xfff3c4 },
   /** うまく叩けなかったときの点。 */
-  dot: { radius: 6 },
+  dot: { radius: 5 },
 } as const;
 
 // ============================================================
