@@ -162,7 +162,7 @@ function MySongs() {
           {message}
         </p>
         {/* 本が棚に収まらないときは横に送る。上の余白は、選んで大きくなった本が切れないようにするため。 */}
-        <ul className="mt-auto flex max-w-[84cqw] items-end justify-center-safe gap-[2.6cqw] overflow-x-auto px-[2.4cqw] pt-[4cqw] [scrollbar-width:none]">
+        <ul className="mt-auto flex max-w-[84cqw] items-end justify-center-safe gap-[2.6cqw] overflow-x-auto px-[3cqw] pt-[4cqw] [scrollbar-width:none]">
           {songs.map((record, at) => (
             <li
               key={record.id}
