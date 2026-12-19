@@ -42,17 +42,27 @@ export async function createController(
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
   const musicLoading = createMusic(song, { lowpass: ultrasonic });
-  await app.init({
+  const appLoading = app.init({
     resizeTo: host,
     background: COLORS.paper,
     antialias: true,
     autoDensity: true,
     resolution: window.devicePixelRatio,
   });
+  const [appResult, musicResult] = await Promise.allSettled([appLoading, musicLoading]);
+  if (appResult.status === "rejected") {
+    if (musicResult.status === "fulfilled") musicResult.value.destroy();
+    throw appResult.reason;
+  }
+  if (musicResult.status === "rejected") {
+    app.destroy(true, { children: true });
+    throw musicResult.reason;
+  }
+  const music = musicResult.value;
+
   // ボタンなどで表示領域だけの大きさが変わった場合も、canvas を合わせる。
   const resizeObserver = new ResizeObserver(() => app.queueResize());
   resizeObserver.observe(host);
-  const music = await musicLoading;
 
   const clock = createClock();
   const input = createInput(clock);
