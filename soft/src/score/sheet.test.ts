@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { PartId } from "#/config";
-import { repeat, type Section, type Song } from "#/score/chart";
+import { barTimes, createScore, repeat, type Section, type Song } from "#/score/chart";
 import { barAt, pageStartMs, sheetPlace } from "#/score/sheet";
 
 const layout = { barsPerRow: 4, rows: 4 };
@@ -69,5 +69,21 @@ describe("pageStartMs", () => {
     expect(pageStartMs(song, 0, layout)).toBe(0);
     expect(pageStartMs(song, 1, layout)).toBe(500 + 16 * 2000);
     expect(pageStartMs(song, 2, layout)).toBe(500 + 32 * 2000);
+  });
+});
+
+describe("barTimes", () => {
+  it("セクションをまたいで、休符の小節も含めた小節頭を演奏開始時刻から求める", () => {
+    const chart = songOf([section("x.......", 1), section("........", 1), section("x.......", 1)]);
+    expect(barTimes(chart, 1000)).toEqual([1500, 3500, 5500]);
+    expect(createScore(chart, 1000).entries.map((entry) => entry.time)).toContain(5500);
+    expect(barTimes(songOf([]), 1000)).toEqual([]);
+  });
+
+  it("小数の BPM でも先頭から計算し、ノーツの時刻と一致する", () => {
+    const chart = { ...songOf([section("x.......", 32)]), bpm: 97.5 };
+    const lines = barTimes(chart, 1234);
+    const notes = createScore(chart, 1234).entries.filter((entry) => entry.value === "taiko");
+    lines.forEach((time, index) => expect(time).toBeCloseTo(notes[index].time, 8));
   });
 });
