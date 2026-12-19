@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readRoom } from "#/cheer/room-name";
+import { FullscreenButton } from "#/components/fullscreen-button";
 import { FONT_FAMILY } from "#/config";
 import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
 import { CdPicker } from "#/my-songs/cd-picker";
@@ -140,6 +141,7 @@ function MySongs() {
         mine.add(event.dataTransfer.files);
       }}
     >
+      <FullscreenButton />
       <h1 className="text-[min(9vh,7vw)] font-bold">じぶんの きょく</h1>
       <p className={`${CARD_TEXT.body} min-h-[1.6em] text-center font-bold`}>
         {mine.error ??
