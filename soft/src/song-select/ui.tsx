@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { COLORS, PARTS, SONG_SELECT, type PartId } from "#/config";
 import type { Song } from "#/score/chart";
 import {
@@ -57,10 +57,11 @@ export function Card({
   );
 }
 
-/** 札に書く、曲の名前・はやさ (BPM も)・ながさ・作者。 */
-export function SongCardBody({ song }: { song: Song }) {
+/** 札に書く、曲の名前・はやさ (BPM も)・ながさ・作者。cover があれば、上にジャケットの画像を出す。 */
+export function SongCardBody({ song, cover }: { song: Song; cover?: Blob | string }) {
   return (
     <>
+      {cover && <CoverImage cover={cover} className="w-[min(18vh,70%)]" />}
       {/* 名前が長いときは、空白のところで折り返す。 */}
       <span className={`${CARD_TEXT.title} text-center [word-break:keep-all]`}>{song.title}</span>
       <span className={`${CARD_TEXT.body} whitespace-nowrap`}>
@@ -71,6 +72,42 @@ export function SongCardBody({ song }: { song: Song }) {
       <span className={`${CARD_TEXT.note} whitespace-nowrap`}>音楽：{song.artist}</span>
     </>
   );
+}
+
+/** ジャケットの画像。保存した画像 (Blob) か、その URL。正方形で出す。 */
+export function CoverImage({
+  cover,
+  className = "",
+}: {
+  cover: Blob | string;
+  className?: string;
+}) {
+  const src = useObjectUrl(cover);
+  if (!src) return null;
+  return (
+    <img
+      src={src}
+      alt=""
+      draggable={false}
+      className={`aspect-square flex-none rounded-[1vw] border-[4px] object-cover ${className}`}
+      style={{ borderColor: INK }}
+    />
+  );
+}
+
+// Blob を <img> で出せる URL にする。出し終えたら URL を捨てる。文字列ならそのまま使う。
+function useObjectUrl(source: Blob | string): string | undefined {
+  const [url, setUrl] = useState(typeof source === "string" ? source : undefined);
+  useEffect(() => {
+    if (typeof source === "string") {
+      setUrl(source);
+      return;
+    }
+    const created = URL.createObjectURL(source);
+    setUrl(created);
+    return () => URL.revokeObjectURL(created);
+  }, [source]);
+  return url;
 }
 
 /** 解析の進み具合のバー。ratio は 0〜1。 */

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { toSongSource } from "#/autochart/export";
 import { ANALYSIS_VERSION, type Analysis } from "#/autochart/build";
 import type { AnalysisJob } from "#/autochart/load";
+import { clipTitle } from "#/autochart/title";
 import { aiffToWav, isAiff } from "#/my-songs/aiff";
+import type { TrackMeta } from "#/my-songs/disc-info";
 import { newMySongId } from "#/my-songs/id";
 import { createPrefetcher } from "#/my-songs/prefetch";
 import {
@@ -21,9 +23,12 @@ import { createScore } from "#/score/chart";
 // 曲のファイルを読む (AIFF なら WAV にする) のは先読みする。いまの曲を解析しているあいだに、
 // 次の曲を CD から読んでおく (prefetch.ts)。CD から読むのは遅いので、解析の時間がそこに隠れる。
 
-/** 順番待ちの 1 件。足すファイルか、解析のしくみが変わって解析し直す曲。 */
+/**
+ * 順番待ちの 1 件。足すファイルか、解析のしくみが変わって解析し直す曲。
+ * 足すファイルの meta は、CD から入れたときに調べている曲の名前やジャケット (disc-info.ts)。解析が終わってから待つ。
+ */
 export type Task =
-  | { key: number; kind: "add"; file: File }
+  | { key: number; kind: "add"; file: File; meta?: Promise<TrackMeta | undefined> }
   | { key: number; kind: "reanalyze"; record: MySongRecord };
 
 /** いま扱っている曲。phase は、ファイルを読んでいる (read) か、解析している (analyze) か。 */
@@ -145,17 +150,20 @@ export function useMySongs() {
       } catch {
         return finish(`「${titleOf(name)}」を よみこめませんでした`);
       }
+      // CD を調べ終わるのを待つ。たいていは解析のあいだに終わっている。失敗してもエラーにはしない。
+      const meta = head.kind === "add" ? await head.meta?.catch(() => undefined) : undefined;
       if (!active) return;
       const record: MySongRecord =
         head.kind === "add"
           ? {
               id: newMySongId(),
-              title: titleOf(name),
+              title: meta?.title ? clipTitle(meta.title) : titleOf(name),
               fileName: name,
               addedAt: Date.now(),
               file,
               analysis,
               version: ANALYSIS_VERSION,
+              ...(meta && { artist: meta.artist, album: meta.album, cover: meta.cover }),
             }
           : { ...head.record, analysis, version: ANALYSIS_VERSION };
       if (createScore(toPreviewSong(record)).entries.length === 0) {
@@ -187,12 +195,16 @@ export function useMySongs() {
     clearError: () => setError(undefined),
     /** 画面のほうで起きた失敗 (CD に曲がなかったなど) を、同じ場所に出す。 */
     report: (message: string) => setError(message),
-    /** ファイルを順番待ちに足す。音のファイルでなければ、解析のときに「よみこめませんでした」になる。 */
-    add: (files: Iterable<File>) => {
-      const added = [...files].map((file) => ({
+    /**
+     * ファイルを順番待ちに足す。音のファイルでなければ、解析のときに「よみこめませんでした」になる。
+     * metas は CD から入れるときの、各ファイルの曲の名前やジャケット (files と同じ順)。
+     */
+    add: (files: Iterable<File>, metas: (Promise<TrackMeta | undefined> | undefined)[] = []) => {
+      const added = [...files].map((file, at) => ({
         key: nextKey.current++,
         kind: "add" as const,
         file,
+        meta: metas[at],
       }));
       if (added.length === 0) return;
       setError(undefined);
