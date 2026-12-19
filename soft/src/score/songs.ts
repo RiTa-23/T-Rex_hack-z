@@ -1,11 +1,11 @@
 import { song12345 } from "#/score/12345";
 import { burningHeart } from "#/score/burning-heart";
 import type { Song } from "#/score/chart";
-import { shiningStar } from "#/score/shining-star";
+import { shiningStar, shiningStarShort } from "#/score/shining-star";
 import { isMySongId } from "#/my-songs/id";
 
 /** 遊べる曲。曲を選ぶ画面には、この順に左から並べる。曲を指定せずに /play を開いたときは、先頭の曲になる。 */
-export const SONGS: readonly Song[] = [shiningStar, burningHeart, song12345];
+export const SONGS: readonly Song[] = [shiningStar, shiningStarShort, burningHeart, song12345];
 
 export const DEFAULT_SONG = SONGS[0];
 
