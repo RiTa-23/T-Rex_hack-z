@@ -35,11 +35,14 @@ export async function createResultPart(part: Part) {
   const points = createOutlinedText(CLEAR.partPoints);
   const pointsY = figureStyle.top - pivotY - CLEAR.partPoints.gap;
   const stats = CLEAR.partStats;
-  const statLines = ["combo" as const, ...GRADES].map((kind, index) => {
+  const rise = CLEAR.partPoints.rise / DANCE.zoom;
+  const statKinds = ["combo", ...GRADES] as const;
+  const statPitch = (rise - stats.margin) / statKinds.length;
+  const statLines = statKinds.map((kind, index) => {
     const line = createText(stats.fontSize, RESULT.ink);
     line.anchor.set(0, 0.5);
     line.x = stats.left;
-    line.y = pointsY - CLEAR.partPoints.rise / DANCE.zoom + stats.top + stats.pitch * index;
+    line.y = pointsY - rise + statPitch * (index + 1);
     return { kind, line };
   });
 
@@ -73,10 +76,10 @@ export async function createResultPart(part: Part) {
       points.visible = RESULT.charactersOnly;
       const counted = countRatio(dance?.beat ?? 0, result.percentage / 100);
       points.text = Math.round(result.points * counted).toLocaleString();
-      points.y = pointsY - (CLEAR.partPoints.rise / DANCE.zoom) * counted;
+      points.y = pointsY - rise * counted;
       const judged = GRADES.reduce((sum, grade) => sum + result.counts[grade], 0);
       for (const { kind, line } of statLines) {
-        line.visible = RESULT.charactersOnly && points.y <= line.y - stats.top;
+        line.visible = RESULT.charactersOnly && points.y <= line.y - statPitch;
         if (kind === "combo") {
           const { before, after } = RESULT.parts.card.combo;
           line.text = `${before} ${result.maxCombo} ${after}`;
