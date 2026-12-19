@@ -1,6 +1,6 @@
 import { Container, type Renderer } from "pixi.js";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { creditOf, type Song } from "#/score/chart";
+import type { Song } from "#/score/chart";
 import { createPowerGlow } from "#/renderer/pixi/cheer-power";
 import { createBackground } from "./background";
 import { loadFont } from "./font";
@@ -29,7 +29,7 @@ export async function createScene(
       createPowerGlow(renderer, state),
       createPenlights(renderer, state, song),
       parts,
-      createMessages(renderer, state, joinUrl, creditOf(song)),
+      createMessages(renderer, state, joinUrl, song),
     ],
   });
 }
