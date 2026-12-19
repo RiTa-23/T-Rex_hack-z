@@ -33,7 +33,7 @@ export async function createResultPart(part: Part) {
   card.view.y = RESULT.parts.card.top - pivotY;
 
   const points = createOutlinedText(CLEAR.partPoints);
-  const pointsY = figureStyle.top - pivotY - CLEAR.partPoints.gap;
+  points.y = figureStyle.top - pivotY - CLEAR.partPoints.gap;
 
   const view = new Container({ children: [label, points, figure, card.view] });
   return {
@@ -62,7 +62,6 @@ export async function createResultPart(part: Part) {
       figure.y = feetY - pose.y;
       points.visible = RESULT.charactersOnly;
       points.text = result.points.toLocaleString();
-      points.y = pointsY - pose.y;
       figure.angle = pose.tilt;
       figure.scale.set(pose.scaleX, pose.scaleY);
       character.angle = pose.spin;

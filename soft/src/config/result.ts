@@ -232,6 +232,6 @@ export const DANCE = {
 export const CLEAR = {
   title: { text: "ゲームクリア!", y: 120, fontSize: 84, outlineWidth: 12, fill: COLORS.gold },
   score: { label: "スコア: ", y: 280, fontSize: 150, outlineWidth: 18 },
-  /** キャラの頭の上に出す、そのパートの点。gap は絵の上端からのすき間。キャラが跳ねると一緒に上がる。 */
+  /** キャラの頭の上に出す、そのパートの点。gap は絵の上端からのすき間。キャラが跳ねても動かない。 */
   partPoints: { gap: 20, fontSize: 48, outlineWidth: 10 },
 } as const;
