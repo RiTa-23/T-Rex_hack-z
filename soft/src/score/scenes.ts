@@ -10,9 +10,17 @@ import { STEPS_PER_BAR, type Song } from "#/score/chart";
  * 絵を替えずに出しておく、ひと続きの小節。fromBar は始まりの小節 (0 から数える)。
  * wave は 8 分音符ごとの音の大きさで、曲のいちばん大きいところを 1 とした 0 から 1。音を測っていない曲は空。
  * loud は wave の平均。fine は wave がどれだけ細かく上下するかで、8 分音符ごとに上下が入れ替わると 1、ずっと平らなら 0。
+ * rise は loud を、曲の中でいちばん loud が大きい場面を 1 として直したもの。
  * seed は wave から作った 0 以上の整数。同じ wave ならいつも同じ値で、少しでも違えばばらばらの値になる。
  */
-export type Scene = { fromBar: number; wave: number[]; loud: number; fine: number; seed: number };
+export type Scene = {
+  fromBar: number;
+  wave: number[];
+  loud: number;
+  rise: number;
+  fine: number;
+  seed: number;
+};
 
 export type Backdrop = { scenes: Scene[] };
 
@@ -23,12 +31,13 @@ export function backdropOf(song: Song): Backdrop {
   const { bars, heads } = readBars(song);
   const cuts = [0, ...findCuts(bars, heads), bars.length];
   const marks = song.tone?.wave ?? "";
-  const scenes = cuts.slice(0, -1).map((fromBar, index) => {
+  const parts = cuts.slice(0, -1).map((fromBar, index) => {
     const part = marks.slice(fromBar * STEPS_PER_BAR, cuts[index + 1] * STEPS_PER_BAR);
     const wave = part.split("").map((mark) => parseInt(mark, 36) / 35);
     return { fromBar, wave, loud: mean(wave), fine: fineness(wave), seed: hash(part) };
   });
-  return { scenes };
+  const loudest = Math.max(...parts.map(({ loud }) => loud), Number.EPSILON);
+  return { scenes: parts.map((part) => ({ ...part, rise: part.loud / loudest })) };
 }
 
 /** bar 小節目 (小数でよい) が、何番目の場面か。最初の小節より前は、最初の場面。 */

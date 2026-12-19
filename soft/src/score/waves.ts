@@ -6,8 +6,8 @@ export type WaveLayer = { heights: number[]; alpha: number };
 
 // 場面の波を、奥から手前の順に並べる。どの波も、場面の音の大きさの並びをそのまま形にする。
 // 形は、場面の中のいちばん小さいところから大きいところまでを、波 1 枚ぶんの高さいっぱいに広げる。
-// 細かく上下する場面ほど枚数が増え、音の大きい場面ほど上まで届いて色が濃くなる。
-export function waveLayers({ wave, loud, fine }: Scene): WaveLayer[] {
+// 細かく上下する場面ほど枚数が増え、音の大きい場面ほど上まで届いて色が濃くなる。高さは、曲の中でいちばん音の大きい場面が reach に届く。
+export function waveLayers({ wave, loud, rise, fine }: Scene): WaveLayer[] {
   if (wave.length === 0) return [];
   const { maxCount, reach, density } = BACKGROUND.wave;
   const lowest = Math.min(...wave);
@@ -22,7 +22,7 @@ export function waveLayers({ wave, loud, fine }: Scene): WaveLayer[] {
     return {
       heights: wave.map((_, step) => {
         const level = (wave[(step + shift) % wave.length] - lowest) / swing;
-        return (loud * reach * (layer + level)) / count;
+        return (rise * reach * (layer + level)) / count;
       }),
       alpha,
     };

@@ -10,6 +10,7 @@ const scene = (rest: Partial<Scene>): Scene => ({
   fromBar: 0,
   wave: [0.25, 0.75, 0.5, 0.75],
   loud: 0.5,
+  rise: 0.5,
   fine: 0,
   seed: 0,
   ...rest,
@@ -22,10 +23,10 @@ describe("場面の波", () => {
     expect(waveLayers(scene({ fine: 1 }))).toHaveLength(maxCount);
   });
 
-  it("形は場面の音の大きさの並びで、いちばん大きいところが loud に比例した高さに届く", () => {
-    const [{ heights }] = waveLayers(scene({ loud: 0.5 }));
+  it("形は場面の音の大きさの並びで、いちばん大きいところが rise に比例した高さに届く", () => {
+    const [{ heights }] = waveLayers(scene({ rise: 0.5 }));
     expect(heights).toEqual([0, 0.5 * reach, 0.25 * reach, 0.5 * reach]);
-    expect(Math.max(...waveLayers(scene({ loud: 1 }))[0].heights)).toBe(reach);
+    expect(Math.max(...waveLayers(scene({ rise: 1 }))[0].heights)).toBe(reach);
   });
 
   it("奥から手前へ並び、手前ほど低い", () => {

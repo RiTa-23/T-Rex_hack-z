@@ -110,6 +110,13 @@ describe("場面の波", () => {
     ]);
   });
 
+  it("rise は、いちばん音の大きい場面を 1 とする", () => {
+    const long = songOf([section(BUSY, 12), section(BUSY, 12)], {
+      tone: { wave: "9".repeat(96) + "i".repeat(96) },
+    });
+    expect(backdropOf(long).scenes.map(({ rise }) => rise)).toEqual([0.5, 1]);
+  });
+
   it("音を測っていない曲は、波がない", () => {
     expect(backdropOf(songOf([section(BUSY, 8)])).scenes[0]).toMatchObject({ wave: [], loud: 0 });
   });
