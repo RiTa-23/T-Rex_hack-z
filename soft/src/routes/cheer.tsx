@@ -42,7 +42,12 @@ import {
   type Microphone,
   type MicrophoneListener,
 } from "#/ultrasonic/microphone";
-import { isUltrasonicOn, readUltrasonic, type UltrasonicSearch } from "#/ultrasonic/mode";
+import {
+  isUltrasonicOn,
+  readUltrasonic,
+  ultrasonicParam,
+  type UltrasonicSearch,
+} from "#/ultrasonic/mode";
 
 export const Route = createFileRoute("/cheer")({
   component: Cheer,
@@ -594,7 +599,7 @@ function SoundSearch({ debug }: { debug?: boolean }) {
         stop();
         void navigate({
           to: "/cheer",
-          search: { room, ultrasonic: true, ...(debug ? { debug: true as const } : {}) },
+          search: { room, ...ultrasonicParam(true), ...(debug ? { debug: true as const } : {}) },
         });
       },
     });

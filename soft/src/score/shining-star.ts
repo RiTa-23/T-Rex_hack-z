@@ -1,3 +1,4 @@
+import musicShort from "#/assets/music/shining-star-short.mp3";
 import music from "#/assets/music/shining-star.mp3";
 import { repeat, type Section, type Song } from "#/score/chart";
 
@@ -162,4 +163,19 @@ export const shiningStar: Song = {
   bpm: 158,
   firstBarMs: 776,
   sections,
+};
+
+/** みじかい版が使うところ。サビから終わりまで。 */
+const SHORT_SECTIONS = ["サビ", "締め"];
+
+// サビだけを遊ぶ、30 秒ほどのみじかい版。譜面は上のサビと締めをそのまま使う。
+// 曲のファイルは、サビの 2 小節前から切り出してある (src/assets/music/README.md)。
+export const shiningStarShort: Song = {
+  ...shiningStar,
+  id: "shining-star-short",
+  title: "みじかい シャイニングスター",
+  music: musicShort,
+  // サビの頭までの 2 小節ぶん。
+  firstBarMs: 3038,
+  sections: sections.filter(({ name }) => SHORT_SECTIONS.includes(name)),
 };
