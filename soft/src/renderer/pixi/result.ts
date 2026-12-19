@@ -103,6 +103,7 @@ function createClear() {
   return {
     view,
     show: (points: number, beat: number) => {
+      title.visible = beat >= CLEAR.countBeats;
       score.text = `${CLEAR.score.label}${Math.round(points * countRatio(beat)).toLocaleString()}`;
     },
   };
