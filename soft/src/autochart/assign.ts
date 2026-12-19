@@ -30,6 +30,17 @@ const OFFBEAT_WEIGHT = 0.75;
 const LEAK_DISCOUNT = { taiko: 0.4, triangle: 0.5, castanets: 0.5 } as const;
 /** パートの強さを 1 とする立ち上がりの順位 (上から何割のところか)。 */
 const REFERENCE_QUANTILE = 0.9;
+/**
+ * どのパートにも、4 パートの平均のこの割合まではノーツを置く。
+ * 曲によっては、ある楽器の音がほとんど拾えず、その楽器の人が演奏中ずっと待つだけになるため。
+ */
+export const MIN_SHARE = 0.7;
+/** どのパートにも、音が鳴っている小節 1 つあたりこの数まではノーツを置く。曲全体が静かでも、待つだけの人を出さないため。 */
+export const MIN_NOTES_PER_BAR = 1;
+/** 少ないパートに足すときの、強さの下限。ふつうに置く THRESHOLD より下げ、弱い立ち上がりも拾う。 */
+export const FILL_THRESHOLD = 0.15;
+/** 少ないパートに足すのは、音の大きさ (barLoudness) がこれ以上の小節だけ。静かなところにノーツを並べないため。 */
+export const FILL_MIN_LOUDNESS = 0.3;
 
 export function assignParts(onsets: Onsets, bpm: number, firstBarMs: number): Bars {
   const stepMs = 60_000 / bpm / 2;
@@ -99,15 +110,21 @@ export function assignParts(onsets: Onsets, bpm: number, firstBarMs: number): Ba
     for (const id of parts.slice(CHORD_LIMIT)) picked[id][step] = false;
   }
 
-  // 最後の小節は、頭で全員いっしょに叩いて終わる。
+  // 最後の小節と、流し始めてすぐのところは、このあと決まりで上書きするので、足す先から外す。
   const lastHead = (barCount - 1) * STEPS_PER_BAR;
+  let firstPlayable = 0;
+  while (firstPlayable < stepCount && timeOf(firstPlayable) <= APPROACH_MS + stepMs)
+    firstPlayable++;
+  balanceParts(picked, weighted, loudness, { from: firstPlayable, to: lastHead });
+
+  // 最後の小節は、頭で全員いっしょに叩いて終わる。
   for (const { id } of PARTS) {
     for (let step = lastHead; step < stepCount; step++) picked[id][step] = step === lastHead;
   }
 
   // 曲を流し始めてすぐのノーツは、レーンの上から流れてくる時間がないので置かない。
   // 最後の小節より後で消すので、とても短い曲では最後の全員のノーツも消え、譜面が空になる。
-  for (let step = 0; step < stepCount && timeOf(step) <= APPROACH_MS + stepMs; step++) {
+  for (let step = 0; step < Math.min(firstPlayable, stepCount); step++) {
     for (const { id } of PARTS) picked[id][step] = false;
   }
 
@@ -122,6 +139,64 @@ export function assignParts(onsets: Onsets, bpm: number, firstBarMs: number): Ba
       ),
     ]),
   ) as Bars;
+}
+
+/**
+ * ノーツが少なすぎるパートに、強さが FILL_THRESHOLD 以上のところを強い順に足す。picked をそのまま書き換える。
+ * 足す数の目安は、4 パートの平均の MIN_SHARE 倍と、音が鳴っている小節の数の MIN_NOTES_PER_BAR 倍の大きいほう。
+ * BAR_LIMITS と CHORD_LIMIT は超えない (ほかのパートのノーツを押しのけはしない)。
+ * 曲の一部に固まらないよう、そのパートのノーツが少ない小節から 1 つずつ足す。数が同じ小節どうしでは強いほうを先に。
+ * 拍の頭を選びやすくするのは、weighted に OFFBEAT_WEIGHT が掛かっていることでそのまま効く。
+ *
+ * @param range 足してよい 8 分音符の範囲 (from 以上 to 未満)。数えるのもこの範囲だけ。
+ */
+export function balanceParts(
+  picked: Record<PartId, boolean[]>,
+  weighted: Record<PartId, number[]>,
+  loudness: number[],
+  range: { from: number; to: number },
+): void {
+  const { from, to } = range;
+  if (to <= from) return;
+  const ids = PARTS.map(({ id }) => id);
+  const countIn = (id: PartId, start: number, end: number) => {
+    let count = 0;
+    for (let step = Math.max(from, start); step < Math.min(to, end); step++) {
+      if (picked[id][step]) count++;
+    }
+    return count;
+  };
+  const together = (step: number) => ids.filter((id) => picked[id][step]).length;
+
+  const firstBar = Math.floor(from / STEPS_PER_BAR);
+  const endBar = Math.ceil(to / STEPS_PER_BAR);
+  const bars = Array.from({ length: endBar - firstBar }, (_, index) => firstBar + index).filter(
+    (bar) => loudness[bar] >= FILL_MIN_LOUDNESS,
+  );
+  const average = ids.reduce((sum, id) => sum + countIn(id, from, to), 0) / ids.length;
+  const target = Math.ceil(Math.max(average * MIN_SHARE, bars.length * MIN_NOTES_PER_BAR));
+
+  for (const id of ids) {
+    let count = countIn(id, from, to);
+    while (count < target) {
+      // 小節ごとに、まだ置けるところでいちばん強いものを候補にし、そのパートのノーツが少ない小節を先に選ぶ。
+      let best: { step: number; inBar: number; value: number } | undefined;
+      for (const bar of bars) {
+        const start = bar * STEPS_PER_BAR;
+        const inBar = countIn(id, start, start + STEPS_PER_BAR);
+        if (inBar >= BAR_LIMITS[id]) continue;
+        if (best && inBar > best.inBar) continue;
+        for (let step = Math.max(from, start); step < Math.min(to, start + STEPS_PER_BAR); step++) {
+          const value = weighted[id][step];
+          if (picked[id][step] || value < FILL_THRESHOLD || together(step) >= CHORD_LIMIT) continue;
+          if (!best || inBar < best.inBar || value > best.value) best = { step, inBar, value };
+        }
+      }
+      if (!best) break;
+      picked[id][best.step] = true;
+      count++;
+    }
+  }
 }
 
 // 曲の中でかなり強い立ち上がり (上から REFERENCE_QUANTILE のところ) が 1 になるように割る。

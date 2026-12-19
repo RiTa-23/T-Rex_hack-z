@@ -1,5 +1,5 @@
 import { Container, Graphics } from "pixi.js";
-import { encode } from "uqr";
+import { qrModules } from "#/cheer/qr";
 import { COLORS, JOIN_CODE, OUTLINE_WIDTH } from "#/config";
 import { phaseAt } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
@@ -29,9 +29,9 @@ export function createJoinCode(state: ReadonlyPlayState, url: string) {
   return view;
 }
 
-// 読み取りには、まわりに 4 マスの余白が要る。QR の一部として空けておき、URL の長さでマスの数が変わっても保つ。
+// 読み取りに要るまわりの余白は、qrModules が QR の一部として空けておく。
 function drawCode(url: string, size: number) {
-  const { data, size: cells } = encode(url, { ecc: "M", border: 4 });
+  const { data, size: cells } = qrModules(url);
   const cell = size / cells;
   const code = new Graphics();
   for (const [row, line] of data.entries()) {

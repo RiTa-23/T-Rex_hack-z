@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readRoom } from "#/cheer/room-name";
 import { FullscreenButton } from "#/components/fullscreen-button";
@@ -7,6 +7,7 @@ import { initialPick, nextPick, press, type PickResult, type PickState } from "#
 import { CdPicker } from "#/my-songs/cd-picker";
 import { folderOfDrop, folderOfInput, type Folder } from "#/my-songs/folder";
 import { toPreviewSong, type MySongRecord } from "#/my-songs/store";
+import type { PreviewTarget } from "#/song-select/preview";
 import { useMySongs, type Running } from "#/my-songs/use-my-songs";
 import { nextSelect, type SelectInput, type SelectState } from "#/song-select/song-select";
 import {
@@ -22,6 +23,7 @@ import {
   SongCardBody,
 } from "#/song-select/ui";
 import { useSelectKeys } from "#/song-select/use-select-keys";
+import { previewOfSong, useSongPreview } from "#/song-select/use-song-preview";
 import { readUltrasonic } from "#/ultrasonic/mode";
 
 export const Route = createFileRoute("/mine")({
@@ -121,6 +123,10 @@ function MySongs() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedSong, select.confirming, picking]);
+
+  // 選んでいる曲の聞きどころを流す。CD から選んでいるあいだは、そちらの邪魔をしないよう止める。
+  const previewSong = picking ? undefined : selectedSong;
+  useSongPreview(useMemo(() => previewSong && previewOfMySong(previewSong), [previewSong]));
 
   return (
     <div
@@ -359,4 +365,9 @@ function DeleteConfirm({
       </div>
     </div>
   );
+}
+
+/** じぶんの曲を流すとき。曲のファイルは、保存してあるものを読む。 */
+function previewOfMySong(record: MySongRecord): PreviewTarget {
+  return { ...previewOfSong(toPreviewSong(record)), load: () => record.file.arrayBuffer() };
 }
