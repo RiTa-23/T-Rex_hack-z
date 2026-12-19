@@ -1,4 +1,4 @@
-import { Container, Graphics, GraphicsContext, type Renderer } from "pixi.js";
+import { Container, Graphics, GraphicsContext } from "pixi.js";
 import { COLORS, OUTLINE_WIDTH, PARTS, PENLIGHT } from "#/config";
 import { latestPhaseOf, phaseAt } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
@@ -11,13 +11,12 @@ import {
 import { createPool } from "#/renderer/pixi/pool";
 import { beatMs, type Song } from "#/score/chart";
 import { easeOutBack } from "./easing";
-import { fitToScreen } from "./fit";
 
 // 会場の客席。曲のテンポに合わせて振れている人の数だけペンライトが現れ、拍に合わせて左右に揺れる。
 // 合わなくなった人と、振るのをやめた人のぶんは消える。リザルトが出たら、すべて消す。
 // キャラとレーンの奥に置く。姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
 // song は遊んでいる曲。揺れをその曲の拍に合わせる。
-export function createPenlights(renderer: Renderer, state: ReadonlyPlayState, song: Song) {
+export function createPenlights(state: ReadonlyPlayState, song: Song) {
   const view = new Container();
   const shapes = PARTS.map(({ color }) => createShape(color));
   view.on("destroyed", () => {
@@ -44,7 +43,6 @@ export function createPenlights(renderer: Renderer, state: ReadonlyPlayState, so
     }
   };
   view.sortableChildren = true;
-  fitToScreen(view, renderer);
   return view;
 }
 

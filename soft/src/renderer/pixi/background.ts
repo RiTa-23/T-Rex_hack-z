@@ -1,5 +1,6 @@
 import { Assets, Container, Graphics, Sprite, type Renderer, type Texture } from "pixi.js";
 import { BACKGROUND } from "#/config";
+import { coverScreen } from "#/renderer/pixi/fit";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { beatMs, type Song } from "#/score/chart";
@@ -13,7 +14,7 @@ const PICTURES = import.meta.glob<string>("/src/assets/backgrounds/scenes/*.svg"
   import: "default",
 });
 
-// 背景の層。白い紙に、曲の調子に合わせた絵をうすく敷く。設計上の画面に収めず、実際の画面の端まで広げる。
+// 背景の層。白い紙に、曲の調子に合わせた絵をうすく敷く。設計上の画面に収めず、実際に見えている範囲の端まで広げる。
 // 絵は曲の場面ごとに替わる。どこで替えて何を出すかは src/score/scenes.ts が決め、ここは描くだけ。
 // 描かれるたびに state を読んで、いまの場面の絵を出す。こちらでは何も覚えない。
 export async function createBackground(renderer: Renderer, state: ReadonlyPlayState, song: Song) {
@@ -35,19 +36,19 @@ export async function createBackground(renderer: Renderer, state: ReadonlyPlaySt
   const veil = new Graphics();
   const view = new Container({ children: [paper, pictures, veil] });
 
-  const fit = () => {
-    const { width, height } = renderer.screen;
+  coverScreen(view, renderer, ({ x, y, width, height }) => {
     const { picture } = BACKGROUND;
-    paper.clear().rect(0, 0, width, height).fill({ color: BACKGROUND.paper });
+    paper.clear().rect(x, y, width, height).fill({ color: BACKGROUND.paper });
     veil
       .clear()
-      .rect(0, 0, width, height)
+      .rect(x, y, width, height)
       .fill({ color: BACKGROUND.paper, alpha: 1 - picture.strength });
-    // 空や太陽が切れないよう、絵の全体を表示領域に合わせる。
+    // 空や太陽が切れないよう、絵の全体を見えている範囲に合わせる。
     for (const sprite of sprites.values()) {
+      sprite.position.set(x, y);
       sprite.scale.set(width / picture.width, height / picture.height);
     }
-  };
+  });
 
   view.onRender = () => {
     const { current, previous, mix } = pictureNow(state, song, backdrop);
@@ -58,10 +59,6 @@ export async function createBackground(renderer: Renderer, state: ReadonlyPlaySt
     // 前の絵の上に、いまの絵をだんだん濃く重ねる。
     pictures.setChildIndex(sprites.get(current)!, pictures.children.length - 1);
   };
-
-  fit();
-  renderer.on("resize", fit);
-  view.on("destroyed", () => renderer.off("resize", fit));
 
   return view;
 }

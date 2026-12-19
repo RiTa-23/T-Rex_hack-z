@@ -7,13 +7,13 @@ import { generateResult, type ResultSummary } from "#/controller/result";
 import { resultPraise } from "#/controller/result-praise";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { lerp, sway } from "#/renderer/pixi/easing";
-import { fitToScreen } from "#/renderer/pixi/fit";
+import { coverScreen } from "#/renderer/pixi/fit";
 import { createResultPart, lineUp } from "#/renderer/pixi/result-part";
 import { createText, fitText } from "#/renderer/pixi/text";
 
 // リザルト。「おしまい!」のあとに、プレイ画面をまるごと覆って出す。
 // 上から、見出しとお祝いのことばとチームの点数・キャラと楽器ごとの札・会場の応援のランキング・戻る案内。
-// 中身は設計上の画面 (FullHD) の座標で組み、実際の画面には拡大縮小で合わせる。下地だけは画面いっぱいに敷く。
+// 中身は設計上の画面 (FullHD) の座標で組む。下地だけは、見えている範囲の端まで敷く。
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
 export async function createResult(renderer: Renderer, state: ReadonlyPlayState) {
   const backdrop = createBackdrop(renderer);
@@ -22,12 +22,9 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
   const ranking = createRanking();
   const back = createBack();
 
-  const content = new Container({
-    children: [header.view, ...parts.map(({ view }) => view), ranking.view, back],
+  const view = new Container({
+    children: [backdrop, header.view, ...parts.map(({ view }) => view), ranking.view, back],
   });
-  fitToScreen(content, renderer);
-
-  const view = new Container({ children: [backdrop, content] });
   view.visible = false;
   view.onRender = () => {
     const phase = latestPhaseOf(state.phases, "result", state.now);
@@ -63,7 +60,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
   return view;
 }
 
-// 画面いっぱいに敷く下地。中心から外へ楕円に色が変わる。小さな canvas に描いて、画面の大きさに引きのばす。
+// 見えている範囲いっぱいに敷く下地。中心から外へ楕円に色が変わる。小さな canvas に描いて、その大きさに引きのばす。
 function createBackdrop(renderer: Renderer) {
   const { inner, outer, center } = RESULT.backdrop;
   const size = 256;
@@ -85,13 +82,11 @@ function createBackdrop(renderer: Renderer) {
   }
   const texture = Texture.from(canvas);
   const sprite = new Sprite(texture);
-  const fit = () => sprite.setSize(renderer.screen.width, renderer.screen.height);
-  fit();
-  renderer.on("resize", fit);
-  sprite.on("destroyed", () => {
-    renderer.off("resize", fit);
-    texture.destroy(true);
+  coverScreen(sprite, renderer, ({ x, y, width, height }) => {
+    sprite.position.set(x, y);
+    sprite.setSize(width, height);
   });
+  sprite.on("destroyed", () => texture.destroy(true));
   return sprite;
 }
 
