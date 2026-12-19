@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
 
-import { titleOf } from "#/autochart/load";
+import { titleOf } from "#/autochart/title";
 
 it("ファイルの名前から拡張子を除いて、曲の名前にする", () => {
   expect(titleOf("my song.mp3")).toBe("my song");

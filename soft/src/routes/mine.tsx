@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { readRoom } from "#/cheer/room-name";
 import { FONT_FAMILY } from "#/config";
+import { initialPick, nextPick, press, type PickResult, type PickState } from "#/my-songs/cd-pick";
+import { CdPicker } from "#/my-songs/cd-picker";
+import { folderOfDrop, folderOfInput, type Folder } from "#/my-songs/folder";
 import { toPreviewSong, type MySongRecord } from "#/my-songs/store";
 import { useMySongs, type Running } from "#/my-songs/use-my-songs";
 import { nextSelect, type SelectInput, type SelectState } from "#/song-select/song-select";
@@ -26,7 +29,8 @@ export const Route = createFileRoute("/mine")({
   validateSearch: (search) => ({ ...readRoom(search), ...readUltrasonic(search) }),
 });
 
-// じぶんの曲の画面。端末に保存した曲を並べ、いちばん右の「きょくを ふやす」で曲を足す。
+// じぶんの曲の画面。端末に保存した曲を並べ、右の「きょくを ふやす」で曲を足す。
+// いちばん右の「CD から いれる」で CD (曲の入ったフォルダ) を選ぶと、どの曲を入れるか聞く (CdPicker)。
 // 楽器での選び方は曲を選ぶ画面 (/) と同じで、「もどる」の楽器で / に戻る。
 // 曲を消すのはマウスかキーボード (Delete) だけ。演奏中にうっかり消さないよう、楽器では消せない。
 function MySongs() {
@@ -35,14 +39,46 @@ function MySongs() {
   const mine = useMySongs();
   const songs = mine.songs ?? [];
   const addIndex = songs.length;
+  const cdIndex = addIndex + 1;
   const [select, setSelect] = useState<SelectState>({ index: 0, confirming: false });
   const [deleting, setDeleting] = useState<MySongRecord | undefined>(undefined);
+  /** CD を選んで、どの曲を入れるか聞いているあいだ。 */
+  const [picking, setPicking] = useState<{ folder: Folder; state: PickState } | undefined>(
+    undefined,
+  );
   const inputRef = useRef<HTMLInputElement>(null);
+  const folderRef = useRef<HTMLInputElement>(null);
   const cardRefs = useRef<(HTMLLIElement | null)[]>([]);
   // 曲を消して数が減ったら、選んでいる札がはみ出さないようにする。
-  const index = Math.min(select.index, addIndex);
+  const index = Math.min(select.index, cdIndex);
+
+  // フォルダを選ぶ input にする。React の型に webkitdirectory がないので、ここで付ける。
+  useEffect(() => {
+    if (folderRef.current) folderRef.current.webkitdirectory = true;
+  }, []);
+
+  const openFolder = (folder: Folder) => {
+    if (folder.files.length === 0) {
+      mine.report(`「${folder.name || "えらんだ ところ"}」には きょくが ありませんでした`);
+      return;
+    }
+    mine.clearError();
+    setPicking({ folder, state: initialPick(folder.files.length) });
+  };
+
+  const applyPick = (result: PickResult) => {
+    if (!picking) return;
+    if (result.close) return setPicking(undefined);
+    if (result.import) {
+      mine.add(result.import.map((at) => picking.folder.files[at]));
+      setPicking(undefined);
+      return;
+    }
+    setPicking({ ...picking, state: result.state });
+  };
 
   const apply = (input: SelectInput) => {
+    if (picking) return applyPick(nextPick(picking.state, input));
     // 消すかどうかを聞いているあいだに楽器を叩いたら、消さずに閉じる。
     if (deleting) {
       setDeleting(undefined);
@@ -52,10 +88,10 @@ function MySongs() {
       void navigate({ to: "/", search });
       return;
     }
-    const next = nextSelect({ ...select, index }, input, addIndex + 1);
-    // 「きょくを ふやす」で決めたら、「これで あそぶ?」の代わりにファイルを選ぶ。
-    if (next.state.confirming && !select.confirming && next.state.index === addIndex) {
-      inputRef.current?.click();
+    const next = nextSelect({ ...select, index }, input, cdIndex + 1);
+    // 「きょくを ふやす」「CD から いれる」で決めたら、「これで あそぶ?」の代わりにファイルを選ぶ。
+    if (next.state.confirming && !select.confirming && next.state.index >= addIndex) {
+      (next.state.index === addIndex ? inputRef : folderRef).current?.click();
       return;
     }
     setSelect(next.state);
@@ -72,27 +108,35 @@ function MySongs() {
       inline: "center",
       block: "nearest",
     });
-  }, [index, addIndex]);
+  }, [index, cdIndex]);
 
   // キーボードの Delete (または Backspace) で、選んでいる曲を消すか聞く。
   const selectedSong = index < addIndex ? songs[index] : undefined;
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "Delete" && event.code !== "Backspace") return;
-      if (selectedSong && !select.confirming) setDeleting(selectedSong);
+      if (selectedSong && !select.confirming && !picking) setDeleting(selectedSong);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedSong, select.confirming]);
+  }, [selectedSong, select.confirming, picking]);
 
   return (
     <div
       className="flex min-h-dvh flex-col items-center justify-center gap-[3vh] overflow-hidden px-[4vw] py-[4vh] select-none"
       style={{ backgroundColor: PAPER, color: INK, fontFamily: FONT_FAMILY }}
       // 曲のファイルは、画面のどこにドラッグしても受け取る。まとめて入れてもよい。
+      // CD (フォルダ) をドラッグしたら、「CD から いれる」と同じく、どの曲を入れるか聞く。
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
+        const folder = folderOfDrop(event.dataTransfer);
+        if (folder) {
+          folder.then(openFolder, (reason: unknown) =>
+            mine.report(`CD を よみこめませんでした (${String(reason)})`),
+          );
+          return;
+        }
         mine.add(event.dataTransfer.files);
       }}
     >
@@ -100,7 +144,7 @@ function MySongs() {
       <p className={`${CARD_TEXT.body} min-h-[1.6em] text-center font-bold`}>
         {mine.error ??
           (mine.songs?.length === 0 && mine.tasks.length === 0
-            ? "「きょくを ふやす」から、すきな きょくを いれてね"
+            ? "「きょくを ふやす」か「CD から いれる」から、すきな きょくを いれてね"
             : "")}
       </p>
 
@@ -150,6 +194,26 @@ function MySongs() {
             </Card>
           </li>
         )}
+        {mine.songs !== undefined && (
+          <li
+            ref={(element) => {
+              cardRefs.current[cdIndex] = element;
+            }}
+            className="flex w-[22vw] flex-none flex-col"
+          >
+            <Card
+              selected={index === cdIndex}
+              disabled={select.confirming}
+              dashed
+              onClick={() => {
+                setSelect({ index: cdIndex, confirming: false });
+                folderRef.current?.click();
+              }}
+            >
+              <CdCardBody />
+            </Card>
+          </li>
+        )}
       </ul>
       <input
         ref={inputRef}
@@ -164,10 +228,27 @@ function MySongs() {
           event.target.value = "";
         }}
       />
+      <input
+        ref={folderRef}
+        type="file"
+        className="hidden"
+        onChange={(event) => {
+          if (event.target.files) openFolder(folderOfInput(event.target.files));
+          event.target.value = "";
+        }}
+      />
 
       <Guide back />
       {select.confirming && selectedSong && (
         <Confirm title={selectedSong.title} onInput={(input) => apply(input)} />
+      )}
+      {picking && (
+        <CdPicker
+          folder={picking.folder}
+          state={picking.state}
+          onPress={(cursor) => applyPick(press(picking.state, cursor))}
+          onClose={() => setPicking(undefined)}
+        />
       )}
       {deleting && (
         <DeleteConfirm
@@ -212,6 +293,21 @@ function AddCardBody({ running, waiting }: { running: Running | undefined; waiti
       )}
       {/* 曲の権利のため、持ち込んだ曲はどこにも送らない。それを伝える。 */}
       <span className="text-[min(2vh,1vw)]">この たんまつの なかだけに のこすよ</span>
+    </>
+  );
+}
+
+// 「CD から いれる」の札。Mac に入れた音楽 CD は、Finder でフォルダのように選べる。
+function CdCardBody() {
+  return (
+    <>
+      <span className={`${CARD_TEXT.title} whitespace-nowrap`}>💿 CD から いれる</span>
+      <span className={`${CARD_TEXT.body} text-center`}>
+        CD を えらんで
+        <br />
+        いれる きょくを きめてね
+      </span>
+      <span className="text-[min(2vh,1vw)]">Mac に いれた おんがく CD</span>
     </>
   );
 }

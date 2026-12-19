@@ -146,6 +146,8 @@ export function useMySongs() {
     running,
     error,
     clearError: () => setError(undefined),
+    /** 画面のほうで起きた失敗 (CD に曲がなかったなど) を、同じ場所に出す。 */
+    report: (message: string) => setError(message),
     /** ファイルを順番待ちに足す。音のファイルでなければ、解析のときに「よみこめませんでした」になる。 */
     add: (files: Iterable<File>) => {
       const added = [...files].map((file) => ({
