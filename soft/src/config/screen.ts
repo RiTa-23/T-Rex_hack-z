@@ -1,0 +1,104 @@
+// 画面全体。設計上の画面の大きさ、配色、書体、背景と楽譜。
+
+/**
+ * 設計上の画面。実際の画面には、縦がぴったり収まるように拡大縮小し、横は中央に置く。
+ * 中央から safeWidth までの幅は、どんな画面でも切れない。16:10 で見える幅と同じで、これより縦に長い画面では全体を縮める。
+ * 切れて困るものは、この幅の中に置く。
+ */
+export const SCREEN = { width: 1920, height: 1080, safeWidth: 1728 } as const;
+
+/** 絵本ふうの配色。紙の生成り色と、キャラ SVG の線と同じこげ茶。 */
+export const COLORS = {
+  paper: 0xfbf3df,
+  ink: 0x3b2a2a,
+} as const;
+
+/** こげ茶の輪郭線の太さ。 */
+export const OUTLINE_WIDTH = 4;
+
+/** 画面に出す文字の書体。name は同梱している「じゆうちょうフォント」で、src/assets/fonts に置いてある。 */
+export const FONT = { name: "Jiyucho" } as const;
+
+/** 手前ほど優先する。同梱の書体を読み込めなかったときと、入っていない字は、次の書体で出す。 */
+export const FONT_FAMILY = `"${FONT.name}", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", sans-serif`;
+
+/**
+ * SVG をテクスチャにするときの大きさ。
+ * SVG は viewBox だけで寸法を持たないので、それぞれの viewBox と同じ値を書く。
+ */
+export const TEXTURES = {
+  character: { width: 240, height: 240 },
+  /** 拡大してもぼやけないよう、何倍の解像度でラスタライズするか。 */
+  resolution: 2,
+} as const;
+
+/**
+ * プレイ画面の背景。白い紙に、曲の調子に合わせた絵をうすく敷き、その上に楽譜を載せる。
+ * 絵は舞台 8 通り × 調子 4 通りの 32 枚で、曲の中では同じ舞台の 4 枚を場面ごとに替える。決め方は src/score/scenes.ts。
+ */
+export const BACKGROUND = {
+  /** 紙の色。 */
+  paper: 0xfffdf8,
+  picture: {
+    /** 絵の viewBox と同じ大きさ。 */
+    width: 1600,
+    height: 900,
+    /** 何倍の解像度でラスタライズするか。4 枚を同時に持つので、キャラより控えめにする。 */
+    resolution: 1.5,
+    /** 絵の濃さ。1 でそのまま、0 で紙だけ。楽譜やノーツが読めるよう、紙の色でうすめる。 */
+    strength: 0.5,
+    /** 場面が替わるとき、次の絵がすっかり出るまでのミリ秒。 */
+    fadeMs: 1500,
+  },
+  /** 曲全体で決める、絵の舞台。 */
+  stage: {
+    /** これ以上の速さの曲は、山と風の絵にする。それより遅い曲は丘。 */
+    fastBpm: 130,
+    /** 低い音の強さ (Tone.low) がこれ以上の曲は、海の絵にする。それより弱い曲は陸。 */
+    seaLow: 1.48,
+    /** 高い音の強さ (Tone.high) がこれ以上の曲は、昼の絵にする。それより弱い曲は夜。 */
+    brightHigh: 0.895,
+  },
+  /** 曲を場面に分けるときの決まり。 */
+  scene: {
+    /** 場面 1 つぶんの小節の目安。曲の小節の数をこれで割って、場面の数を決める。 */
+    barsPerScene: 12,
+    /** 叩き方の変わり目を探すとき、前と後のそれぞれ何小節をくらべるか。 */
+    compareBars: 4,
+    /** Section の頭を境目に選びやすくする点。変わり目の強さは、曲の中でいちばん強いところを 1 とする。 */
+    sectionBonus: 0.5,
+    /** Section の頭から phraseBars 小節ごとの頭を、境目に選びやすくする点。 */
+    phraseBars: 4,
+    phraseBonus: 0.25,
+    /** 等分したときの境目から離れるほど引く点。動かせる幅の端で、この点だけ引く。 */
+    driftPenalty: 0.5,
+  },
+} as const;
+
+/**
+ * 背景の楽譜。五線譜を画面いっぱいに並べ、演奏中に叩いたところへ印を置いていく。
+ * 横は拍で決まっていて、1 段に barsPerRow 小節、1 ページに rows 段。
+ * ページが埋まると、印を消して左上からまた並べる。
+ */
+export const SHEET = {
+  barsPerRow: 4,
+  rows: 4,
+  /** 段の左端と右端の x。 */
+  x: [110, 1810],
+  /** 1 段目のいちばん上の線の y。rowGap は段と段の間、lineGap は線と線の間。 */
+  top: 150,
+  rowGap: 240,
+  lineGap: 36,
+  /** 五線と小節線。 */
+  line: { color: 0xd3cac1, width: 3 },
+  /** ページが替わるとき、前のページの印が消えるまでのミリ秒。 */
+  turnMs: 600,
+  /** 印が出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */
+  pop: { from: 0.2, popMs: 320 },
+  /** 花と点のまわりにつけるふち。レーンの上でも見えるよう、白くする。 */
+  rim: { color: 0xffffff, width: 3 },
+  /** うまく叩けたときの花。radius は全体の半径。 */
+  flower: { radius: 17, center: 0xfff3c4 },
+  /** うまく叩けなかったときの点。 */
+  dot: { radius: 5 },
+} as const;
