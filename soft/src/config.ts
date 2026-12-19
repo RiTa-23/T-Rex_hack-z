@@ -335,9 +335,7 @@ export const CHEER_METER = {
     pitch: 56,
     radius: 19,
     outline: 4,
-    /** 光っている丸の色。おうえんパワーが出ているあいだは powered に変わる。 */
     on: COLORS.accent,
-    powered: COLORS.gold,
     off: { color: 0x8c8078, alpha: 0.45 },
     glow: { scale: 1.45, alpha: 0.45 },
   },
