@@ -8,21 +8,12 @@ import { barAt } from "#/score/sheet";
 // パート 1 つぶんの幅の中央。
 const CENTER_X = PART.width / 2;
 
-/** 絵のコマ。線が少しだけ違う 2 枚ずつで、scripts/make-character-frames.ts が書き出す。 */
-const FRAMES = import.meta.glob<string>("/src/assets/characters/frames/*.svg", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
-
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
 // 描かれるたびに state を読んで、自分のパートが叩かれていたら、叩いたときの絵になって跳ねる。
 // 絵は拍ごとに 2 コマを入れ替える。ロゴと同じく、手書きの線が揺れて見える。
 export async function createCharacter(part: Part, state: ReadonlyPlayState, song: Song) {
   const [frames, hitFrames] = await Promise.all(
-    [part.id, `${part.id}-hit`].map((pose) =>
-      Promise.all([1, 2].map((frame) => loadTexture(frameUrl(pose, frame)))),
-    ),
+    [part.frames, part.hitFrames].map((urls) => Promise.all(urls.map(loadTexture))),
   );
   const shadow = createShadow();
   const sprite = createSprite(frames[0]);
@@ -38,12 +29,8 @@ export async function createCharacter(part: Part, state: ReadonlyPlayState, song
   return view;
 }
 
-function frameUrl(pose: string, frame: number) {
-  return FRAMES[`/src/assets/characters/frames/${pose}-${frame}.svg`];
-}
-
 // いま出すコマ。拍が替わるたびに 0 と 1 を行き来する。演奏の前も、曲の速さで入れ替える。
-function frameNow({ now, phases }: ReadonlyPlayState, song: Song): number {
+export function frameNow({ now, phases }: ReadonlyPlayState, song: Song): number {
   const playing = latestPhaseOf(phases, "playing", now);
   const beat = Math.floor(barAt(song, playing ? now - playing.time : now) * 4);
   return Math.abs(beat) % 2;

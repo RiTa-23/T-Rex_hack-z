@@ -30,7 +30,7 @@ export async function createScene(
     loadFont(),
   ]);
   // リザルトも文字を作るので、書体が届いてから作る。
-  const result = await createResult(renderer, state);
+  const result = await createResult(renderer, state, song);
 
   const view = new Container({
     children: [

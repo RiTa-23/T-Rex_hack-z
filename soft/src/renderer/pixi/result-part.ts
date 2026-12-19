@@ -2,9 +2,11 @@ import { Container, Graphics, Sprite, Texture, type Text } from "pixi.js";
 import { cssColor } from "#/css-color";
 import { JUDGE_EFFECT, RESULT, TEXTURES, type Part } from "#/config";
 import type { ResultSummary } from "#/controller/result";
-import { loadTexture } from "#/renderer/pixi/character";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
+import { frameNow, loadTexture } from "#/renderer/pixi/character";
 import { lerp, sway } from "#/renderer/pixi/easing";
 import { createText, fitText } from "#/renderer/pixi/text";
+import type { Song } from "#/score/chart";
 
 const GRADES = ["perfect", "good", "miss"] as const;
 
@@ -13,13 +15,16 @@ type PartResult = ResultSummary["parts"][number];
 // リザルトの 1 パートぶんの列。上から「いちばん!」の札・キャラ・楽器の札。
 // 原点は揺れの中心 (列の上端から RESULT.parts.pivotY 下の、列の中央)。
 // キャラは 1 体ずつ別の表示オブジェクト (character) にしてあり、あとから個別に動かせる。
-export async function createResultPart(part: Part) {
+// キャラの絵は、プレイ中と同じく拍ごとに 2 コマを入れ替える。
+export async function createResultPart(part: Part, state: ReadonlyPlayState, song: Song) {
   const { pivotY, character: figureStyle } = RESULT.parts;
-  const [texture, hitTexture] = await Promise.all([part.image, part.hitImage].map(loadTexture));
+  const [frames, hitFrames] = await Promise.all(
+    [part.frames, part.hitFrames].map((urls) => Promise.all(urls.map(loadTexture))),
+  );
 
   const label = createWinnerLabel();
   const celebration = createCelebration();
-  const character = new Sprite(texture);
+  const character = new Sprite(frames[0]);
   character.anchor.set(0.5);
   character.position.set(figureStyle.size / 2);
   // キャラの絵の左上を原点にした入れ物。後光はキャラの後ろ、王冠ときらきらは手前。
@@ -43,7 +48,7 @@ export async function createResultPart(part: Part) {
       label.visible = winner;
       celebration.halo.visible = winner;
       celebration.front.visible = winner;
-      character.texture = winner ? hitTexture : texture;
+      character.texture = (winner ? hitFrames : frames)[frameNow(state, song)];
       character.setSize(figureStyle.size * (winner ? figureStyle.winnerScale : 1));
       if (winner) celebration.animate(Math.max(0, sinceMs));
       card.show(result);

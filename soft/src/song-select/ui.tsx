@@ -1,3 +1,4 @@
+import { SwapFrames } from "#/components/swap-frames";
 import { PARTS, SONG_SELECT, type PartId } from "#/config";
 import type { SelectInput } from "#/song-select/song-select";
 
@@ -59,5 +60,5 @@ export function Character({
   part: (typeof PARTS)[number];
   className?: string;
 }) {
-  return <img src={part.image} alt={part.name} className={className} draggable={false} />;
+  return <SwapFrames frames={part.frames} alt={part.name} className={className} />;
 }
