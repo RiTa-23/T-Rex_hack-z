@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { BACKGROUND } from "#/config";
 import type { Scene } from "#/score/scenes";
-import { waveColor, waveLayers } from "#/score/waves";
+import { heightAt, waveColor, waveLayers } from "#/score/waves";
 
 const { maxCount, reach, density } = BACKGROUND.wave;
 
@@ -49,7 +49,7 @@ describe("場面の波", () => {
 });
 
 describe("場面の波の色", () => {
-  const channels = (color: number) => [color >> 16, (color >> 8) & 0xff, color & 0xff];
+  const channels = (color: string) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
 
   it("seed が違うと、色相が変わる", () => {
     // 色相 0 は赤、240 は青。
@@ -65,5 +65,15 @@ describe("場面の波の色", () => {
       const seen = (0.299 * red + 0.587 * green + 0.114 * blue) / 255;
       expect(seen).toBeCloseTo(BACKGROUND.wave.brightness, 2);
     }
+  });
+});
+
+describe("波の高さ", () => {
+  it("点と点のあいだは、まっすぐつなぐ", () => {
+    const layer = { heights: [0, 0.4, 0.2], alpha: 1 };
+    expect(heightAt(layer, 0)).toBe(0);
+    expect(heightAt(layer, 0.25)).toBeCloseTo(0.2);
+    expect(heightAt(layer, 0.75)).toBeCloseTo(0.3);
+    expect(heightAt(layer, 1)).toBe(0.2);
   });
 });

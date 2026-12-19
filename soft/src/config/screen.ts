@@ -44,8 +44,8 @@ export const TEXTURES = {
 } as const;
 
 /**
- * プレイ画面の背景。白い紙に、曲の音から作った波を敷き、その上に楽譜を載せる。
- * 波は曲の場面ごとに替わる。決め方は src/score/scenes.ts と src/score/waves.ts。
+ * プレイ画面の背景。白い紙に、曲の音から作った波を敷いてアイテムを置き、その上に楽譜を載せる。
+ * 波とアイテムは曲の場面ごとに替わる。決め方は src/score/scenes.ts と src/score/waves.ts。
  */
 export const BACKGROUND = {
   /** 紙の色。 */
@@ -62,6 +62,21 @@ export const BACKGROUND = {
     density: 0.5,
     /** 場面が替わるとき、次の波がすっかり出るまでのミリ秒。 */
     fadeMs: 1500,
+  },
+  /** 波の上に置くアイテム。絵は src/score/items/、選び方と置き方は src/score/items/place.ts。 */
+  item: {
+    /** 1 つの場面に置く数。 */
+    count: 9,
+    /** 場面の色相から、この度数より離れた色相のアイテムは出さない。近いほど出やすい。 */
+    hueReach: 45,
+    /** 横の置き場所を、等間隔からどれだけずらすか。0 でずらさず、1 でとなりの置き場所の手前まで。 */
+    jitter: 0.6,
+    /** 絵の 1 辺を、波 1 枚ぶんの高さの何倍にするか。ただし minSize から maxSize までに収める。 */
+    bandScale: 0.9,
+    minSize: 130,
+    maxSize: 200,
+    /** 何倍の解像度でラスタライズするか。 */
+    resolution: 2,
   },
   /** 曲を場面に分けるときの決まり。 */
   scene: {

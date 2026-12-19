@@ -24,8 +24,11 @@ export async function createScene(
   joinCode: JoinCodeSwitch,
 ) {
   // 文字は書体が届いてから作る。先に作ると、代わりの書体で描いたまま残る。
-  const [parts] = await Promise.all([createParts(state), loadFont()]);
-  const background = createBackground(renderer, state, song);
+  const [parts, background] = await Promise.all([
+    createParts(state),
+    createBackground(renderer, state, song),
+    loadFont(),
+  ]);
   // リザルトも文字を作るので、書体が届いてから作る。
   const result = await createResult(renderer, state);
 
