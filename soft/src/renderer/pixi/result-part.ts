@@ -39,11 +39,17 @@ export async function createResultPart(part: Part) {
   const statKinds = ["combo", ...GRADES] as const;
   const statPitch = (rise - stats.margin) / statKinds.length;
   const statLines = statKinds.map((kind, index) => {
-    const line = createText(stats.fontSize, RESULT.ink);
-    line.anchor.set(0, 0.5);
-    line.x = stats.left;
+    const name = createText(stats.fontSize, RESULT.ink);
+    name.anchor.set(0, 0.5);
+    name.x = stats.left;
+    const { before, after } = RESULT.parts.card.combo;
+    name.text = kind === "combo" ? `${before}${after}` : JUDGE_EFFECT.grades[kind].word;
+    const value = createText(stats.fontSize, RESULT.ink);
+    value.anchor.set(1, 0.5);
+    value.x = stats.right;
+    const line = new Container({ children: [name, value] });
     line.y = pointsY - rise + statPitch * (index + 1);
-    return { kind, line };
+    return { kind, line, value };
   });
 
   const view = new Container({
@@ -78,14 +84,13 @@ export async function createResultPart(part: Part) {
       points.text = Math.round(result.points * counted).toLocaleString();
       points.y = pointsY - rise * counted;
       const judged = GRADES.reduce((sum, grade) => sum + result.counts[grade], 0);
-      for (const { kind, line } of statLines) {
+      for (const { kind, line, value } of statLines) {
         line.visible = RESULT.charactersOnly && points.y <= line.y - statPitch;
         if (kind === "combo") {
-          const { before, after } = RESULT.parts.card.combo;
-          line.text = `${before} ${result.maxCombo} ${after}`;
+          value.text = String(result.maxCombo);
         } else {
           const percent = judged > 0 ? Math.round((result.counts[kind] / judged) * 100) : 0;
-          line.text = `${JUDGE_EFFECT.grades[kind].word} ${percent}%`;
+          value.text = `${percent}%`;
         }
       }
       figure.angle = pose.tilt;
