@@ -177,11 +177,10 @@ body {
   overflow: hidden;
 }
 
-/* 楽譜の 1 ページぶん。コマの半分の高さで、上下に 2 つ並ぶ。 */
 .sheet-score {
   display: block;
   width: 100%;
-  height: 50%;
+  height: 100%;
   object-fit: cover;
 }
 

@@ -68,9 +68,9 @@ function Page({ page, song, urls }: { page: BookPage } & Loaded) {
         </div>
       );
     case "score":
-      return page.pages.map((index) => (
-        <img key={index} className="sheet-score" src={urls[index]} alt={`がくふ ${index + 1}`} />
-      ));
+      return (
+        <img className="sheet-score" src={urls[page.page]} alt={`がくふ ${page.page + 1} ページ`} />
+      );
     case "colophon":
       return (
         <div className="sheet-colophon">
