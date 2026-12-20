@@ -39,6 +39,12 @@ constexpr uint8_t judgeDescriptor[] = {
 
 class JudgeHid : public USBHIDDevice {
 public:
+    // USB CDC On Boot が有効だと setup() より先に USB が起動する。
+    // キーボードと同様にグローバルオブジェクトの構築時に登録する。
+    JudgeHid() {
+        USBHID::addDevice(this, sizeof(judgeDescriptor));
+    }
+
     uint16_t _onGetDescriptor(uint8_t* buffer) override {
         memcpy(buffer, judgeDescriptor, sizeof(judgeDescriptor));
         return sizeof(judgeDescriptor);
@@ -92,7 +98,6 @@ void onReceive(const SenderInfo*, const uint8_t* data, int length) {
 
 void setup() {
     gradeQueue = xQueueCreate(8, sizeof(uint8_t));
-    USBHID::addDevice(&judgeHid, sizeof(judgeDescriptor));
     keyboard.begin();
     if (!USB.begin()) {
         return;

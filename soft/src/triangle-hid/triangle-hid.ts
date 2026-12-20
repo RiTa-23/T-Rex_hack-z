@@ -9,6 +9,8 @@ const prefix: Record<PartId, number> = {
   handbell: 0x40,
 };
 export const JUDGE_HID = {
+  vendorId: 0x303a,
+  productId: 0x1001,
   usagePage: 0xff00,
   usage: 0x01,
   reportId: 0x10,
@@ -25,7 +27,9 @@ export type HidDevice = {
 };
 
 export type HidAccess = EventTarget & {
-  requestDevice(options: { filters: { usagePage: number; usage: number }[] }): Promise<HidDevice[]>;
+  requestDevice(options: {
+    filters: { vendorId: number; productId: number; usagePage: number; usage: number }[];
+  }): Promise<HidDevice[]>;
 };
 
 export function browserHid(): HidAccess | undefined {
@@ -34,8 +38,10 @@ export function browserHid(): HidAccess | undefined {
 
 // 機器選択画面を出すため、ボタンを押した処理から直接呼ぶ。
 export async function connectStamp(hid: HidAccess): Promise<HidDevice | undefined> {
+  // 用途番号だけでは内蔵タッチパッドも候補に入るため、USBの機器IDも照合する。
+  const { vendorId, productId, usagePage, usage } = JUDGE_HID;
   const [device] = await hid.requestDevice({
-    filters: [{ usagePage: JUDGE_HID.usagePage, usage: JUDGE_HID.usage }],
+    filters: [{ vendorId, productId, usagePage, usage }],
   });
   if (!device) return undefined;
   if (!device.opened) await device.open();

@@ -15,7 +15,9 @@ describe("楽器の USB HID", () => {
     } as unknown as HidDevice;
     const requestDevice = vi.fn().mockResolvedValue([device]);
     expect(await connectStamp(Object.assign(new EventTarget(), { requestDevice }))).toBe(device);
-    expect(requestDevice).toHaveBeenCalledWith({ filters: [{ usagePage: 0xff00, usage: 1 }] });
+    expect(requestDevice).toHaveBeenCalledWith({
+      filters: [{ vendorId: 0x303a, productId: 0x1001, usagePage: 0xff00, usage: 1 }],
+    });
     expect(open).toHaveBeenCalledOnce();
   });
 
