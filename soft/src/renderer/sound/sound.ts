@@ -3,7 +3,7 @@ import { ULTRASONIC, type PartId } from "#/config";
 import type { Cue } from "#/controller/cue";
 import { createCueSound } from "#/renderer/sound/cue-sound";
 import { nextStartTime } from "#/renderer/sound/start-time";
-import { volumeGain } from "#/settings/volume";
+import { onVolumeChange, volumeGain } from "#/settings/volume";
 
 type Instrument = {
   /** time は AudioContext の時刻 (秒)。 */
@@ -26,6 +26,11 @@ export function createSound({ lowpass = false } = {}) {
   if (filter) master.connect(filter);
   else master.toDestination();
   const output = new Tone.Volume(-6).connect(master);
+  // 設定でつまみを動かしたら、その場で大きさを変える。叩いたときに変えると、Tone.js は少し先の時刻に予約するので、
+  // 最初の 1 打が前の大きさで鳴ってしまう。
+  const stopListening = onVolumeChange(() => {
+    master.gain.setValueAtTime(volumeGain("se"), Tone.immediate());
+  });
   const instruments: Record<PartId, Instrument> = {
     taiko: createTaiko(output),
     handbell: createHandbell(output),
@@ -40,8 +45,6 @@ export function createSound({ lowpass = false } = {}) {
     play: (part: PartId) => {
       // ブラウザは操作の中でしか音を出せる状態にできないので、ここで起こす。
       if (Tone.getContext().state !== "running") void Tone.start();
-      // 設定でつまみを動かしたら、次の音から効く。
-      master.gain.value = volumeGain("se");
       // Tone.js は既定で 0.1 秒先に予約する。それを待たずに鳴らす。
       // 同じ楽器を同じ時刻に 2 回鳴らすと例外になるので、前の音より後ろの時刻にする。
       const time = nextStartTime(Tone.immediate(), lastStartTimes[part]);
@@ -56,6 +59,7 @@ export function createSound({ lowpass = false } = {}) {
     destroy: () => {
       for (const instrument of Object.values(instruments)) instrument.destroy();
       cueSound.destroy();
+      stopListening();
       output.dispose();
       master.dispose();
       filter?.dispose();
