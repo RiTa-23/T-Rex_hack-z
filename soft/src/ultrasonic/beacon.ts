@@ -1,6 +1,7 @@
 import type { CheerBeacon } from "#/cheer/protocol";
 import type { Clock } from "#/clock/clock";
 import { ULTRASONIC } from "#/config";
+import { volumeGain } from "#/settings/volume";
 import { encodeRoom } from "#/ultrasonic/code";
 import { frameLayout, renderFrame } from "#/ultrasonic/signal";
 
@@ -27,7 +28,7 @@ export function createBeacon(room: string, { clock, busy }: BeaconOptions): Beac
     return undefined;
   }
   const context = new AudioContext();
-  const volume = new GainNode(context, { gain: ULTRASONIC.volume });
+  const volume = new GainNode(context, { gain: ULTRASONIC.volume * volumeGain("ultrasonic") });
   volume.connect(context.destination);
   const layout = frameLayout(context.sampleRate);
   const period = layout.frame / context.sampleRate;
