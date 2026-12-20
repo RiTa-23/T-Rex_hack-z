@@ -7,10 +7,12 @@ import { createInput } from "#/input/input";
 const setup = () => {
   const time = fakeNow();
   const target = new EventTarget();
-  const input = createInput(createClock(time.now), target);
+  const input = createInput(createClock(time.now), target, () => ({ width: 1920, height: 1080 }));
   const press = (code: string, repeat = false) =>
     target.dispatchEvent(Object.assign(new Event("keydown"), { code, repeat }));
-  return { time, input, press };
+  const tap = (clientX: number) =>
+    target.dispatchEvent(Object.assign(new Event("pointerdown"), { clientX }));
+  return { time, input, press, tap };
 };
 
 describe("createInput", () => {
@@ -26,6 +28,23 @@ describe("createInput", () => {
       { time: 100, value: "handbell" },
       { time: 200, value: "castanets" },
       { time: 300, value: "triangle" },
+    ]);
+  });
+
+  it("タップは、触れたところのレーンのパートになる", () => {
+    const { time, input, tap } = setup();
+    // 画面の左端、レーンの間の境目 (670・960) の両側、画面の右端。
+    for (const [index, x] of [0, 669, 671, 959, 961, 1919].entries()) {
+      time.set(index * 100);
+      tap(x);
+    }
+    expect(input.timeline.entries.map(({ value }) => value)).toEqual([
+      "taiko",
+      "taiko",
+      "handbell",
+      "handbell",
+      "castanets",
+      "triangle",
     ]);
   });
 
@@ -49,9 +68,10 @@ describe("createInput", () => {
   });
 
   it("stop したあとは反応しない", () => {
-    const { input, press } = setup();
+    const { input, press, tap } = setup();
     input.stop();
     press("KeyA");
+    tap(0);
     expect(input.timeline.entries).toEqual([]);
   });
 
