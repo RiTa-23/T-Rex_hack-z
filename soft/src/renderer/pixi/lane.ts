@@ -1,7 +1,7 @@
 import { Container, Graphics, GraphicsContext } from "pixi.js";
 import { COLORS, LANE, PART, PARTS, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { handCircle } from "./hand";
+import { handCircle } from "./hand-draw";
 import { createNotes } from "./notes";
 
 // 上から落ちてくる式の縦レーン。絵本の上に浮いた、しおりのひも。

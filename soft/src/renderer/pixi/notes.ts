@@ -1,7 +1,7 @@
 import { Container, Graphics, GraphicsContext } from "pixi.js";
 import { APPROACH_MS, COLORS, LANE, NOTE, PART, PARTS, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { handCircle } from "./hand";
+import { handCircle } from "./hand-draw";
 import { createPool, type IPoolItem } from "./pool";
 
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
