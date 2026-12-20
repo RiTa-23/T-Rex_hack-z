@@ -2,7 +2,7 @@ import { Container, Graphics } from "pixi.js";
 import { COLORS, OUTLINE_WIDTH, RESULT } from "#/config";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
-import { drawCode } from "#/renderer/pixi/join-code";
+import { drawCode, openOnTap } from "#/renderer/pixi/join-code";
 import { createInkText } from "#/renderer/pixi/text";
 import type { Song } from "#/score/chart";
 import { encodeRecord, recordOf } from "#/sheet-print/record";
@@ -31,6 +31,7 @@ export function createSheetCode(state: ReadonlyPlayState, song: Song) {
     const code = drawCode(url, size, "L");
     code.position.set(-size / 2, panel.height - size - (panel.width - size) / 2);
     view.addChild(code);
+    openOnTap(view, url);
     view.visible = true;
   };
 

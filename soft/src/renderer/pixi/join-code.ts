@@ -25,10 +25,18 @@ export function createJoinCode(state: ReadonlyPlayState, url: string, toggle: Jo
 
   const view = new Container({ children: [card, word, code] });
   view.position.set(x, y);
+  openOnTap(view, url);
   view.onRender = () => {
     view.visible = toggle.shown && phaseAt(state.phases, state.now) !== "result";
   };
   return view;
+}
+
+// 押すと、QR の行き先を別のタブで開く。スマホなしでも PC から試せる。
+export function openOnTap(view: Container, url: string) {
+  view.eventMode = "static";
+  view.cursor = "pointer";
+  view.on("pointertap", () => window.open(url, "_blank", "noopener"));
 }
 
 // 読み取りに要るまわりの余白は、qrModules が QR の一部として空けておく。
