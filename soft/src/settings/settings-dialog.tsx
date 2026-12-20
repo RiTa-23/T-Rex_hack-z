@@ -147,7 +147,7 @@ function ledNote(available: boolean, status: LedStatus) {
 /** 設定の 1 行。左に名前、右に動かすもの。 */
 function Row({ label, note, children }: { label: string; note?: string; children: ReactNode }) {
   return (
-    <li className="flex items-center justify-between gap-[3vw] border-ink/25 py-[1.6vh] not-first:border-t-[3px]">
+    <li className="flex items-center justify-between gap-[3vw] border-ink/25 py-[1.2vh] not-first:border-t-[3px]">
       <span className="flex flex-col whitespace-nowrap">
         {label}
         {note && (

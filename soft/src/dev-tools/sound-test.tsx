@@ -114,9 +114,9 @@ export function SoundTest() {
 
       <div className="mt-6 grid gap-5 lg:grid-cols-3">
         <Channel
-          id="bgm"
+          id="preview"
           read={read}
-          note={`元の大きさは ${MUSIC.volume} × 曲ごとの倍率。曲を選ぶ画面の聞きどころ (20 秒の繰り返し) を流します。遊ぶときの曲も同じつまみが効きますが、流し始めたあとは変わりません。`}
+          note={`元の大きさは ${MUSIC.volume} × 曲ごとの倍率。曲を選ぶ画面の聞きどころ (20 秒の繰り返し) を流します。遊ぶときの曲は別のつまみ (あそぶときの きょく) で、流し始めたあとは変わりません。`}
         >
           {SONGS.map(({ id, title }) => (
             <button
