@@ -1,4 +1,4 @@
-/** URL の ?qr=。0 で参加用の QR を出さず、1 か書いていなければ出す。 */
+/** URL の ?qr=。0 で参加用の QR を出さず、1 で出す。書いていなければ設定 (QR を だす) に従う。 */
 export type QrSearch = { qr?: boolean };
 
 export function readQr(search: Record<string, unknown>): QrSearch {
@@ -9,9 +9,9 @@ export function readQr(search: Record<string, unknown>): QrSearch {
   return {};
 }
 
-/** 参加用の QR を出すか。書いていなければ出す。 */
-export function isQrShown(search: QrSearch): boolean {
-  return search.qr ?? true;
+/** 参加用の QR を出すか。書いていなければ fallback (設定の値) に従う。 */
+export function isQrShown(search: QrSearch, fallback: boolean): boolean {
+  return search.qr ?? fallback;
 }
 
 /** 次の画面へ引き継ぐ ?qr=。決まった値のときだけ付ける。 */
@@ -20,11 +20,12 @@ export function keepQr(search: QrSearch): QrSearch {
 }
 
 /**
- * 出す・出さないを切り替えたあとの ?qr=。出すときは付けない (書いていなければ出すので)。
- * URL を短く保ち、`?qr=1` と書かれていたときも同じ形に戻す。
+ * 出す・出さないを切り替えたあとの ?qr=。fallback (設定の値) と同じになるなら付けない。
+ * URL を短く保つ。
  */
-export function toggledQr(search: QrSearch): QrSearch {
-  return isQrShown(search) ? { qr: false } : { qr: undefined };
+export function toggledQr(search: QrSearch, fallback: boolean): QrSearch {
+  const next = !isQrShown(search, fallback);
+  return { qr: next === fallback ? undefined : next };
 }
 
 /** 参加用の QR を出すかどうか。描画側が毎フレーム読むので、書き換えればその場で反映される。 */
