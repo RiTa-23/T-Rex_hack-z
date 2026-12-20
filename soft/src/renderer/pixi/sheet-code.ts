@@ -31,6 +31,10 @@ export function createSheetCode(state: ReadonlyPlayState, song: Song) {
     const code = drawCode(url, size, "L");
     code.position.set(-size / 2, panel.height - size - (panel.width - size) / 2);
     view.addChild(code);
+    // 押しても開ける。別のタブで開くので、応援しているスマホはつながったままになる。
+    view.eventMode = "static";
+    view.cursor = "pointer";
+    view.on("pointertap", () => window.open(url, "_blank"));
     view.visible = true;
   };
 
