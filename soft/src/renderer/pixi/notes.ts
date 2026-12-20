@@ -3,46 +3,35 @@ import { APPROACH_MS, COLORS, JUDGE_WINDOW_MS, LANE, NOTE, PART, PARTS, type Par
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { handCircle } from "./hand-draw";
 import { createPool, type IPoolItem } from "./pool";
+import { traceRibbon } from "./ribbon";
 
 /** 落ちる速さ (px/ms)。LANE.top からレセプターまでを、ちょうど APPROACH_MS で進む。 */
 export const NOTE_SPEED = (LANE.receptor.y - LANE.top) / APPROACH_MS;
 
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
 // 描かれるたびに state を読んで、自分のパートのノーツのうち、今見えるぶんを並べ直す。
-// onRibbon はひもの上に、spilled はひもの下に置く。
-// 叩かれないまま通り過ぎたノーツは、同じ速さのまま、ひもの先からまっすぐ落ち、ひもを離れたら spilled に移って消える。
+// 叩かれないまま通り過ぎたノーツは、同じ速さのまま流れ続け、ひもの先でひもの形に切れて消える。
 export function createNotes(part: Part, state: ReadonlyPlayState) {
-  const onRibbon = new Container();
-  const spilled = new Container();
+  const mask = new Graphics(traceRibbon(new GraphicsContext()).fill({ color: 0xffffff }));
+  const view = new Container({ children: [mask] });
+  view.mask = mask;
   const shape = createNoteShape(part);
-  onRibbon.on("destroyed", () => shape.destroy());
-  const takeNotes = createPool(() => addNote(onRibbon, shape));
-  const takeLeaving = createPool(() => addNote(onRibbon, shape));
-  const takeSpilled = createPool(() => addNote(spilled, shape));
+  view.on("destroyed", () => shape.destroy());
+  const takeNotes = createPool(() => addNote(view, shape));
 
-  onRibbon.onRender = () => {
-    const entries = notesOnLane(state, part);
-    const notes = takeNotes(entries.length);
-    for (const [index, entry] of entries.entries()) {
-      notes[index].apply(noteY(entry.time - state.now), 1);
-    }
-
-    const passed = passedNotes(state, part);
-    const leaving = passed.filter(({ y }) => y - NOTE.radius < LANE.bottom);
-    const gone = passed.filter(({ y }) => y - NOTE.radius >= LANE.bottom);
-    for (const [index, note] of takeLeaving(leaving.length).entries()) {
-      note.apply(leaving[index].y, leaving[index].alpha);
-    }
-    for (const [index, note] of takeSpilled(gone.length).entries()) {
-      note.apply(gone[index].y, gone[index].alpha);
-    }
+  view.onRender = () => {
+    const ys = [
+      ...notesOnLane(state, part).map((note) => noteY(note.time - state.now)),
+      ...passedNotes(state, part),
+    ];
+    for (const [index, note] of takeNotes(ys.length).entries()) note.apply(ys[index]);
   };
 
-  return { onRibbon, spilled };
+  return view;
 }
 
 interface INote extends IPoolItem {
-  apply: (y: number, alpha: number) => void;
+  apply: (y: number) => void;
 }
 
 function addNote(parent: Container, shape: GraphicsContext): INote {
@@ -51,9 +40,8 @@ function addNote(parent: Container, shape: GraphicsContext): INote {
 
   return {
     view,
-    apply: (y, alpha) => {
+    apply: (y) => {
       view.y = y;
-      view.alpha = alpha;
     },
   };
 }
@@ -82,18 +70,13 @@ function noteY(remainingMs: number) {
   return LANE.receptor.y - remainingMs * NOTE_SPEED;
 }
 
-// 叩かれないまま通り過ぎたノーツのうち、まだ消えきっていないもの。落ちる速さは、ひもの上と同じまま変えない。
+// 叩かれないまま通り過ぎたノーツのうち、まだひもの先を抜けきっていないものの高さ。
 function passedNotes({ now, judges }: ReadonlyPlayState, part: Part) {
-  const [from, to] = NOTE.spill.fade;
   return judges
-    .between(now - SPILL_MS, now)
+    .between(now - PASS_MS, now)
     .filter(({ value }) => value.part === part.id && value.grade === "pass")
-    .map((judge) => {
-      const y = noteY(judge.time - JUDGE_WINDOW_MS.miss - now);
-      return { y, alpha: Math.max(0, Math.min(1, (to - y) / (to - from))) };
-    })
-    .filter(({ alpha }) => alpha > 0);
+    .map((judge) => noteY(judge.time - JUDGE_WINDOW_MS.miss - now));
 }
 
-// 通り過ぎたと決まってから、消えきるまでより長いミリ秒。
-const SPILL_MS = 1500;
+// 通り過ぎたと決まってから、ひもの先を抜けきるまでのミリ秒。
+const PASS_MS = (LANE.bottom + NOTE.radius - LANE.receptor.y) / NOTE_SPEED;

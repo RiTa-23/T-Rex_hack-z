@@ -11,15 +11,13 @@ import { createRibbon, traceRibbon } from "./ribbon";
 // 上から落ちてくる式の縦レーン。絵本の上に浮いた、しおりのひも。
 // ひもと影、縫い目、下端のレセプター、落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
 export function createLane(part: Part, state: ReadonlyPlayState, song: Song) {
-  const { onRibbon, spilled } = createNotes(part, state);
-  // ひもを離れて落ちるノーツは、ひもより下。落ちてくるノーツはレセプターの上を通る。
+  // 落ちてくるノーツはレセプターの上を通る。
   return new Container({
     children: [
-      spilled,
       createRibbon(part.ribbon),
       createSeams(part, state, song),
       createReceptor(part),
-      onRibbon,
+      createNotes(part, state),
     ],
   });
 }

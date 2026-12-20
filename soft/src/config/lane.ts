@@ -36,12 +36,7 @@ export const LANE = {
 export const JUDGE_WINDOW_MS = { perfect: 33, good: 120, miss: 200 } as const;
 
 /** レーンを落ちてくるノーツ。shadow はひもに落とす影で、y だけ下へずらす。 */
-export const NOTE = {
-  radius: 46,
-  shadow: { y: 5, alpha: 0.2 },
-  /** 叩かれないまま通り過ぎたノーツは、同じ速さのまま、ひもの先からまっすぐ落ちる。fade の高さのあいだで、うすくなって消える。 */
-  spill: { fade: [890, 1040] },
-} as const;
+export const NOTE = { radius: 46, shadow: { y: 5, alpha: 0.2 } } as const;
 
 /**
  * 判定が出たときに、レセプターのまわりへ出す演出。輪が広がり、つぶが散り、ことばが浮かぶ。
