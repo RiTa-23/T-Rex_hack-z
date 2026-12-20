@@ -41,7 +41,7 @@ export function CdPicker({
       role="dialog"
       aria-modal="true"
       aria-label="どの きょくを いれる?"
-      className="fixed inset-0 flex items-center justify-center bg-ink/40"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40"
     >
       <div className="flex max-h-[92vh] w-[min(70vw,1000px)] flex-col items-center gap-[2vh] rounded-[3vw] border-[6px] px-[3vw] py-[3vh] border-ink bg-paper">
         <p className="text-[min(5.5vh,3vw)] font-bold">どの きょくを いれる?</p>
