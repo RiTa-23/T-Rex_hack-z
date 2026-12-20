@@ -5,7 +5,9 @@ import { readRoom } from "#/cheer/room-name";
 import { SettingsButton } from "#/components/settings-button";
 import { HazeBackground } from "#/components/haze-background";
 import { Logo } from "#/components/logo";
+import { SwapFrames } from "#/components/swap-frames";
 import { FONT_FAMILY, PARTS, TITLE } from "#/config";
+import { playSe } from "#/renderer/sound/se";
 import { useSelectKeys } from "#/song-select/use-select-keys";
 import { readUltrasonic } from "#/ultrasonic/mode";
 
@@ -25,7 +27,11 @@ function Title() {
   const navigate = useNavigate();
   const [started, setStarted] = useState(false);
 
-  useSelectKeys(() => setStarted(true));
+  const start = () => {
+    if (!started) playSe("decide");
+    setStarted(true);
+  };
+  useSelectKeys(start);
   useEffect(() => {
     if (!started) return;
     const timer = setTimeout(() => void navigate({ to: "/songs", search }), TITLE.startMs);
@@ -38,7 +44,7 @@ function Title() {
       <SettingsButton />
       <button
         type="button"
-        onClick={() => setStarted(true)}
+        onClick={start}
         className="flex min-h-dvh w-full cursor-pointer flex-col items-center justify-center gap-[5vh] overflow-hidden px-[4vw] py-[4vh] select-none text-ink"
         style={{ fontFamily: FONT_FAMILY }}
       >
@@ -47,11 +53,10 @@ function Title() {
         </h1>
         <span className="flex items-end gap-[3vw]">
           {PARTS.map((part, at) => (
-            <img
+            <SwapFrames
               key={part.id}
-              src={started ? part.hitImage : part.image}
+              frames={started ? part.hitFrames : part.frames}
               alt={part.name}
-              draggable={false}
               className="title-bob h-[min(18vh,13vw)] w-[min(18vh,13vw)]"
               style={{ animationDelay: `${at * -350}ms` }}
             />

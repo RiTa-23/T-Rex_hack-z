@@ -24,6 +24,9 @@ export const COLORS = {
   gold: 0xffd23f,
 } as const;
 
+/** 絵本から浮いているもの (レーン・札) が、絵本に落とす影。y だけ下へずらし、spread の幅でぼかす。 */
+export const FLOAT_SHADOW = { y: 14, spread: 26, alpha: 0.2 } as const;
+
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
 

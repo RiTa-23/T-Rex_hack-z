@@ -16,6 +16,7 @@ export * from "#/config/character";
 export * from "#/config/message";
 export * from "#/config/result";
 export * from "#/config/cheer";
+export * from "#/config/swap";
 export * from "#/config/title";
 export * from "#/config/song-select";
 export * from "#/config/ultrasonic";

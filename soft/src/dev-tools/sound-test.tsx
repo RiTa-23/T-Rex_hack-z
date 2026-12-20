@@ -6,6 +6,7 @@ import { SettingsButton } from "#/components/settings-button";
 import { MUSIC, PARTS, ULTRASONIC, VOLUME, type VolumeChannel } from "#/config";
 import type { Cue } from "#/controller/cue";
 import { createLevelMeter, decibels, FLOOR_DB, toDb } from "#/dev-tools/level-meter";
+import { playSe, type Se } from "#/renderer/sound/se";
 import { createSound } from "#/renderer/sound/sound";
 import { SONGS } from "#/score/songs";
 import { getVolume, onVolumeChange, volumeGain } from "#/settings/volume";
@@ -25,6 +26,13 @@ const CUES: readonly { id: Cue; label: string }[] = [
   { id: "start", label: "スタート" },
   { id: "finish", label: "おしまい" },
   { id: "result", label: "リザルト" },
+];
+
+/** 画面を操作したときの音。 */
+const UI_SOUNDS: readonly { id: Se; label: string }[] = [
+  { id: "select", label: "えらぶ" },
+  { id: "decide", label: "きめる" },
+  { id: "cancel", label: "もどる" },
 ];
 
 const button = "cursor-pointer rounded-full border-[3px] border-ink px-4 py-1.5 font-bold";
@@ -125,7 +133,7 @@ export function SoundTest() {
         <Channel
           id="se"
           read={read}
-          note="楽器はキーボードの A S D F でも鳴ります。短い音なので、右の「最大」を見てください。"
+          note="上から、楽器・合図の音・画面を操作したときの音。楽器はキーボードの A S D F でも鳴ります。短い音なので、右の「最大」を見てください。"
         >
           {PARTS.map(({ id, name }) => (
             <button
@@ -139,6 +147,11 @@ export function SoundTest() {
           ))}
           {CUES.map(({ id, label }) => (
             <button key={id} type="button" className={idle} onClick={() => void playCue(id)}>
+              {label}
+            </button>
+          ))}
+          {UI_SOUNDS.map(({ id, label }) => (
+            <button key={id} type="button" className={idle} onClick={() => playSe(id)}>
               {label}
             </button>
           ))}

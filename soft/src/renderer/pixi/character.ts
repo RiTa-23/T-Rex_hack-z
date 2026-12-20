@@ -1,26 +1,39 @@
 import { Assets, Container, Graphics, Sprite, type Texture } from "pixi.js";
 import { CHARACTER, COLORS, HOP, PART, TEXTURES, type Part, type PartId } from "#/config";
+import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
+import type { Song } from "#/score/chart";
+import { barAt } from "#/score/sheet";
 
 // パート 1 つぶんの幅の中央。
 const CENTER_X = PART.width / 2;
 
 // 楽器キャラと足元の影。レーンの真下に、パート 1 つぶんの幅の中央へ立たせる。
 // 描かれるたびに state を読んで、自分のパートが叩かれていたら、叩いたときの絵になって跳ねる。
-export async function createCharacter(part: Part, state: ReadonlyPlayState) {
-  const [texture, hitTexture] = await Promise.all([part.image, part.hitImage].map(loadTexture));
+// 絵は拍ごとに 2 コマを入れ替える。ロゴと同じく、手書きの線が揺れて見える。
+export async function createCharacter(part: Part, state: ReadonlyPlayState, song: Song) {
+  const [frames, hitFrames] = await Promise.all(
+    [part.frames, part.hitFrames].map((urls) => Promise.all(urls.map(loadTexture))),
+  );
   const shadow = createShadow();
-  const sprite = createSprite(texture);
+  const sprite = createSprite(frames[0]);
 
   const view = new Container({ children: [shadow, sprite] });
   view.onRender = () => {
     const ratio = hopRatio(state, part.id);
     // 跳ねているあいだだけ叩いたときの絵にし、着地したら元の絵に戻す。
-    sprite.texture = ratio < 1 ? hitTexture : texture;
+    sprite.texture = (ratio < 1 ? hitFrames : frames)[frameNow(state, song)];
     applyHop(sprite, shadow, ratio);
   };
 
   return view;
+}
+
+// いま出すコマ。拍が替わるたびに 0 と 1 を行き来する。演奏の前も、曲の速さで入れ替える。
+export function frameNow({ now, phases }: ReadonlyPlayState, song: Song): number {
+  const playing = latestPhaseOf(phases, "playing", now);
+  const beat = Math.floor(barAt(song, playing ? now - playing.time : now) * 4);
+  return Math.abs(beat) % 2;
 }
 
 /** キャラの絵を読み込む。同じ絵は 1 回だけ読み込まれる。 */
