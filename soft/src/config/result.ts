@@ -22,15 +22,15 @@ export const RESULT = {
    */
   back: { waitMs: 2700 },
   /**
-   * 演奏した楽譜を印刷する画面 (/sheet) の QR。画面の左上に、右上のランキングと向かい合わせに出す。下はパートの点、右はチームの点にかからない大きさにする。
+   * 演奏した楽譜を印刷する画面 (/sheet) の QR。画面の左上に、右上のランキングと向かい合わせに出す。
    * x は札の中央、y は札の上端。size は QR の一辺で、読み取りに要るまわりの余白も含む。label の y は札の上端から文字の中心まで。
    */
   sheetCode: {
-    x: 266,
+    x: 184,
     y: 53,
-    panel: { width: 320, height: 328, radius: 28 },
-    size: 278,
-    label: { text: "えんそうの がくふ", y: 22, fontSize: 22 },
+    panel: { width: 156, height: 170, radius: 18 },
+    size: 136,
+    label: { text: "えんそうの がくふ", y: 15, fontSize: 14 },
   },
   /** 戻り方の案内。リザルトが出てから afterMs 後に、画面の下に出す。 */
   next: {
