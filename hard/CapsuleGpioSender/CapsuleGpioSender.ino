@@ -53,6 +53,18 @@ void IRAM_ATTR onContactRise() {
     }
 }
 
+QueueHandle_t sendResults = nullptr;
+
+// 接点割り込みで起床し、LEDやブザーの処理中でも先に送信を要求する。
+void sendHits(void*) {
+    for (;;) {
+        ulTaskNotifyTake(pdFALSE, portMAX_DELAY);
+        const esp_err_t result = esp_now_send(broadcastMac, &gpioEventId, sizeof(gpioEventId));
+        // ログとブザーが遅れても次の打撃を待たせない。
+        xQueueSend(sendResults, &result, 0);
+    }
+}
+
 void setup() {
     // バッテリー駆動時に CAPSULE の電源を保持する
     pinMode(powerHoldPin, OUTPUT);
@@ -88,12 +100,23 @@ void setup() {
     if (!gradeQueue || esp_now_register_recv_cb(onGrade) != ESP_OK) {
         Serial.println("LED feedback unavailable");
     }
-    senderTask = xTaskGetCurrentTaskHandle();
+    sendResults = xQueueCreate(8, sizeof(esp_err_t));
+    if (!sendResults ||
+        xTaskCreatePinnedToCore(sendHits, "sendHits", 4096, nullptr,
+                                uxTaskPriorityGet(nullptr) + 1, &senderTask, xPortGetCoreID()) != pdPASS) {
+        Serial.println("Send task initialization failed.");
+        return;
+    }
     attachInterrupt(digitalPinToInterrupt(inputPin), onContactRise, RISING);
 }
 
 void loop() {
-    const uint32_t pending = ulTaskNotifyTake(pdFALSE, pdMS_TO_TICKS(5));
+    esp_err_t result;
+    if (!senderTask) {
+        delay(100);
+        return;
+    }
+    const bool sent = xQueueReceive(sendResults, &result, pdMS_TO_TICKS(5)) == pdTRUE;
     uint8_t grade;
     if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
         // ぴったりは全点灯、いいねは約10%、おしいは直ちに消灯する。
@@ -105,10 +128,9 @@ void loop() {
         analogWrite(ledPin, 0);
         ledActive = false;
     }
-    if (pending == 0) {
+    if (!sent) {
         return;
     }
-    const esp_err_t result = esp_now_send(broadcastMac, &gpioEventId, sizeof(gpioEventId));
     if (result == ESP_OK) {
         Serial.println("GPIO3 HIGH: ESP-NOW event 2 queued.");
     } else {
