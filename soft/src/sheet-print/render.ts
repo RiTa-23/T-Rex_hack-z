@@ -2,7 +2,8 @@ import { Application, Container } from "pixi.js";
 import { BACKGROUND, SHEET_PRINT } from "#/config";
 import { createSceneView } from "#/renderer/pixi/background";
 import { createSheetPage } from "#/renderer/pixi/sheet";
-import { backdropOf, sceneAt } from "#/score/scenes";
+import { backdropOf } from "#/score/scenes";
+import { pageScenes } from "#/sheet-print/pages";
 import type { Replay } from "#/sheet-print/record";
 
 // 演奏した楽譜を、1 ページぶんずつの絵にする。pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
@@ -26,15 +27,10 @@ export async function renderSheetPages(played: Replay) {
   const { song } = played;
   const backdrop = backdropOf(song);
   const bars = song.sections.reduce((sum, section) => sum + section.bars.taiko.length, 0);
-  const barsPerPage = staff.barsPerRow * staff.rows;
   const urls: string[] = [];
   try {
-    for (let page = 0; page < Math.max(1, Math.ceil(bars / barsPerPage)); page++) {
-      const lastBar = Math.min((page + 1) * barsPerPage, bars) - 1;
-      const scene = await createSceneView(
-        backdrop.scenes[sceneAt(backdrop, lastBar)],
-        app.renderer,
-      );
+    for (const [page, index] of pageScenes(backdrop, bars).entries()) {
+      const scene = await createSceneView(backdrop.scenes[index], app.renderer);
       scene.fit(area);
       const view = new Container({
         children: [scene.view, createSheetPage(played, song, page, staff)],

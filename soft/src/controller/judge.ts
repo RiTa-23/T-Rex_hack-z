@@ -1,5 +1,5 @@
 import { JUDGE_WINDOW_MS, type PartId } from "#/config";
-import type { ITimelineEntry, Timeline } from "#/timeline/timeline";
+import type { IReadonlyTimeline, ITimelineEntry, Timeline } from "#/timeline/timeline";
 
 /** 叩いて取ったノーツの判定。 */
 export type HitGrade = "perfect" | "good" | "miss";
@@ -26,25 +26,36 @@ export function judgeHit(
   part: PartId,
   time: number,
 ): HitGrade | undefined {
-  const distance = (note: ITimelineEntry<PartId>) => Math.abs(note.time - time);
-
-  const nearest = notes
-    .between(time - JUDGE_WINDOW_MS.miss, time + JUDGE_WINDOW_MS.miss)
-    .filter((note) => note.value === part)
-    // 同じ近さなら、先に来たほうを取る。
-    .reduce<ITimelineEntry<PartId> | undefined>(
-      (best, note) => (best && distance(best) <= distance(note) ? best : note),
-      undefined,
-    );
+  const nearest = nearestNote(notes, part, time);
   if (!nearest) return;
 
   notes.remove(nearest);
-  const grade = gradeOf(distance(nearest));
+  const grade = gradeOf(Math.abs(nearest.time - time));
   judges.add({ time, value: { part, grade } });
   return grade;
 }
 
-function gradeOf(distance: number): HitGrade {
+// 時刻 time の打鍵が取るノーツ。同じパートの notes のうち、前後 JUDGE_WINDOW_MS.miss までで一番近いもの。なければ undefined。
+export function nearestNote(
+  notes: IReadonlyTimeline<PartId>,
+  part: PartId,
+  time: number,
+): ITimelineEntry<PartId> | undefined {
+  const distance = (note: ITimelineEntry<PartId>) => Math.abs(note.time - time);
+  return (
+    notes
+      .between(time - JUDGE_WINDOW_MS.miss, time + JUDGE_WINDOW_MS.miss)
+      .filter((note) => note.value === part)
+      // 同じ近さなら、先に来たほうを取る。
+      .reduce<ITimelineEntry<PartId> | undefined>(
+        (best, note) => (best && distance(best) <= distance(note) ? best : note),
+        undefined,
+      )
+  );
+}
+
+/** ノーツから distance ミリ秒ずれた打鍵の判定。 */
+export function gradeOf(distance: number): HitGrade {
   if (distance <= JUDGE_WINDOW_MS.perfect) return "perfect";
   if (distance <= JUDGE_WINDOW_MS.good) return "good";
   return "miss";
