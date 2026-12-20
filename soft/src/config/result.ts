@@ -240,6 +240,8 @@ export const CLEAR = {
   countPower: [1, 3],
   title: { text: "ゲームクリア!", y: 120, fontSize: 84, outlineWidth: 12, fill: COLORS.gold },
   score: { label: "スコア: ", y: 280, fontSize: 150, outlineWidth: 18 },
+  /** 応援のランキングを置く、画面の右上。x は札の中央、y は RESULT.ranking の上の余白の上端。 */
+  ranking: { x: 1671, y: 36 },
   /**
    * キャラの頭の上に出す、そのパートの点。gap は絵の上端からのすき間。キャラが跳ねても動かない。左端を partStats の行とそろえる。
    * 数えながら、画面の上で rise だけ上がる。

@@ -83,9 +83,11 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState)
         only ? { beat, rate: result.percentage / 100 } : undefined,
       );
     }
-    ranking.view.y = top + headerHeight + partsHeight + partsStyle.marginBottom;
+    ranking.view.position.set(
+      only ? CLEAR.ranking.x : SCREEN.width / 2,
+      only ? CLEAR.ranking.y : top + headerHeight + partsHeight + partsStyle.marginBottom,
+    );
     ranking.show(result.ranking);
-    if (only) ranking.view.visible = false;
     back.y = top + backTop + RESULT.back.marginTop;
   };
   return view;
