@@ -57,7 +57,8 @@ export function createPreview(): Preview {
 
   // 設定でつまみを動かしたら、流している曲の大きさもその場で変える。
   const stopListening = onVolumeChange(() => {
-    if (playing) playing.volume.gain.value = SONG_PREVIEW.volume * playing.gain * volumeGain("bgm");
+    if (playing)
+      playing.volume.gain.value = SONG_PREVIEW.volume * playing.gain * volumeGain("preview");
   });
 
   const stopPlaying = () => {
@@ -86,9 +87,9 @@ export function createPreview(): Preview {
     stopPlaying();
 
     const volume = new GainNode(context, {
-      gain: SONG_PREVIEW.volume * target.gain * volumeGain("bgm"),
+      gain: SONG_PREVIEW.volume * target.gain * volumeGain("preview"),
     });
-    toSpeaker("bgm", volume);
+    toSpeaker("preview", volume);
     // 切り出した波形には入りと終わりのフェードが入っているので、そのまま繰り返せばよい。
     const source = new AudioBufferSourceNode(context, { buffer: excerpt.buffer, loop: true });
     source.connect(volume);
