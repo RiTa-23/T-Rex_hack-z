@@ -4,19 +4,21 @@ import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { beatMs, type Song } from "#/score/chart";
 import { handCircle } from "./hand-draw";
+import { createJudgeEffect } from "./judge-effect";
 import { createNotes, NOTE_SPEED } from "./notes";
 import { createPool, type IPoolItem } from "./pool";
 import { createRibbon, traceRibbon } from "./ribbon";
 
 // 上から落ちてくる式の縦レーン。絵本の上に浮いた、しおりのひも。
-// ひもと影、縫い目、下端のレセプター、落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
+// ひもと影、縫い目、下端のレセプター、判定の演出、落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
 export function createLane(part: Part, state: ReadonlyPlayState, song: Song) {
-  // 落ちてくるノーツはレセプターの上を通る。
+  // 落ちてくるノーツは、レセプターと判定の演出の上を通る。
   return new Container({
     children: [
       createRibbon(part.ribbon),
       createSeams(part, state, song),
       createReceptor(part),
+      createJudgeEffect(part, state),
       createNotes(part, state),
     ],
   });

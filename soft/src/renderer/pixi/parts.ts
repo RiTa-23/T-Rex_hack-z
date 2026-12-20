@@ -4,7 +4,6 @@ import type { ReadonlyPlayState } from "#/play-store/play-store";
 import type { Song } from "#/score/chart";
 import { createCharacter } from "./character";
 import { createCombo } from "#/renderer/pixi/combo";
-import { createJudgeEffect } from "./judge-effect";
 import { createLane } from "./lane";
 import { partLeft } from "./part-place";
 import { createReadyMark } from "./ready-mark";
@@ -13,12 +12,11 @@ import { createReadyMark } from "./ready-mark";
 async function createPart(part: Part, state: ReadonlyPlayState, song: Song) {
   const lane = createLane(part, state, song);
   const readyMark = createReadyMark(part, state);
-  const judgeEffect = createJudgeEffect(part, state);
   const character = await createCharacter(part, state, song);
   const combo = createCombo(part, state);
 
-  // 準備の印はレセプターに重ねる。判定の演出は、落ちてくるノーツより手前に出す。
-  return new Container({ children: [lane, readyMark, judgeEffect, character, combo] });
+  // 準備の印はレセプターに重ねる。
+  return new Container({ children: [lane, readyMark, character, combo] });
 }
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組む。
