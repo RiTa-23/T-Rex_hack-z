@@ -87,20 +87,54 @@ describe("replay", () => {
 
 describe("encodeRecord", () => {
   it("URL に書ける字だけにして、元に戻せる", async () => {
-    const packed = {
-      song: song.id,
-      hits: [400, 1203, 2, 0, 99_999],
-      powers: [1000, 9000],
-      ranking: [{ name: "たろう", points: 12 }],
-      at: AT,
-    };
-    const text = await encodeRecord(packed);
+    const [first, second] = createScore(song).entries.filter(({ value }) => value === "taiko");
+    const packed = recordOf(
+      {
+        // ノーツの近くの打鍵、同じノーツへの 2 度打ち、ノーツから遠い打鍵、同じ時刻の別パート。
+        hits: hitsOf(
+          [5000 + first.time - 40, "taiko"],
+          [5000 + first.time + 12, "taiko"],
+          [5000 + second.time + 3, "taiko"],
+          [5000 + second.time + 3, "handbell"],
+          [59_000, "triangle"],
+        ),
+        phases,
+        cheers: toTimeline<CheerTally>([
+          { time: 6000, value: { count: 0, ranking: [{ name: "たろう", points: 12 }] } },
+        ] as never),
+      },
+      song,
+      70_000,
+      AT,
+    )!;
+    expect(packed.hits).toHaveLength(5);
+    const withPowers = { ...packed, powers: [1000, 9000] };
+    const text = await encodeRecord(withPowers);
     expect(text).toMatch(/^[A-Za-z0-9_-]+$/);
-    expect(await decodeRecord(text)).toEqual(packed);
+    expect(await decodeRecord(text)).toEqual(withPowers);
+  });
+
+  it("じぶんの曲も、譜面ごと元に戻せる", async () => {
+    const mine: Song = { ...song, id: "my-0123abcd", title: "じぶんの" };
+    const packed = record(hitsOf([5400, "taiko"]), mine)!;
+    expect(await decodeRecord(await encodeRecord(packed))).toEqual(packed);
+  });
+
+  it("全部のノーツを叩いた記録が、QR に楽に入る長さになる", async () => {
+    const hits = hitsOf(
+      ...createScore(song).entries.map(({ time, value }, index): [number, PartId] => [
+        5000 + time + ((index * 37) % 81) - 40,
+        value,
+      ]),
+    );
+    const text = await encodeRecord(record(hits, song, Infinity)!);
+    expect(text.length).toBeLessThan(createScore(song).entries.length * 1.5);
   });
 
   it("記録でない文字列は読まない", async () => {
     await expect(decodeRecord("こんにちは")).rejects.toThrow();
-    await expect(decodeRecord(await encodeRecord({ hits: [1] } as never))).rejects.toThrow();
+    await expect(decodeRecord("AAAA")).rejects.toThrow();
+    const text = await encodeRecord(record(hitsOf([5400, "taiko"]))!);
+    await expect(decodeRecord(text.slice(0, 20))).rejects.toThrow();
   });
 });
