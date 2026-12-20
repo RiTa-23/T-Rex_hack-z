@@ -1,7 +1,16 @@
-export type TriangleGrade = "perfect" | "good" | "miss";
+import type { PartId } from "#/config";
+export type LedGrade = "perfect" | "good" | "miss";
 
-// ハード側との仕様が確定したら、同じ値を両側で使う。
-export const TRIANGLE_HID = {
+// 上位4ビットは楽器ID。既存のトライアングルだけは従来どおり0を使う。
+const prefix: Record<PartId, number> = {
+  taiko: 0x10,
+  castanets: 0x20,
+  triangle: 0,
+  handbell: 0x40,
+};
+export const JUDGE_HID = {
+  vendorId: 0x303a,
+  productId: 0x1001,
   usagePage: 0xff00,
   usage: 0x01,
   reportId: 0x10,
@@ -18,7 +27,9 @@ export type HidDevice = {
 };
 
 export type HidAccess = EventTarget & {
-  requestDevice(options: { filters: { usagePage: number; usage: number }[] }): Promise<HidDevice[]>;
+  requestDevice(options: {
+    filters: { vendorId: number; productId: number; usagePage: number; usage: number }[];
+  }): Promise<HidDevice[]>;
 };
 
 export function browserHid(): HidAccess | undefined {
@@ -26,26 +37,31 @@ export function browserHid(): HidAccess | undefined {
 }
 
 // 機器選択画面を出すため、ボタンを押した処理から直接呼ぶ。
-export async function connectTriangle(hid: HidAccess): Promise<HidDevice | undefined> {
+export async function connectStamp(hid: HidAccess): Promise<HidDevice | undefined> {
+  // 用途番号だけでは内蔵タッチパッドも候補に入るため、USBの機器IDも照合する。
+  const { vendorId, productId, usagePage, usage } = JUDGE_HID;
   const [device] = await hid.requestDevice({
-    filters: [{ usagePage: TRIANGLE_HID.usagePage, usage: TRIANGLE_HID.usage }],
+    filters: [{ vendorId, productId, usagePage, usage }],
   });
   if (!device) return undefined;
   if (!device.opened) await device.open();
   return device;
 }
 
-export async function sendTriangleGrade(device: HidDevice, grade: TriangleGrade): Promise<void> {
-  await device.sendReport(TRIANGLE_HID.reportId, new Uint8Array([TRIANGLE_HID.grades[grade]]));
+export async function sendGrade(device: HidDevice, part: PartId, grade: LedGrade): Promise<void> {
+  await device.sendReport(
+    JUDGE_HID.reportId,
+    new Uint8Array([prefix[part] | JUDGE_HID.grades[grade]]),
+  );
 }
 
-// 送信中は最新の判定だけを待たせ、古くなった演出は送らない。
+// 送信中は楽器ごとに最新の判定だけを待たせ、古くなった演出は送らない。
 export function createGradeSender(
   device: HidDevice,
   onError: () => void,
   now = () => performance.now(),
 ) {
-  let pending: { grade: TriangleGrade; time: number } | undefined;
+  const pending = new Map<PartId, { grade: LedGrade; time: number }>();
   let sending = false;
   let stopped = false;
 
@@ -53,14 +69,13 @@ export function createGradeSender(
     if (sending || stopped) return;
     sending = true;
     try {
-      while (!stopped && pending) {
-        const next = pending;
-        pending = undefined;
+      for (const [part, next] of pending) {
+        pending.delete(part);
         if (now() - next.time > 100) continue;
-        await sendTriangleGrade(device, next.grade);
+        await sendGrade(device, part, next.grade);
       }
     } catch {
-      pending = undefined;
+      pending.clear();
       if (!stopped) {
         stopped = true;
         onError();
@@ -71,14 +86,14 @@ export function createGradeSender(
   };
 
   return {
-    send(grade: TriangleGrade) {
+    send(part: PartId, grade: LedGrade) {
       if (stopped) return;
-      pending = { grade, time: now() };
+      pending.set(part, { grade, time: now() });
       void drain();
     },
     stop() {
       stopped = true;
-      pending = undefined;
+      pending.clear();
     },
   };
 }

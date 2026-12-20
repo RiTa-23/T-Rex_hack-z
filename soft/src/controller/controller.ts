@@ -44,7 +44,7 @@ export async function createController(
   onBack: () => void,
   ultrasonic = false,
   joinCode: JoinCodeSwitch = { shown: true },
-  onTriangleJudge?: (grade: HitGrade) => void,
+  onJudge?: (part: PartId, grade: HitGrade) => void,
   skip?: ResultSkip,
 ): Promise<Controller> {
   const app = new Application();
@@ -99,7 +99,7 @@ export async function createController(
     // リザルトのあいだは鳴らさない。叩くのは、曲を選ぶ画面へ戻るときだけなので。
     if (phaseAt(phases, time) !== "result") sound.play(part);
     const grade = judgeHit({ notes, judges }, part, time);
-    if (part === "triangle" && grade) onTriangleJudge?.(grade);
+    if (grade) onJudge?.(part, grade);
     // 叩かれたパートは準備ができたとみなす。この打鍵で全パートがそろったら始める。
     // Input は記録してから知らせるので、いまの打鍵も hits に入っている。
     // 判定のあとに始めるので、始めるきっかけになった打鍵は判定されない。
