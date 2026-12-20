@@ -164,4 +164,6 @@ export const PENLIGHT = {
   popMs: 350,
   /** 拍に合わせた揺れ。angle は片側の傾き (ラジアン)、stagger は人ごとのずれの幅 (拍)。 */
   swing: { angle: 0.42, stagger: 0.16 },
+  /** 線のゆらし方。画面の上でキャラ (scripts/make-character-frames.ts) と同じ見た目になる値。 */
+  wobble: { seeds: [7, 23], scale: 5, frequency: 0.0276 },
 } as const;

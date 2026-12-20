@@ -24,8 +24,9 @@ export async function createScene(
   joinCode: JoinCodeSwitch,
 ) {
   // 文字は書体が届いてから作る。先に作ると、代わりの書体で描いたまま残る。
-  const [parts, background] = await Promise.all([
+  const [parts, penlights, background] = await Promise.all([
     createParts(state, song),
+    createPenlights(state, song),
     createBackground(renderer, state, song),
     loadFont(),
   ]);
@@ -37,7 +38,7 @@ export async function createScene(
       background,
       createSheet(state, song),
       createPowerGlow(renderer, state),
-      createPenlights(state, song),
+      penlights,
       parts,
       createMessages(state, joinUrl, song, joinCode),
       // リザルトは、ほかの層をまるごと覆っていちばん手前に出す。
