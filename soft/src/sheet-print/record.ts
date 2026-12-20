@@ -49,15 +49,12 @@ export function recordOf(
   const finished = phases.entries.find(
     (entry) => entry.value === "finished" && entry.time >= playing.time,
   );
-  let last = 0;
-  const packed = hits
-    .between(playing.time, Math.min(now, finished?.time ?? Infinity))
-    .map((hit) => {
-      const since = Math.round(hit.time - playing.time);
-      const value = (since - last) * PARTS.length + PARTS.findIndex(({ id }) => id === hit.value);
-      last = since;
-      return value;
-    });
+  const packed = packHits(
+    hits.between(playing.time, Math.min(now, finished?.time ?? Infinity)).map((hit) => ({
+      time: Math.round(hit.time - playing.time),
+      part: PARTS.findIndex(({ id }) => id === hit.value),
+    })),
+  );
   const { id, title, bpm, firstBarMs, sections, tone } = song;
   return {
     song: SONGS.some((known) => known.id === id)
@@ -88,10 +85,9 @@ export function replay(record: SheetRecord): Replay {
   const notes = toTimeline(score.entries);
   const hits = new Timeline<PartId>();
   const judges = new Timeline<Judge>();
-  let time = 0;
-  for (const value of record.hits) {
-    const part = PARTS[value % PARTS.length].id;
-    time += Math.floor(value / PARTS.length);
+  for (const hit of unpackHits(record.hits)) {
+    const { time } = hit;
+    const part = PARTS[hit.part].id;
     hits.add({ time, value: part });
     judgeHit({ notes, judges }, part, time);
   }
@@ -112,12 +108,45 @@ function songOf(song: SheetRecord["song"]): Song {
   return known;
 }
 
-/** 記録を、URL に書ける文字列にする。JSON を縮めて、URL 用の Base64 にする。 */
+// URL に入れる記録は、QR のマスを減らすために、できるだけ短いバイト列にしてから縮める。
+// 打鍵はたいていノーツの近くにあるので、ノーツ 1 つを 1 バイト (叩いた時刻のずれ) で書く。並びは次のとおり。
+//   曲とランキングの JSON (長さつき) / 記録にした時刻 (秒) / おうえんパワー (数と、前の値からの差) /
+//   パートごとに、ノーツの順で 1 つずつ: 0 = 叩いていない、1〜254 = 1 回叩いた (ずれ)、255 = それ以外 (回数と、それぞれのずれ)
+// 打鍵は、同じパートの一番近いノーツにつける。同じ時刻の打鍵は、戻すとパートの順に並ぶ。
+const FORMAT = 1;
+const ESCAPE = 255;
+
+/** 記録を、URL に書ける文字列にする。バイト列を縮めて、URL 用の Base64 にする。 */
 export async function encodeRecord(record: SheetRecord): Promise<string> {
-  const bytes = await pipe(
-    new TextEncoder().encode(JSON.stringify(record)),
-    new CompressionStream("deflate-raw"),
-  );
+  const out: number[] = [FORMAT];
+  const head = new TextEncoder().encode(JSON.stringify([record.song, record.ranking]));
+  writeCount(out, head.length);
+  out.push(...head);
+  writeCount(out, Math.round(record.at / 1000));
+  writeCount(out, record.powers.length);
+  let last = 0;
+  for (const power of record.powers) {
+    writeCount(out, zigzag(power - last));
+    last = power;
+  }
+  const hits = unpackHits(record.hits);
+  for (const [part, anchors] of anchorsOf(record.song).entries()) {
+    const offsets: number[][] = anchors.map(() => []);
+    for (const { time } of hits.filter((hit) => hit.part === part)) {
+      const index = nearest(anchors, time);
+      offsets[index].push(zigzag(time - anchors[index]));
+    }
+    for (const list of offsets) {
+      if (list.length === 0) out.push(0);
+      else if (list.length === 1 && list[0] < ESCAPE - 1) out.push(list[0] + 1);
+      else {
+        out.push(ESCAPE);
+        writeCount(out, list.length);
+        for (const offset of list) writeCount(out, offset);
+      }
+    }
+  }
+  const bytes = await pipe(Uint8Array.from(out), new CompressionStream("deflate-raw"));
   const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join("");
   return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
@@ -129,10 +158,97 @@ export async function decodeRecord(text: string): Promise<SheetRecord> {
     Uint8Array.from(binary, (char) => char.charCodeAt(0)),
     new DecompressionStream("deflate-raw"),
   );
-  const record: unknown = JSON.parse(new TextDecoder().decode(bytes));
+  let at = 0;
+  const readByte = () => {
+    if (at >= bytes.length) throw new Error("演奏の記録が途中で切れている");
+    return bytes[at++];
+  };
+  const readCount = () => {
+    let value = 0;
+    for (let scale = 1; ; scale *= 128) {
+      const byte = readByte();
+      value += (byte & 127) * scale;
+      if (byte < 128) return value;
+    }
+  };
+  if (readByte() !== FORMAT) throw new Error("演奏の記録ではない");
+  const headLength = readCount();
+  const head: unknown = JSON.parse(new TextDecoder().decode(bytes.subarray(at, at + headLength)));
+  at += headLength;
+  const [song, ranking] = Array.isArray(head) ? (head as unknown[]) : [];
+  const recordedAt = readCount() * 1000;
+  const powers: number[] = [];
+  for (let count = readCount(), last = 0; count > 0; count--) {
+    powers.push((last += unzigzag(readCount())));
+  }
+  if (!isHead(song, ranking)) throw new Error("演奏の記録ではない");
+  const hits: Hit[] = [];
+  for (const [part, anchors] of anchorsOf(song).entries()) {
+    for (const anchor of anchors) {
+      const mark = readByte();
+      if (mark === 0) continue;
+      if (mark !== ESCAPE) {
+        hits.push({ time: anchor + unzigzag(mark - 1), part });
+        continue;
+      }
+      for (let count = readCount(); count > 0; count--) {
+        hits.push({ time: anchor + unzigzag(readCount()), part });
+      }
+    }
+  }
+  const record = { song, hits: packHits(hits), powers, ranking, at: recordedAt };
   if (!isRecord(record)) throw new Error("演奏の記録ではない");
   return record;
 }
+
+type Hit = { time: number; part: number };
+
+/** 時刻は演奏の頭からのミリ秒 (整数)、part は PARTS の番号。時刻の順に並べて、SheetRecord の hits の形にする。 */
+function packHits(hits: Hit[]): number[] {
+  let last = 0;
+  return [...hits]
+    .sort((a, b) => a.time - b.time || a.part - b.part)
+    .map(({ time, part }) => {
+      const value = (time - last) * PARTS.length + part;
+      last = time;
+      return value;
+    });
+}
+
+function unpackHits(packed: number[]): Hit[] {
+  let time = 0;
+  return packed.map((value) => {
+    time += Math.floor(value / PARTS.length);
+    return { time, part: value % PARTS.length };
+  });
+}
+
+// パートごとの、ノーツの時刻 (ミリ秒に丸める)。ノーツのないパートは、演奏の頭を 1 つだけ置く。
+function anchorsOf(song: SheetRecord["song"]): number[][] {
+  const notes = createScore(songOf(song)).entries;
+  return PARTS.map(({ id }) => {
+    const times = notes.filter((note) => note.value === id).map((note) => Math.round(note.time));
+    return times.length > 0 ? times.sort((a, b) => a - b) : [0];
+  });
+}
+
+/** 同じ近さなら、先のほう。 */
+function nearest(anchors: number[], time: number): number {
+  let best = 0;
+  for (const [index, anchor] of anchors.entries()) {
+    if (Math.abs(anchor - time) < Math.abs(anchors[best] - time)) best = index;
+  }
+  return best;
+}
+
+/** 0 以上の整数を、7 ビットずつ下の桁から書く。 */
+function writeCount(out: number[], value: number) {
+  for (; value >= 128; value = Math.floor(value / 128)) out.push((value % 128) + 128);
+  out.push(value);
+}
+
+const zigzag = (value: number) => (value < 0 ? -2 * value - 1 : 2 * value);
+const unzigzag = (value: number) => (value % 2 ? -(value + 1) / 2 : value / 2);
 
 async function pipe(
   bytes: Uint8Array<ArrayBuffer>,
@@ -140,6 +256,10 @@ async function pipe(
 ) {
   const stream = new Blob([bytes]).stream().pipeThrough(through);
   return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+function isHead(song: unknown, ranking: unknown): song is SheetRecord["song"] {
+  return isRecord({ song, hits: [], powers: [], ranking, at: 0 });
 }
 
 function isRecord(value: unknown): value is SheetRecord {
