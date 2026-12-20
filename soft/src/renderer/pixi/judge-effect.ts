@@ -1,14 +1,5 @@
 import { Container, Graphics, GraphicsContext, Text } from "pixi.js";
-import {
-  COLORS,
-  FONT_FAMILY,
-  JUDGE_EFFECT,
-  LANE,
-  OUTLINE_WIDTH,
-  PART,
-  TEXTURES,
-  type Part,
-} from "#/config";
+import { COLORS, FONT_FAMILY, JUDGE_EFFECT, LANE, PART, TEXTURES, type Part } from "#/config";
 import type { HitGrade, Judge } from "#/controller/judge";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import type { ITimelineEntry } from "#/timeline/timeline";
@@ -22,13 +13,13 @@ type GradeStyle = (typeof JUDGE_EFFECT.grades)[HitGrade];
 // 姿は判定からの経過時間だけで決まるので、こちらでは何も覚えない。
 export function createJudgeEffect(part: Part, state: ReadonlyPlayState) {
   const view = new Container();
-  const shapes = createShapes(part.color);
+  const shapes = createShapes(part.note);
   view.on("destroyed", () => shapes.destroy());
 
   // 判定の種類ごとに形が違うので、使い回しも種類ごとに分ける。
   const kinds = Object.entries(JUDGE_EFFECT.grades).map(([grade, style]) => ({
     grade,
-    takeEffects: createPool(() => addEffect(view, part, style, shapes)),
+    takeEffects: createPool(() => addEffect(view, style, shapes)),
   }));
 
   view.onRender = () => applyEffects(kinds, judgesOnScreen(state, part), state.now);
@@ -57,25 +48,18 @@ function judgesOnScreen({ now, judges }: ReadonlyPlayState, part: Part) {
     .filter((judge) => judge.value.part === part.id);
 }
 
-type Shapes = { ring: GraphicsContext; dot: GraphicsContext; destroy: () => void };
+type Shapes = { lines: GraphicsContext[]; destroy: () => void };
 
+// 飛ぶ線。色ごとに 1 つずつ作る。原点を中心に横向きに描いておき、置くときに向きを変える。
 function createShapes(color: number): Shapes {
-  const ring = new GraphicsContext()
-    .circle(0, 0, LANE.receptor.radius)
-    .stroke({ color, width: JUDGE_EFFECT.ring.width });
-  const dot = new GraphicsContext()
-    .circle(0, 0, JUDGE_EFFECT.dot.radius)
-    .fill({ color })
-    .stroke({ color: COLORS.ink, width: OUTLINE_WIDTH });
-
-  return {
-    ring,
-    dot,
-    destroy: () => {
-      ring.destroy();
-      dot.destroy();
-    },
-  };
+  const { width, length, colors } = JUDGE_EFFECT.line;
+  const lines = [...colors, color].map((lineColor) =>
+    new GraphicsContext()
+      .moveTo(-length / 2, 0)
+      .lineTo(length / 2, 0)
+      .stroke({ color: lineColor, width, cap: "round" }),
+  );
+  return { lines, destroy: () => lines.forEach((line) => line.destroy()) };
 }
 
 interface IEffect extends IPoolItem {
@@ -83,41 +67,36 @@ interface IEffect extends IPoolItem {
   apply: (ratio: number) => void;
 }
 
-function addEffect(parent: Container, part: Part, style: GradeStyle, shapes: Shapes): IEffect {
-  const ring = new Graphics(shapes.ring);
-  ring.visible = style.ringScale > 0;
-  const dots = Array.from({ length: style.dots }, () => new Graphics(shapes.dot));
-  const burst = new Container({ children: [ring, ...dots] });
+function addEffect(parent: Container, style: GradeStyle, shapes: Shapes): IEffect {
+  const lines = Array.from(
+    { length: style.lines },
+    (_, index) => new Graphics(shapes.lines[index % shapes.lines.length]),
+  );
+  const burst = new Container({ children: lines });
   burst.position.set(PART.width / 2, LANE.receptor.y);
 
-  const word = createWord(style.word, part.color);
+  const word = createWord(style.word);
   const view = parent.addChild(new Container({ children: [burst, word] }));
 
   return {
     view,
     apply: (ratio) => {
-      applyRing(ring, style, ratio);
-      applyDots(dots, style, ratio);
+      applyLines(lines, style, ratio);
       applyWord(word, style, ratio);
     },
   };
 }
 
-// 輪を、レセプターから広がりながら薄くなる途中の姿にする。
-function applyRing(ring: Graphics, style: GradeStyle, ratio: number) {
-  ring.scale.set(lerp(0.9, style.ringScale, easeOut(ratio)));
-  ring.alpha = 1 - ratio;
-}
-
-// つぶを、レセプターから散りながら小さくなる途中の姿にする。
-function applyDots(dots: Graphics[], style: GradeStyle, ratio: number) {
-  const distance = lerp(LANE.receptor.radius * 0.5, style.spread, easeOut(ratio));
-  for (const [index, dot] of dots.entries()) {
-    // 真上から始めて、ぐるりと等間隔に散らす。
-    const angle = (index / dots.length) * Math.PI * 2 - Math.PI / 2;
-    dot.position.set(Math.cos(angle) * distance, Math.sin(angle) * distance);
-    dot.scale.set(1 - ratio * 0.7);
-    dot.alpha = Math.min(1, (1 - ratio) * 2.5);
+// 線を、レセプターのふちから外へ飛びながら縮んでいく途中の姿にする。
+function applyLines(lines: Graphics[], style: GradeStyle, ratio: number) {
+  const distance = lerp(LANE.receptor.radius, style.spread, easeOut(ratio));
+  for (const [index, line] of lines.entries()) {
+    // 真上から始めて、ぐるりと等間隔に飛ばす。
+    const angle = (index / lines.length) * Math.PI * 2 - Math.PI / 2;
+    line.rotation = angle;
+    line.position.set(Math.cos(angle) * distance, Math.sin(angle) * distance);
+    line.scale.set(1 - ratio * 0.7);
+    line.alpha = Math.min(1, (1 - ratio) * 2.5);
   }
 }
 
@@ -128,7 +107,7 @@ function applyWord(word: Text, style: GradeStyle, ratio: number) {
   word.alpha = Math.min(1, ratio / 0.08, (1 - ratio) / 0.35);
 }
 
-function createWord(text: string, color: number) {
+function createWord(text: string) {
   const { fontSize, outlineWidth } = JUDGE_EFFECT.word;
   const word = new Text({
     text,
@@ -136,9 +115,9 @@ function createWord(text: string, color: number) {
       fontFamily: FONT_FAMILY,
       fontSize,
       fontWeight: "bold",
-      fill: color,
+      fill: COLORS.ink,
       // 角を丸くつないで、やわらかい縁取りにする。
-      stroke: { color: COLORS.ink, width: outlineWidth, join: "round" },
+      stroke: { color: COLORS.white, width: outlineWidth, join: "round" },
     },
     // 全体を拡大して表示してもぼやけないようにする。
     resolution: TEXTURES.resolution,
