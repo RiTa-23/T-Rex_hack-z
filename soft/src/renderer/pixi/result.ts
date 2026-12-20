@@ -22,15 +22,16 @@ import { lerp, sway } from "#/renderer/pixi/easing";
 import { coverScreen } from "#/renderer/pixi/fit";
 import { createResultPart, lineUp } from "#/renderer/pixi/result-part";
 import { createOutlinedText, createText, fitText } from "#/renderer/pixi/text";
+import type { Song } from "#/score/chart";
 
 // リザルト。「おしまい!」のあとに、プレイ画面をまるごと覆って出す。
 // 上から、見出しとお祝いのことばとチームの点数・キャラと楽器ごとの札・会場の応援のランキング・戻る案内。
 // 中身は設計上の画面 (FullHD) の座標で組む。下地だけは、見えている範囲の端まで敷く。
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
-export async function createResult(renderer: Renderer, state: ReadonlyPlayState) {
+export async function createResult(renderer: Renderer, state: ReadonlyPlayState, song: Song) {
   const backdrop = createBackdrop(renderer);
   const header = createHeader();
-  const parts = await Promise.all(PARTS.map(createResultPart));
+  const parts = await Promise.all(PARTS.map((part) => createResultPart(part, state, song)));
   const ranking = createRanking();
   const back = createBack();
   const clear = createClear();

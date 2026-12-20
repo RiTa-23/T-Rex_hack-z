@@ -1,41 +1,51 @@
-import castanetsHit from "#/assets/characters/castanets-hit.svg";
-import castanets from "#/assets/characters/castanets.svg";
-import handbellHit from "#/assets/characters/handbell-hit.svg";
-import handbell from "#/assets/characters/handbell.svg";
-import taikoHit from "#/assets/characters/taiko-hit.svg";
-import taiko from "#/assets/characters/taiko.svg";
-import triangleHit from "#/assets/characters/triangle-hit.svg";
-import triangle from "#/assets/characters/triangle.svg";
+/** 絵のコマ。線が少しだけ違う 2 枚ずつで、scripts/make-character-frames.ts が書き出す。 */
+const FRAMES = import.meta.glob<string>("/src/assets/characters/frames/*.svg", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+
+function framesOf(pose: string) {
+  const frame = (index: number) => FRAMES[`/src/assets/characters/frames/${pose}-${index}.svg`];
+  return [frame(1), frame(2)] as const;
+}
 
 // パート。1 パートにキャラ 1 体とレーン 1 本。
 
 /**
  * 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。key は KeyboardEvent.code。
- * hitImage は叩いたときの絵。image と同じ大きさ・同じ位置で描く。
+ * frames は入れ替えて出す 2 コマの絵。hitFrames は叩いたときの絵で、frames と同じ大きさ・同じ位置で描く。
  */
 export const PARTS = [
-  { id: "taiko", name: "太鼓", image: taiko, hitImage: taikoHit, color: 0xf2a39b, key: "KeyA" },
+  {
+    id: "taiko",
+    name: "太鼓",
+    frames: framesOf("taiko"),
+    hitFrames: framesOf("taiko-hit"),
+    color: 0xf2a39b,
+    key: "KeyA",
+  },
   {
     id: "handbell",
     name: "ハンドベル",
-    image: handbell,
-    hitImage: handbellHit,
+    frames: framesOf("handbell"),
+    hitFrames: framesOf("handbell-hit"),
     color: 0xf5d07a,
     key: "KeyS",
   },
   {
     id: "castanets",
     name: "カスタネット",
-    image: castanets,
-    hitImage: castanetsHit,
+    frames: framesOf("castanets"),
+    hitFrames: framesOf("castanets-hit"),
     color: 0xa9d6a0,
     key: "KeyD",
   },
   {
     id: "triangle",
     name: "トライアングル",
-    image: triangle,
-    hitImage: triangleHit,
+    frames: framesOf("triangle"),
+    hitFrames: framesOf("triangle-hit"),
     color: 0x9cc7e6,
     key: "KeyF",
   },

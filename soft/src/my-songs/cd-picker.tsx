@@ -7,7 +7,7 @@ import { lengthLabel } from "#/song-select/song-select";
 import { Character, partOf, PRIMARY, selectable } from "#/song-select/ui";
 
 // CD を選んだあとに出す「どの きょくを いれる?」。状態の動き方は cd-pick.ts。
-// 楽器・キーボードの入力は画面 (/mine) が受けて nextPick に渡す。ここはマウスのクリックを onPress で返す。
+// 楽器・キーボードの入力は画面 (/my-songs) が受けて nextPick に渡す。ここはマウスのクリックを onPress で返す。
 
 export function CdPicker({
   folder,
@@ -130,8 +130,8 @@ function Check({ on }: { on: boolean }) {
 // 案内に出す、小さな楽器の絵。
 function Small({ part }: { part: Parameters<typeof partOf>[0] }) {
   return (
-    <span className="inline-block h-[6vh] w-[6vh] [&>img]:h-full [&>img]:w-full">
-      <Character part={partOf(part)} />
+    <span className="inline-block h-[6vh] w-[6vh]">
+      <Character part={partOf(part)} className="h-full w-full" />
     </span>
   );
 }

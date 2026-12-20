@@ -1,12 +1,6 @@
 import type { PartId } from "#/config/parts";
 
-// 曲を選ぶ画面 (/)。
-
-/**
- * 画面のいちばん上に出すロゴ。手書きの 2 枚 (src/assets/logo) を swapMs ごとに入れ替える。
- * width と height は絵の大きさ (px) で、縦横比を決めるのに使う。
- */
-export const LOGO = { name: "てくい おんがくたい", swapMs: 700, width: 869, height: 371 } as const;
+// 曲を選ぶ画面 (/songs)。
 
 /**
  * 曲を選ぶ画面。楽器を叩いて選ぶ。左はしの楽器で左の曲へ、右はしの楽器で右の曲へ動き、decide で決める。
@@ -33,6 +27,23 @@ export const SONG_SELECT = {
   decide: PartId;
   cancel: PartId;
   [key: string]: unknown;
+};
+
+/** 本の表紙。color は表紙の色、motif はその色を濃くして描く絵、lines は題名を折り返す位置。曲の id で引き、載っていない曲は DEFAULT_COVER にする。 */
+export type CoverMotif = "star" | "shooting-star" | "heart" | "steps";
+export type Cover = { color: string; motif?: CoverMotif; lines?: readonly string[] };
+
+export const DEFAULT_COVER: Cover = { color: "var(--color-white)" };
+
+export const SONG_COVERS: Record<string, Cover> = {
+  "shining-star": { color: "#f6dc8c", motif: "star", lines: ["シャイニング", "スター"] },
+  "shining-star-short": {
+    color: "#b4cde3",
+    motif: "shooting-star",
+    lines: ["みじかい", "シャイニング", "スター"],
+  },
+  "burning-heart": { color: "#f2aa98", motif: "heart", lines: ["バーニング", "ハート"] },
+  "12345": { color: "#c4dcae", motif: "steps" },
 };
 
 /**

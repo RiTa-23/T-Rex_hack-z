@@ -113,3 +113,21 @@ export const SHEET = {
   /** うまく叩けなかったときの点。 */
   dot: { radius: 5 },
 } as const;
+
+/**
+ * 紙の上をゆっくり流れる、もや。曲を選ぶ画面の地に敷く。
+ * colors は地の色と、その上に重ねる 3 つのもやの色。地と同じ系統の色にして、字や札の邪魔をしない。
+ */
+export const HAZE = {
+  colors: [COLORS.paper, 0xf0dfbf, COLORS.white, 0xf5d8c2],
+  /** もやの細かさ。大きいほど細かい。 */
+  scale: 1.5,
+  /** 流れる速さ。 */
+  speed: 0.05,
+  /** もやのうねりの強さ。 */
+  warp: 2.2,
+  /** 紙の目のざらつきの濃さ。 */
+  grain: 0.035,
+  /** 描く解像度の上限 (devicePixelRatio)。ぼんやりした絵なので、高くしても変わらない。 */
+  maxResolution: 1.5,
+} as const;

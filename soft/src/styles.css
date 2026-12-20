@@ -37,8 +37,8 @@ body {
   --color-gold-pale: color-mix(in srgb, var(--color-gold) 20%, var(--color-white));
 }
 
-/* ロゴの 2 枚を入れ替える。前半は消し、後半だけ出す。速さは Logo が animation-duration で決める。 */
-@keyframes logo-swap {
+/* ロゴやキャラの 2 枚を入れ替える。前半は消し、後半だけ出す。速さは SwapFrames が animation-duration で決める。 */
+@keyframes frame-swap {
   0%,
   49.99% {
     opacity: 0;
@@ -49,17 +49,54 @@ body {
   }
 }
 
-.logo-frame {
-  animation: logo-swap 1400ms steps(1, end) infinite;
+.swap-frame {
+  animation: frame-swap 1400ms steps(1, end) infinite;
 }
 
 /* 動きを減らす設定では入れ替えず、1 枚めだけを出す。 */
 @media (prefers-reduced-motion: reduce) {
-  .logo-frame {
+  .swap-frame {
     animation: none;
   }
 
-  .logo-frame + .logo-frame {
+  .swap-frame + .swap-frame {
     opacity: 0;
+  }
+}
+
+/* タイトル画面のキャラ。順にずらして、小さく上下にゆれる。 */
+@keyframes title-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6vh);
+  }
+}
+
+.title-bob {
+  animation: title-bob 1400ms ease-in-out infinite;
+}
+
+/* タイトル画面の「たたいて はじめよう!」。ゆっくり薄くなって戻る。 */
+@keyframes title-prompt {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.title-prompt {
+  animation: title-prompt 1800ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-bob,
+  .title-prompt {
+    animation: none;
   }
 }

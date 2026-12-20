@@ -2,10 +2,12 @@ import { Container, Graphics, Sprite, Texture, type Text } from "pixi.js";
 import { cssColor } from "#/css-color";
 import { CLEAR, DANCE, JUDGE_EFFECT, RESULT, TEXTURES, type Part } from "#/config";
 import type { ResultSummary } from "#/controller/result";
-import { loadTexture } from "#/renderer/pixi/character";
+import type { ReadonlyPlayState } from "#/play-store/play-store";
+import { frameNow, loadTexture } from "#/renderer/pixi/character";
 import { countRatio, dancePose, REST_POSE } from "#/renderer/pixi/dance";
 import { lerp, sway } from "#/renderer/pixi/easing";
 import { createOutlinedText, createText, fitText } from "#/renderer/pixi/text";
+import type { Song } from "#/score/chart";
 
 const GRADES = ["perfect", "good", "miss"] as const;
 
@@ -14,13 +16,16 @@ type PartResult = ResultSummary["parts"][number];
 // リザルトの 1 パートぶんの列。上から「いちばん!」の札・キャラ・楽器の札。
 // 原点は揺れの中心 (列の上端から RESULT.parts.pivotY 下の、列の中央)。
 // キャラは 1 体ずつ別の表示オブジェクト (character) にしてあり、あとから個別に動かせる。
-export async function createResultPart(part: Part) {
+// キャラの絵は、プレイ中と同じく拍ごとに 2 コマを入れ替える。
+export async function createResultPart(part: Part, state: ReadonlyPlayState, song: Song) {
   const { pivotY, character: figureStyle } = RESULT.parts;
-  const [texture, hitTexture] = await Promise.all([part.image, part.hitImage].map(loadTexture));
+  const [frames, hitFrames] = await Promise.all(
+    [part.frames, part.hitFrames].map((urls) => Promise.all(urls.map(loadTexture))),
+  );
 
   const label = createWinnerLabel();
   const celebration = createCelebration();
-  const character = new Sprite(texture);
+  const character = new Sprite(frames[0]);
   character.anchor.set(0.5);
   character.position.set(figureStyle.size / 2);
   // キャラの絵の左上を原点にした入れ物。後光はキャラの後ろ、王冠ときらきらは手前。足元の中央を軸に動かす。
@@ -99,7 +104,7 @@ export async function createResultPart(part: Part) {
       figure.angle = pose.tilt;
       figure.scale.set(pose.scaleX, pose.scaleY);
       character.angle = pose.spin;
-      character.texture = decorated || pose.jumping ? hitTexture : texture;
+      character.texture = (decorated || pose.jumping ? hitFrames : frames)[frameNow(state, song)];
       character.setSize(figureStyle.size * (decorated ? figureStyle.winnerScale : 1));
       if (decorated) celebration.animate(Math.max(0, sinceMs));
       card.view.visible = !RESULT.charactersOnly;
