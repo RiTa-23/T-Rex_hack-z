@@ -10,7 +10,7 @@ export const NOTE_SPEED = (LANE.receptor.y - LANE.top) / APPROACH_MS;
 // レーンを落ちてくるノーツ。左上を原点に、パート 1 つぶんの幅で描く。
 // 描かれるたびに state を読んで、自分のパートのノーツのうち、今見えるぶんを並べ直す。
 // onRibbon はひもの上に、spilled はひもの下に置く。
-// 叩かれないまま通り過ぎたノーツは、ひもの先からまっすぐ落ち、ひもを離れたら spilled に移って消える。
+// 叩かれないまま通り過ぎたノーツは、同じ速さのまま、ひもの先からまっすぐ落ち、ひもを離れたら spilled に移って消える。
 export function createNotes(part: Part, state: ReadonlyPlayState) {
   const onRibbon = new Container();
   const spilled = new Container();
@@ -82,25 +82,15 @@ function noteY(remainingMs: number) {
   return LANE.receptor.y - remainingMs * NOTE_SPEED;
 }
 
-/** ひもの先。燕尾の切れ込みのいちばん奥。ノーツの中心がここを過ぎると、落ち始める。 */
-const TIP = LANE.bottom - LANE.notch;
-
-// 叩かれないまま通り過ぎたノーツのうち、まだ消えきっていないもの。
-// ひもの先までは同じ速さで進み、そこからは勢いをつけてまっすぐ落ちる。
+// 叩かれないまま通り過ぎたノーツのうち、まだ消えきっていないもの。落ちる速さは、ひもの上と同じまま変えない。
 function passedNotes({ now, judges }: ReadonlyPlayState, part: Part) {
-  const { gravity, fade } = NOTE.spill;
+  const [from, to] = NOTE.spill.fade;
   return judges
     .between(now - SPILL_MS, now)
     .filter(({ value }) => value.part === part.id && value.grade === "pass")
     .map((judge) => {
       const y = noteY(judge.time - JUDGE_WINDOW_MS.miss - now);
-      if (y < TIP) return { y, alpha: 1 };
-      const falling = (y - TIP) / NOTE_SPEED;
-      const fallen = y + gravity * falling ** 2;
-      return {
-        y: fallen,
-        alpha: Math.max(0, Math.min(1, (fade[1] - fallen) / (fade[1] - fade[0]))),
-      };
+      return { y, alpha: Math.max(0, Math.min(1, (to - y) / (to - from))) };
     })
     .filter(({ alpha }) => alpha > 0);
 }
