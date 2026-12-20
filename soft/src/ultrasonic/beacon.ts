@@ -1,7 +1,8 @@
 import type { CheerBeacon } from "#/cheer/protocol";
 import type { Clock } from "#/clock/clock";
 import { ULTRASONIC } from "#/config";
-import { volumeGain } from "#/settings/volume";
+import { toSpeaker } from "#/settings/speaker";
+import { onVolumeChange, volumeGain } from "#/settings/volume";
 import { encodeRoom } from "#/ultrasonic/code";
 import { frameLayout, renderFrame } from "#/ultrasonic/signal";
 
@@ -29,7 +30,11 @@ export function createBeacon(room: string, { clock, busy }: BeaconOptions): Beac
   }
   const context = new AudioContext();
   const volume = new GainNode(context, { gain: ULTRASONIC.volume * volumeGain("ultrasonic") });
-  volume.connect(context.destination);
+  toSpeaker("ultrasonic", volume);
+  // 設定でつまみを動かしたら、流している音の大きさもその場で変える。
+  const stopListening = onVolumeChange(() => {
+    volume.gain.value = ULTRASONIC.volume * volumeGain("ultrasonic");
+  });
   const layout = frameLayout(context.sampleRate);
   const period = layout.frame / context.sampleRate;
   // 次のフレームを鳴らす、音の時計の時刻 (秒)。まだ決めていなければ undefined。
@@ -88,6 +93,7 @@ export function createBeacon(room: string, { clock, busy }: BeaconOptions): Beac
     },
     destroy: () => {
       clearInterval(timer);
+      stopListening();
       void context.close();
     },
   };
