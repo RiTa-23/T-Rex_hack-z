@@ -1,9 +1,9 @@
 // キャラ。レーンの真下に立つキャラと、跳ねる動き、コンボの数。
 
-/** レーンの真下に立つキャラ。bottom は足元の高さ。 */
+/** レーンの真下で、絵本から少し浮いているキャラ。bottom は足元の高さ。影はその下の絵本に落ちる。 */
 export const CHARACTER = {
   size: 200,
-  bottom: 1004,
+  bottom: 972,
   /** 足元の影。y は楕円の中心の高さ。 */
   shadow: { y: 1002, radiusX: 72, radiusY: 12, alpha: 0.12 },
 } as const;
