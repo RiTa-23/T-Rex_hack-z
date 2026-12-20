@@ -142,7 +142,10 @@ body {
   outline-offset: 6px;
 }
 
-/* 演奏した楽譜を印刷する画面 (/sheet)。画面では紙を縦に並べ、印刷では A4 の横いっぱいに 1 枚ずつ出す。 */
+/*
+ * 演奏した楽譜を印刷する画面 (/sheet)。A4 を横に置いた紙を、8 つに折る本の形に並べる。
+ * 画面では紙を縦に並べ、印刷では紙いっぱいに 1 枚ずつ出す。1 コマが本の 1 ページ (A7 の縦)。
+ */
 @page sheet {
   size: A4 landscape;
   margin: 0;
@@ -156,12 +159,54 @@ body {
   min-height: 100dvh;
   padding: 24px;
   background: var(--color-paper);
+  color: var(--color-ink);
 }
 
-.sheet-print img {
-  display: block;
+.sheet-paper {
+  display: grid;
+  grid-template: repeat(2, 1fr) / repeat(4, 1fr);
   width: 100%;
   max-width: 1485px;
+  aspect-ratio: 297 / 210;
+  background: var(--color-white);
+}
+
+/* 字の大きさは、コマの幅に合わせる (cqw)。 */
+.sheet-panel {
+  container-type: size;
+  overflow: hidden;
+}
+
+/* 楽譜の 1 ページぶん。コマの半分の高さで、上下に 2 つ並ぶ。 */
+.sheet-score {
+  display: block;
+  width: 100%;
+  height: 50%;
+  object-fit: cover;
+}
+
+.sheet-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8cqw;
+  height: 100%;
+  padding: 10cqw;
+  background: var(--color-paper);
+  font-size: 7.5cqw;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.sheet-colophon {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2cqw;
+  height: 100%;
+  padding: 12cqw;
+  font-size: 5cqw;
 }
 
 @media print {
@@ -170,18 +215,19 @@ body {
     page: sheet;
     min-height: 0;
     padding: 0;
+    background: none;
+  }
+
+  /* 紙の大きさは端数があるので、縦横比に任せると少しはみ出して白い紙がはさまる。紙ちょうどの大きさにする。 */
+  .sheet-paper {
+    max-width: none;
+    height: 100vh;
+    aspect-ratio: auto;
+    break-inside: avoid;
   }
 
   /* 開発中だけ出る TanStack Devtools は、置いたままだと白い紙が 1 枚増える。 */
   [data-testid="tanstack_devtools"] {
     display: none !important;
-  }
-
-  /* 紙の大きさは端数があるので、絵の縦横比に任せると少しはみ出して白い紙がはさまる。紙ちょうどの高さに切る。 */
-  .sheet-print img {
-    max-width: none;
-    height: 100vh;
-    object-fit: cover;
-    break-inside: avoid;
   }
 }

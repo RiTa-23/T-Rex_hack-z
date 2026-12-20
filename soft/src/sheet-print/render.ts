@@ -5,8 +5,8 @@ import { createSheetPage } from "#/renderer/pixi/sheet";
 import { backdropOf, sceneAt } from "#/score/scenes";
 import type { Replay } from "#/sheet-print/record";
 
-// 演奏した楽譜を、紙 1 枚ぶんずつの絵にする。pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
-// 1 枚は楽譜の 1 ページで、プレイ画面と同じ背景 (そのページを演奏しおえたときの場面) に、五線と叩いた印を重ねる。
+// 演奏した楽譜を、1 ページぶんずつの絵にする。pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
+// プレイ画面と同じ背景 (そのページを演奏しおえたときの場面) に、五線と叩いた印を重ねる。
 // 返すのは絵の URL (blob:) の並び。使い終わったら release で手放す。
 export async function renderSheetPages(played: Replay) {
   const { width, height, resolution } = SHEET_PRINT;
@@ -20,7 +20,7 @@ export async function renderSheetPages(played: Replay) {
     autoStart: false,
   });
 
-  // 設計上の画面の幅を紙の幅に合わせ、五線が紙の上下の真ん中に来るように置く。
+  // 設計上の画面の幅を絵の幅に合わせ、五線が絵の上下の真ん中に来るように置く。
   const scale = width / SCREEN.width;
   const staffMiddle = SHEET.top + ((SHEET.rows - 1) * SHEET.rowGap + 4 * SHEET.lineGap) / 2;
   const y = height / 2 - staffMiddle * scale;
