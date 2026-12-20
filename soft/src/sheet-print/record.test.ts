@@ -168,7 +168,7 @@ describe("encodeRecord", () => {
       const until = (scenes[index + 1]?.fromBar ?? bars) * STEPS_PER_BAR;
       const from = scenes[index].fromBar * STEPS_PER_BAR;
       expect(back.tone!.wave.slice(from, until)).toBe(mine.tone!.wave.slice(from, until));
-      expect(backdropOf(back).scenes[index].seed).toBe(scenes[index].seed);
+      expect(backdropOf(back).scenes[index]).toEqual(scenes[index]);
     }
   });
 

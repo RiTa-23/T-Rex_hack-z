@@ -271,7 +271,7 @@ function transcodeSong(io: Coder, from?: Song): Song {
   const meta = { id: from?.id ?? "", title, artist: MY_SONG_ARTIST, music: "", gain: 1 };
 
   // 背景の波の調子は、印刷するページに敷く場面のぶんだけ、そのまま書く。
-  // ほかの場面は、音の大きさの平均だけを書く (波の高さを、曲でいちばん音の大きい場面とくらべて決めるのに要る)。
+  // ほかの場面は、音の大きさの合計だけを書く (波の高さを、曲でいちばん音の大きい場面とくらべて決めるのに要る)。
   const given = from?.tone?.wave ?? "";
   let wave = "";
   if (io.bit("tone", from && given.length === steps)) {
@@ -283,16 +283,21 @@ function transcodeSong(io: Coder, from?: Song): Song {
       if (read > 35) throw new Error("演奏の記録ではない");
       return read;
     };
-    for (const [index, { fromBar }] of backdrop.scenes.entries()) {
+    for (const index of backdrop.scenes.keys()) {
       const until = (backdrop.scenes[index + 1]?.fromBar ?? barCount) * STEPS_PER_BAR;
       const levels =
         from && Array.from(given.slice(wave.length, until), (mark) => parseInt(mark, 36));
       if (!shown.has(index)) {
-        const mean =
-          levels && Math.round(levels.reduce((sum, value) => sum + value, 0) / levels.length);
-        wave += level("flat", mean)
-          .toString(36)
-          .repeat(until - fromBar * STEPS_PER_BAR);
+        // 合計が同じになるように 2 つの値で埋めるので、平均は元と変わらない。
+        const length = until - wave.length;
+        const total = io.count(
+          "flat",
+          levels?.reduce((sum, value) => sum + value, 0),
+        );
+        if (total > 35 * length) throw new Error("演奏の記録ではない");
+        const base = Math.floor(total / length);
+        const more = total - base * length;
+        wave += (base + 1).toString(36).repeat(more) + base.toString(36).repeat(length - more);
         continue;
       }
       for (let at = 0; wave.length < until; at++) {
