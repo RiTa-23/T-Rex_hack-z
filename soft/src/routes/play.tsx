@@ -15,6 +15,7 @@ import { isMySongId } from "#/my-songs/id";
 import { getQrDefault } from "#/settings/qr-default";
 import type { Song } from "#/score/chart";
 import { findSong, readSong, type SongSearch } from "#/score/songs";
+import { sendLedGrade, startLed } from "#/triangle-hid/led-link";
 import {
   isUltrasonicOn,
   keepUltrasonic,
@@ -80,6 +81,7 @@ function Play() {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    startLed();
 
     let disposed = false;
     let controller: Controller | undefined;
@@ -118,6 +120,7 @@ function Play() {
         back,
         ultrasonic,
         qrRef.current,
+        sendLedGrade,
       );
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {

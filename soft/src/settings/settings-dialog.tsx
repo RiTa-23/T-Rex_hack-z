@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Toggle } from "#/components/toggle";
 import { FONT_FAMILY, PARTS, SONG_SELECT, VOLUME, type PartId } from "#/config";
 import { playSe } from "#/renderer/sound/se";
@@ -6,6 +6,13 @@ import { getQrDefault, setQrDefault } from "#/settings/qr-default";
 import { useFullscreen } from "#/settings/use-fullscreen";
 import { VolumeSlider } from "#/settings/volume-slider";
 import { Character, partOf } from "#/song-select/ui";
+import {
+  connectLed,
+  getLedStatus,
+  ledSupported,
+  subscribeLed,
+  type LedStatus,
+} from "#/triangle-hid/led-link";
 
 /** 効果音のつまみを離したときに鳴らす、大きさを確かめる音。 */
 const SAMPLE: PartId = "handbell";
@@ -15,6 +22,8 @@ const SAMPLE: PartId = "handbell";
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const fullscreen = useFullscreen();
   const [qrDefault, setQrDefaultState] = useState(getQrDefault);
+  const ledStatus = useSyncExternalStore(subscribeLed, getLedStatus, getLedStatus);
+  const [ledAvailable] = useState(ledSupported);
   const soundRef = useRef<{ play: (part: PartId) => void } | undefined>(undefined);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -97,6 +106,19 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               }}
             />
           </Row>
+          <Row label="がっきの ライト" note={ledNote(ledAvailable, ledStatus)}>
+            <button
+              type="button"
+              disabled={!ledAvailable || ledStatus === "connected"}
+              onClick={() => {
+                playSe("select");
+                void connectLed();
+              }}
+              className="cursor-pointer rounded-full border-[0.12em] border-ink px-[1em] py-[0.1em] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {ledStatus === "connected" ? "つながっています" : "つなぐ"}
+            </button>
+          </Row>
         </ul>
 
         <button
@@ -115,6 +137,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 function fullscreenNote({ available, error }: { available: boolean; error: boolean }) {
   if (error) return "きりかえられませんでした";
   return available ? undefined : "この ブラウザでは つかえません";
+}
+
+function ledNote(available: boolean, status: LedStatus) {
+  if (!available) return "この ブラウザでは つかえません";
+  return status === "failed" ? "つなげませんでした" : undefined;
 }
 
 /** 設定の 1 行。左に名前、右に動かすもの。 */

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   connectStamp,
   createGradeSender,
+  restoreStamp,
   sendGrade,
   type HidDevice,
 } from "#/triangle-hid/triangle-hid";
@@ -25,6 +26,23 @@ describe("楽器の USB HID", () => {
     expect(
       await connectStamp(Object.assign(new EventTarget(), { requestDevice: async () => [] })),
     ).toBeUndefined();
+  });
+
+  it("許可済みの Stamp を選び、開く", async () => {
+    const open = vi.fn().mockResolvedValue(undefined);
+    const other = { vendorId: 1, productId: 2 } as unknown as HidDevice;
+    const stamp = {
+      vendorId: 0x303a,
+      productId: 0x1001,
+      opened: false,
+      open,
+    } as unknown as HidDevice;
+    expect(await restoreStamp({ getDevices: async () => [other, stamp] })).toBe(stamp);
+    expect(open).toHaveBeenCalledOnce();
+  });
+
+  it("許可済みの Stamp がなければつながない", async () => {
+    expect(await restoreStamp({ getDevices: async () => [] })).toBeUndefined();
   });
 
   it.each([

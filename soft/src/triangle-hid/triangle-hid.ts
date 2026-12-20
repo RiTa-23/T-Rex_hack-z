@@ -19,6 +19,8 @@ export const JUDGE_HID = {
 
 // WebHID の型は標準の DOM 型に含まれないため、ここで使う部分だけ定義する。
 export type HidDevice = {
+  readonly vendorId: number;
+  readonly productId: number;
   readonly productName: string;
   readonly opened: boolean;
   open(): Promise<void>;
@@ -30,6 +32,7 @@ export type HidAccess = EventTarget & {
   requestDevice(options: {
     filters: { vendorId: number; productId: number; usagePage: number; usage: number }[];
   }): Promise<HidDevice[]>;
+  getDevices(): Promise<HidDevice[]>;
 };
 
 export function browserHid(): HidAccess | undefined {
@@ -37,12 +40,28 @@ export function browserHid(): HidAccess | undefined {
 }
 
 // 機器選択画面を出すため、ボタンを押した処理から直接呼ぶ。
-export async function connectStamp(hid: HidAccess): Promise<HidDevice | undefined> {
+export async function connectStamp(
+  hid: Pick<HidAccess, "requestDevice">,
+): Promise<HidDevice | undefined> {
   // 用途番号だけでは内蔵タッチパッドも候補に入るため、USBの機器IDも照合する。
   const { vendorId, productId, usagePage, usage } = JUDGE_HID;
   const [device] = await hid.requestDevice({
     filters: [{ vendorId, productId, usagePage, usage }],
   });
+  if (!device) return undefined;
+  if (!device.opened) await device.open();
+  return device;
+}
+
+// 一度許可した Stamp は、機器選択画面を出さずにつなぎ直せる。
+export async function restoreStamp(
+  hid: Pick<HidAccess, "getDevices">,
+): Promise<HidDevice | undefined> {
+  const devices = await hid.getDevices();
+  const device = devices.find(
+    ({ vendorId, productId }) =>
+      vendorId === JUDGE_HID.vendorId && productId === JUDGE_HID.productId,
+  );
   if (!device) return undefined;
   if (!device.opened) await device.open();
   return device;
