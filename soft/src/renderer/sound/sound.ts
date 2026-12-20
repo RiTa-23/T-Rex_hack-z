@@ -3,6 +3,7 @@ import { ULTRASONIC, type PartId } from "#/config";
 import type { Cue } from "#/controller/cue";
 import { createCueSound } from "#/renderer/sound/cue-sound";
 import { nextStartTime } from "#/renderer/sound/start-time";
+import { onVolumeChange, volumeGain } from "#/settings/volume";
 
 type Instrument = {
   /** time は AudioContext の時刻 (秒)。 */
@@ -21,9 +22,15 @@ export function createSound({ lowpass = false } = {}) {
         rolloff: (-12 * ULTRASONIC.lowpass.stages) as Tone.FilterRollOff,
       }).toDestination()
     : undefined;
-  const output = new Tone.Volume(-6);
-  if (filter) output.connect(filter);
-  else output.toDestination();
+  const master = new Tone.Gain(volumeGain("se"));
+  if (filter) master.connect(filter);
+  else master.toDestination();
+  const output = new Tone.Volume(-6).connect(master);
+  // 設定でつまみを動かしたら、その場で大きさを変える。叩いたときに変えると、Tone.js は少し先の時刻に予約するので、
+  // 最初の 1 打が前の大きさで鳴ってしまう。
+  const stopListening = onVolumeChange(() => {
+    master.gain.setValueAtTime(volumeGain("se"), Tone.immediate());
+  });
   const instruments: Record<PartId, Instrument> = {
     taiko: createTaiko(output),
     handbell: createHandbell(output),
@@ -52,7 +59,9 @@ export function createSound({ lowpass = false } = {}) {
     destroy: () => {
       for (const instrument of Object.values(instruments)) instrument.destroy();
       cueSound.destroy();
+      stopListening();
       output.dispose();
+      master.dispose();
       filter?.dispose();
     },
   };

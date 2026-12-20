@@ -104,7 +104,10 @@ export const SHEET = {
   rowGap: 240,
   lineGap: 36,
   /** 五線と小節線。 */
-  line: { color: 0xd3cac1, width: 3 },
+  /** えんぴつで引いたような線。wobble は線のゆれの幅、step はゆれの細かさ。 */
+  line: { color: COLORS.ink, alpha: 0.22, width: 2.6, wobble: 2, step: 170 },
+  /** うまく叩けたときの花が、レセプターから五線の上へ飛んでいく動き。arc は途中で浮き上がる高さ。 */
+  fly: { ms: 700, arc: 60 },
   /** ページが替わるとき、前のページの印が消えるまでのミリ秒。 */
   turnMs: 600,
   /** 印が出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */

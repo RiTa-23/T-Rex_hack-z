@@ -1,6 +1,7 @@
 #include "M5Capsule.h"
 #include <WiFi.h>
 #include <esp_now.h>
+#include <esp_arduino_version.h>
 #include <esp_wifi.h>
 #include <math.h>
 #include <string.h>
@@ -32,6 +33,20 @@ bool reversing = false;
 unsigned long reverseStartMs = 0;
 bool ledActive = false;
 unsigned long ledStartMs = 0;
+QueueHandle_t gradeQueue = nullptr;
+
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+using SenderInfo = esp_now_recv_info_t;
+#else
+using SenderInfo = uint8_t;
+#endif
+
+void onGrade(const SenderInfo*, const uint8_t* data, int length);
+void onGrade(const SenderInfo*, const uint8_t* data, int length) {
+    if (length == 2 && data[0] == ringBellId && data[1] >= 1 && data[1] <= 3) {
+        xQueueOverwrite(gradeQueue, data + 1);
+    }
+}
 
 void setup() {
     // WAKEボタンを離した後もバッテリー給電を維持する。
@@ -46,7 +61,7 @@ void setup() {
     cfg.internal_mic = false;
     M5Capsule.begin(cfg);
     pinMode(ledPin, OUTPUT);
-    digitalWrite(ledPin, LOW);
+    analogWrite(ledPin, 0);
 
     if (!WiFi.mode(WIFI_STA) ||
         esp_wifi_set_channel(wifiChannel, WIFI_SECOND_CHAN_NONE) != ESP_OK ||
@@ -60,6 +75,10 @@ void setup() {
     peer.channel = wifiChannel;
     peer.ifidx = WIFI_IF_STA;
 
+    gradeQueue = xQueueCreate(1, sizeof(uint8_t));
+    if (!gradeQueue || esp_now_register_recv_cb(onGrade) != ESP_OK) {
+        Serial.println("LED feedback unavailable");
+    }
     espNowReady = esp_now_add_peer(&peer) == ESP_OK;
     if (!espNowReady) {
         Serial.println("Failed to register ESP-NOW broadcast peer.");
@@ -69,8 +88,15 @@ void setup() {
 void loop() {
     const auto updated = M5.Imu.update();
     const unsigned long now = millis();
-    if (ledActive && now - ledStartMs >= ledDurationMs) {
-        digitalWrite(ledPin, LOW);
+    uint8_t grade;
+    if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
+        // ぴったりは全点灯、いいねは約10%、おしいは直ちに消灯する。
+        const uint8_t brightness = grade == 1 ? 255 : grade == 2 ? 26 : 0;
+        analogWrite(ledPin, brightness);
+        ledStartMs = millis();
+        ledActive = brightness != 0;
+    } else if (ledActive && millis() - ledStartMs >= ledDurationMs) {
+        analogWrite(ledPin, 0);
         ledActive = false;
     }
     if (!(updated & m5::IMU_Class::sensor_mask_accel) ||
@@ -125,11 +151,7 @@ void loop() {
         lastHitMs = now;
 
         if (espNowReady) {
-            if (esp_now_send(broadcastMac, &ringBellId, sizeof(ringBellId)) == ESP_OK) {
-                digitalWrite(ledPin, HIGH);
-                ledStartMs = millis();
-                ledActive = true;
-            } else {
+            if (esp_now_send(broadcastMac, &ringBellId, sizeof(ringBellId)) != ESP_OK) {
                 Serial.println("ESP-NOW send failed.");
             }
         }

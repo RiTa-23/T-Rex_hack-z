@@ -1,4 +1,5 @@
 import { nextStartTime } from "#/renderer/sound/start-time";
+import { onVolumeChange, volumeGain } from "#/settings/volume";
 import type { SelectInput } from "#/song-select/song-select";
 
 /** 画面を操作したときの効果音。 */
@@ -33,7 +34,10 @@ const MELODIES: Record<Se, Note[]> = {
 type Kit = { play: (sound: Se) => void };
 
 function createKit(Tone: typeof import("tone")): Kit {
-  const output = new Tone.Volume(-10).toDestination();
+  const master = new Tone.Gain(volumeGain("se")).toDestination();
+  // 設定でつまみを動かしたら、その場で大きさを変える。
+  onVolumeChange(() => master.gain.setValueAtTime(volumeGain("se"), Tone.immediate()));
+  const output = new Tone.Volume(-10).connect(master);
   const voices: Record<Voice, import("tone").PolySynth> = {
     // 叩いた瞬間だけ倍音が乗り、すぐ丸い音になる。木琴やカリンバのような音。
     wood: new Tone.PolySynth(Tone.FMSynth, {
