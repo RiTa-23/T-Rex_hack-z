@@ -106,7 +106,7 @@ ON のときにすること:
 
 ### 開発用の機能
 
-`/hid-test` と `/cheer?debug` は開発用で、本番のビルドには入らない。`import.meta.env.DEV` で切っている。開発用の機能を足すときも、これで切る。
+`/hid-test` と `/sound-test` と `/cheer?debug` は開発用で、本番のビルドには入らない。`import.meta.env.DEV` で切っている。開発用の機能を足すときも、これで切る。
 
 使えるのは開発サーバー (`vp dev`) と、`vp run deploy:dev` で出す開発用の Worker (`t-rex-hack-z-dev`) だけ。`deploy:dev` は `NODE_ENV=development` の開発ビルドを出すので、そこでも `import.meta.env.DEV` が真になる。スマホの実機で `?debug` を見るときは、手元から `vp run deploy:dev` で出して、その URL を開く。開発ビルドなので本番より重い。開発用の Worker は本番とは別で、応援の部屋も別になる。CI からは出さない。
 
