@@ -175,7 +175,7 @@ export const RESULT = {
    * text はその楽器の名前のうしろに続ける。marginTop は上に空けるすき間。
    */
   back: {
-    waitMs: 2000,
+    waitMs: 2700,
     text: "で きょくを えらびなおす",
     marginTop: 16,
     height: 50,
@@ -238,6 +238,14 @@ export const CLEAR = {
   countPower: [1, 3],
   title: { text: "ゲームクリア!", y: 120, fontSize: 84, outlineWidth: 12, fill: COLORS.gold },
   score: { label: "スコア: ", y: 280, fontSize: 150, outlineWidth: 18 },
+  /** 戻り方の案内。リザルトが出てから afterMs 後に、画面の下に出す。 */
+  next: {
+    text: "がっきを ならして つぎへ!",
+    y: 1046,
+    fontSize: 40,
+    outlineWidth: 10,
+    afterMs: 3600,
+  },
   /**
    * 曲を選ぶ画面へ戻るために叩いたパートに出す印 (始めるときの READY_MARK と同じもの)。
    * x と y は、キャラの足元の中央から印の中心まで。scale 倍の大きさにする。キャラが跳ねても動かない。

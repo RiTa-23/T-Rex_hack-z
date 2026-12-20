@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite, Texture, type Text } from "pixi.js";
 import { cssColor } from "#/css-color";
 import { CLEAR, DANCE, JUDGE_EFFECT, READY_MARK, RESULT, TEXTURES, type Part } from "#/config";
-import { readyTimes } from "#/controller/ready";
+import { backTimes } from "#/controller/back";
 import type { ResultSummary } from "#/controller/result";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { frameNow, loadTexture } from "#/renderer/pixi/character";
@@ -113,7 +113,7 @@ export async function createResultPart(part: Part, state: ReadonlyPlayState, son
       character.setSize(figureStyle.size * (decorated ? figureStyle.winnerScale : 1));
       if (decorated) celebration.animate(Math.max(0, sinceMs));
       card.view.visible = !RESULT.charactersOnly;
-      const readyAt = readyTimes(state, state.now).get(part.id);
+      const readyAt = backTimes(state, state.now).get(part.id);
       ready.visible = RESULT.charactersOnly && readyAt !== undefined;
       if (readyAt !== undefined) {
         const { from, popMs } = READY_MARK.pop;
