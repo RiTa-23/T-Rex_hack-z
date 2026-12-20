@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Toggle } from "#/components/toggle";
 import { FONT_FAMILY, PARTS, SONG_SELECT } from "#/config";
 import { playSe } from "#/renderer/sound/se";
+import { getQrDefault, setQrDefault } from "#/settings/qr-default";
 import { useFullscreen } from "#/settings/use-fullscreen";
 import { Character, partOf } from "#/song-select/ui";
 
@@ -9,6 +10,7 @@ import { Character, partOf } from "#/song-select/ui";
 // マウスかキーボードで動かし、「とじる」の楽器か Escape で閉じる。
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const fullscreen = useFullscreen();
+  const [qrDefault, setQrDefaultState] = useState(getQrDefault);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const cancel = partOf(SONG_SELECT.cancel);
@@ -50,6 +52,17 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
               onChange={() => {
                 playSe("select");
                 void fullscreen.toggle();
+              }}
+            />
+          </Row>
+          <Row label="QR を だす">
+            <Toggle
+              label="QR を だす"
+              checked={qrDefault}
+              onChange={(next) => {
+                playSe("select");
+                setQrDefaultState(next);
+                setQrDefault(next);
               }}
             />
           </Row>

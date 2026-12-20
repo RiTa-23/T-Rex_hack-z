@@ -69,6 +69,9 @@ export const JOIN_CODE = {
    * 切り替えると URL の ?qr= も書き換えるので、読み込み直しても曲を選び直しても保つ。
    */
   toggleKey: "KeyQ",
+  /** ?qr= を書いていないときに出すか。設定 (QR を だす) で変えられ、端末に覚えておく。 */
+  shownByDefault: true,
+  storageKey: "qr-default",
 } as const;
 
 /**
