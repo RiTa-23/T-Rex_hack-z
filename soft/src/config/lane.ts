@@ -15,6 +15,11 @@ export const LANE = {
   alpha: 0.8,
   /** 両端の縫い目。inset はひもの端からの距離。 */
   stitch: { inset: 14, length: 14, gap: 12, width: 4, alpha: 0.55 },
+  /**
+   * ノーツと一緒に流れる、小節と拍の縫い目。小節は横の縫い目と両端の玉、拍は両端の玉だけ。
+   * inset はひもの端から縫い目の端まで。
+   */
+  bar: { alpha: 0.5, inset: 38, width: 5, length: 16, gap: 11, knot: 7, beatKnot: 5 },
   receptor: {
     y: 660,
     radius: 68,
@@ -31,7 +36,15 @@ export const LANE = {
 export const JUDGE_WINDOW_MS = { perfect: 33, good: 120, miss: 200 } as const;
 
 /** レーンを落ちてくるノーツ。shadow はひもに落とす影で、y だけ下へずらす。 */
-export const NOTE = { radius: 46, shadow: { y: 5, alpha: 0.2 } } as const;
+export const NOTE = {
+  radius: 46,
+  shadow: { y: 5, alpha: 0.2 },
+  /**
+   * 叩かれないまま通り過ぎたノーツが、ひもの先からまっすぐ落ちる動き。
+   * gravity は落ちる勢い (px/ms²)。fade の高さのあいだで、うすくなって消える。
+   */
+  spill: { gravity: 0.0009, fade: [890, 1040] },
+} as const;
 
 /**
  * 判定が出たときに、レセプターのまわりへ出す演出。輪が広がり、つぶが散り、ことばが浮かぶ。
