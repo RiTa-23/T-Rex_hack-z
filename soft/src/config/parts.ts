@@ -15,6 +15,7 @@ function framesOf(pose: string) {
 /**
  * 左から順のパート。1 パートにキャラ 1 体とレーン 1 本。key は KeyboardEvent.code。
  * frames は入れ替えて出す 2 コマの絵。hitFrames は叩いたときの絵で、frames と同じ大きさ・同じ位置で描く。
+ * ribbon はレーン (しおりのひも) の色、note はその上のノーツと輪の色。
  */
 export const PARTS = [
   {
@@ -23,6 +24,8 @@ export const PARTS = [
     frames: framesOf("taiko"),
     hitFrames: framesOf("taiko-hit"),
     color: 0xf2a39b,
+    ribbon: 0xf9d9cf,
+    note: 0xe9806c,
     key: "KeyA",
   },
   {
@@ -31,6 +34,8 @@ export const PARTS = [
     frames: framesOf("handbell"),
     hitFrames: framesOf("handbell-hit"),
     color: 0xf5d07a,
+    ribbon: 0xfbe9b9,
+    note: 0xeeb941,
     key: "KeyS",
   },
   {
@@ -39,6 +44,8 @@ export const PARTS = [
     frames: framesOf("castanets"),
     hitFrames: framesOf("castanets-hit"),
     color: 0xa9d6a0,
+    ribbon: 0xd8ecd0,
+    note: 0x7dbd74,
     key: "KeyD",
   },
   {
@@ -47,6 +54,8 @@ export const PARTS = [
     frames: framesOf("triangle"),
     hitFrames: framesOf("triangle-hit"),
     color: 0x9cc7e6,
+    ribbon: 0xd2e6f3,
+    note: 0x6ea6d6,
     key: "KeyF",
   },
 ] as const;
