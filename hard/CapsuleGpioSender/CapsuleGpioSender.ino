@@ -1,5 +1,4 @@
 #include <Arduino.h>
-#include "M5Capsule.h"
 #include <WiFi.h>
 #include <esp_now.h>
 #include <esp_arduino_version.h>
@@ -10,6 +9,7 @@
 
 constexpr uint8_t inputPin = 3;
 constexpr uint8_t ledPin = 13;
+constexpr uint8_t buzzerPin = 2;
 constexpr unsigned long ledDurationMs = 100;
 constexpr uint8_t powerHoldPin = 46;
 constexpr uint8_t gpioEventId = 2;
@@ -21,6 +21,8 @@ const uint8_t broadcastMac[] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 TaskHandle_t senderTask = nullptr;
 bool ledActive = false;
 unsigned long ledStartMs = 0;
+bool buzzerActive = false;
+unsigned long buzzerStartMs = 0;
 QueueHandle_t gradeQueue = nullptr;
 
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
@@ -71,14 +73,21 @@ void setup() {
     digitalWrite(powerHoldPin, HIGH);
 
     Serial.begin(115200);
-    auto cfg = M5.config();
-    cfg.internal_imu = false;
-    M5Capsule.begin(cfg);
-
+    delay(400);
+    Serial.println("stage start");
+    delay(20);
+    // カスタネットでは接点、LED、内蔵ブザーだけを初期化する。
     pinMode(inputPin, INPUT);  // 外付けプルダウン抵抗を使用
-    pinMode(ledPin, OUTPUT);
-    analogWrite(ledPin, 0);
+    if (!ledcAttachChannel(ledPin, 5000, 8, 0)) {
+        Serial.println("LED initialization failed.");
+    }
+    if (!ledcAttachChannel(buzzerPin, buzzerFrequencyHz, 8, 2)) {
+        Serial.println("Buzzer initialization failed.");
+    }
 
+    Serial.println("stage wifi");
+    delay(20);
+    WiFi.persistent(false);
     if (!WiFi.mode(WIFI_STA) ||
         esp_wifi_set_channel(wifiChannel, WIFI_SECOND_CHAN_NONE) != ESP_OK ||
         esp_now_init() != ESP_OK) {
@@ -86,6 +95,8 @@ void setup() {
         return;
     }
 
+    Serial.println("stage peer");
+    delay(20);
     esp_now_peer_info_t peer{};
     memcpy(peer.peer_addr, broadcastMac, sizeof(broadcastMac));
     peer.channel = wifiChannel;
@@ -107,7 +118,10 @@ void setup() {
         Serial.println("Send task initialization failed.");
         return;
     }
+    Serial.println("stage interrupt");
+    delay(20);
     attachInterrupt(digitalPinToInterrupt(inputPin), onContactRise, RISING);
+    Serial.println("Castanets ready");
 }
 
 void loop() {
@@ -117,15 +131,19 @@ void loop() {
         return;
     }
     const bool sent = xQueueReceive(sendResults, &result, pdMS_TO_TICKS(5)) == pdTRUE;
+    if (buzzerActive && millis() - buzzerStartMs >= buzzerDurationMs) {
+        ledcWrite(buzzerPin, 0);
+        buzzerActive = false;
+    }
     uint8_t grade;
     if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
         // ぴったりは全点灯、いいねは約10%、おしいは直ちに消灯する。
         const uint8_t brightness = grade == 1 ? 255 : grade == 2 ? 26 : 0;
-        analogWrite(ledPin, brightness);
+        ledcWrite(ledPin, brightness);
         ledStartMs = millis();
         ledActive = brightness != 0;
     } else if (ledActive && millis() - ledStartMs >= ledDurationMs) {
-        analogWrite(ledPin, 0);
+        ledcWrite(ledPin, 0);
         ledActive = false;
     }
     if (!sent) {
@@ -136,5 +154,7 @@ void loop() {
     } else {
         Serial.printf("ESP-NOW send error: %d\n", static_cast<int>(result));
     }
-    M5Capsule.Speaker.tone(buzzerFrequencyHz, buzzerDurationMs);
+    ledcWrite(buzzerPin, 128);
+    buzzerStartMs = millis();
+    buzzerActive = true;
 }
