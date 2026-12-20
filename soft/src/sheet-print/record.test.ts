@@ -50,8 +50,10 @@ const playAll = (played: Song) =>
       value,
     ]),
   );
-const points = ({ result }: ReturnType<typeof replay>) =>
-  result.parts.map(({ points, maxCombo, counts }) => ({ points, maxCombo, counts }));
+const points = ({ result }: ReturnType<typeof replay>) => [
+  result.points,
+  result.parts.map(({ points, maxCombo, counts }) => ({ points, maxCombo, counts })),
+];
 
 describe("recordOf", () => {
   it("演奏が始まる前は、記録がない", () => {
@@ -134,7 +136,7 @@ describe("encodeRecord", () => {
     expect(new Date(played.at).toDateString()).toBe(new Date(AT).toDateString());
   });
 
-  it("叩いた時刻を丸めても、判定と点数は変わらない", () => {
+  it("叩いた時刻を丸めても、判定の数と点数と最大コンボは変わらない", () => {
     for (const played of [song, mine]) {
       // おうえんパワーの境目を、ノーツの時刻に重ねる。
       const edges = createScore(played).entries.filter((_, index) => index % 50 === 10);

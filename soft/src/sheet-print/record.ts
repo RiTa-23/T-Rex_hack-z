@@ -80,7 +80,11 @@ export function replay(record: SheetRecord): Replay {
 /** 判定のついた打鍵。note は取ったノーツ (そのパートの何番目か)。空打ちには note も grade もない。 */
 type Stroke = Hit & { note?: number; grade?: HitGrade };
 
-type Played = Omit<SheetRecord, "hits"> & { strokes: Stroke[] };
+/** パートごとの点数と最大コンボ。PARTS の順。 */
+type Tally = { points: number; maxCombo: number };
+
+// tallies があれば、点数と最大コンボは数え直さずにそれを使う。
+type Played = Omit<SheetRecord, "hits"> & { strokes: Stroke[]; tallies?: Tally[] };
 
 // 打鍵を順に譜面に当てて、判定をつける。演奏中と同じ決め方 (controller/judge.ts)。
 function judge(song: Song, hits: Hit[]): Stroke[] {
@@ -103,7 +107,7 @@ function judge(song: Song, hits: Hit[]): Stroke[] {
     });
 }
 
-function replayOf({ song, strokes, powers, ranking, at }: Played): Replay {
+function replayOf({ song, strokes, powers, ranking, at, tallies }: Played): Replay {
   const score = createScore(song);
   const hits = toTimeline(strokes.map(({ time, part }) => ({ time, value: PARTS[part].id })));
   const judges = new Timeline<Judge>();
@@ -123,23 +127,24 @@ function replayOf({ song, strokes, powers, ranking, at }: Played): Replay {
   for (let index = 0; index + 1 < powers.length; index += 2) {
     pairs.push({ from: powers[index], until: powers[index + 1] });
   }
-  const result = summarize({ now: Infinity, judges, score }, pairs, ranking);
+  const counted = summarize({ now: Infinity, judges, score }, pairs, ranking);
+  if (!tallies) return { song, hits, judges, result: counted, at };
+  const result = {
+    ...counted,
+    points: tallies.reduce((sum, { points }) => sum + points, 0),
+    parts: counted.parts.map((part, index) => ({ ...part, ...tallies[index] })),
+  };
   return { song, hits, judges, result, at };
 }
 
 // URL に入れる記録は、QR のマスを減らすために、できるだけ短くする (書き方は pack.ts)。
-// 打鍵は、ノーツごとに判定と、早いか遅いかだけを書く。叩いた時刻は、その判定になる幅の真ん中に戻す。
-// 幅の中に点数の変わる境目があれば、どちら側かも書く (place)。
-// それでも点数が変わるときは、叩いた時刻をミリ秒で書く (precise)。
+// 打鍵は、ノーツごとに判定と、早いか遅いかだけを書く。叩いた時刻は、判定ごとに決めたずれ (OFFSETS) で戻す。
+// 戻した時刻から数え直すと点数が変わることがあるので、点数と最大コンボは数字で書く。おうえんパワーは、点数にしか使わないので書かない。
 // 空打ちは、EMPTY_MS ごとに 1 つまでにする。記録にした時刻は、日付だけを書く。
 
-/** 判定ごとの、ノーツからのずれの幅 (from 以上 to 以下) と、戻すときのずれ (at)。ノーツの時刻を丸めるぶん、幅は 1 ずつ広い。 */
-const BANDS = [
-  { from: -JUDGE_WINDOW_MS.perfect - 1, to: JUDGE_WINDOW_MS.perfect + 1, at: 0 },
-  { from: JUDGE_WINDOW_MS.perfect, to: JUDGE_WINDOW_MS.good + 1, at: 76 },
-  { from: JUDGE_WINDOW_MS.good, to: JUDGE_WINDOW_MS.miss + 1, at: 160 },
-];
 const GRADES: HitGrade[] = ["perfect", "good", "miss"];
+/** 戻すときの、ノーツからのずれ (ミリ秒)。GRADES の順。早ければ負にする。 */
+const OFFSETS = [0, 76, 160];
 const EMPTY_MS = 50;
 const DAY_MS = 86_400_000;
 const FIRST_DAY = Date.UTC(2026, 0, 1) / DAY_MS;
@@ -151,14 +156,9 @@ const MAX_LIST = 1000;
 /** 記録を、URL のパスに書ける文字列にする。 */
 export function encodeRecord(record: SheetRecord): string {
   const played = { ...record, strokes: judge(record.song, record.hits) };
-  const points = pointsOf(replayOf(played));
-  const rough = createWriter();
-  if (pointsOf(replayOf(transcode(rough, played, false))) === points) {
-    return toLetters(rough.finish());
-  }
-  const precise = createWriter();
-  transcode(precise, played, true);
-  return toLetters(precise.finish());
+  const writer = createWriter();
+  transcode(writer, { ...played, tallies: replayOf(played).result.parts });
+  return toLetters(writer.finish());
 }
 
 /** encodeRecord の逆。演奏に起こして返す。読めない文字列なら例外を投げる。 */
@@ -166,29 +166,27 @@ export function decodeRecord(text: string): Replay {
   return replayOf(transcode(createReader(fromLetters(text))));
 }
 
-function pointsOf({ result }: Replay): string {
-  return JSON.stringify(result.parts.map(({ points, maxCombo }) => [points, maxCombo]));
-}
-
 // 記録を io で書く、または読む。書くときは from を渡す。返すのは、読むほうが受け取る記録。
-function transcode(io: Coder, from?: Played, wantPrecise?: boolean): Played {
-  const precise = io.bit("precise", from && wantPrecise);
+function transcode(io: Coder, from?: Played): Played {
   const song = transcodeSong(io, from?.song);
   const at = atOf(io.count("day", from && dayOf(from.at)));
 
-  const powers: number[] = [];
-  const powerCount = io.count("powers", from?.powers.length);
   const rankCount = io.count("ranks", from?.ranking.length);
-  if (powerCount > MAX_LIST || rankCount > MAX_LIST) throw new Error("演奏の記録ではない");
-  for (let left = powerCount, last = 0; left > 0; left--) {
-    powers.push((last += io.count("power", from && from.powers[powers.length] - last)));
-  }
+  if (rankCount > MAX_LIST) throw new Error("演奏の記録ではない");
   const ranking: CheerRank[] = [];
   for (let left = rankCount; left > 0; left--) {
     const rank = from?.ranking[ranking.length];
     const points = io.count("points", rank && Math.max(0, Math.round(rank.points)));
     ranking.push({ name: io.text("name", rank?.name), points });
   }
+  // 点数は 0.5 きざみ (Good は Perfect の半分)。
+  const tallies = PARTS.map((_, part) => {
+    const tally = from?.tallies?.[part];
+    return {
+      points: io.count("tally", tally && Math.round(tally.points * 2)) / 2,
+      maxCombo: io.count("combo", tally?.maxCombo),
+    };
+  });
 
   const taken =
     from && new Map(from.strokes.map((stroke) => [`${stroke.part}:${stroke.note}`, stroke]));
@@ -196,7 +194,6 @@ function transcode(io: Coder, from?: Played, wantPrecise?: boolean): Played {
   for (const [part, notes] of notesOf(song).entries()) {
     // last は、ひとつ前のノーツの判定。上手い人は Perfect が続くので、出やすさを前の判定ごとに覚える。
     let last = 0;
-    const drafts: Draft[] = [];
     for (const [note, at] of notes.entries()) {
       const stroke = taken?.get(`${part}:${note}`);
       const ctx = `${part}${last}`;
@@ -208,14 +205,8 @@ function transcode(io: Coder, from?: Played, wantPrecise?: boolean): Played {
           ? 1
           : 2;
       last = rank + 1;
-      const anchor = Math.round(at);
-      const draft: Draft = { note, rank, anchor, early: false, actual: stroke?.time, time: 0 };
-      if (precise) draft.time = anchor + io.offset(`offset${rank}`, stroke && stroke.time - anchor);
-      else draft.early = rank > 0 && io.bit(`early${rank}`, stroke && stroke.time < anchor);
-      drafts.push(draft);
-    }
-    if (!precise) place(io, drafts, notes, powers);
-    for (const { time, note, rank } of drafts) {
+      const early = rank > 0 && io.bit(`early${rank}`, stroke && stroke.time < at);
+      const time = Math.round(at) + (early ? -OFFSETS[rank] : OFFSETS[rank]);
       strokes.push({ time, part, note, grade: GRADES[rank] });
     }
 
@@ -234,49 +225,14 @@ function transcode(io: Coder, from?: Played, wantPrecise?: boolean): Played {
     }
   }
   if (io.tree("end", 8, from && END) !== END) throw new Error("演奏の記録ではない");
-  return { song, strokes: strokes.sort((a, b) => a.time - b.time), powers, ranking, at };
-}
-
-/** 書いている途中の打鍵。anchor はノーツの時刻 (丸めたもの)、actual はじっさいに叩いた時刻 (書くときだけ)、time は戻す時刻。 */
-type Draft = {
-  note: number;
-  rank: number;
-  anchor: number;
-  early: boolean;
-  actual: number | undefined;
-  time: number;
-};
-
-// 1 パートぶんの打鍵の、戻す時刻を決める。notes はそのパートのノーツの時刻。
-// 判定の幅の中に、点数の変わる境目があれば、どちら側かを書く。境目は、おうえんパワーの始まりと終わりと、
-// 叩かれなかったノーツが Pass になる時刻 (コンボが切れるのが、その打鍵の前か後かが変わる)。
-// ひとつ前の打鍵と幅が重なるときは、どちらが先かも書く。
-function place(io: Coder, drafts: Draft[], notes: number[], powers: number[]) {
-  const taken = new Set(drafts.map(({ note }) => note));
-  const passes = notes
-    .filter((_, note) => !taken.has(note))
-    .map((at) => Math.floor(at + JUDGE_WINDOW_MS.miss) + 1);
-  const edges = [...powers, ...passes].sort((a, b) => a - b);
-  let before: { to: number; time: number; actual: number | undefined } | undefined;
-  for (const draft of drafts) {
-    const { rank, anchor, early, actual } = draft;
-    const band = BANDS[rank];
-    let from = anchor + (early ? -band.to : band.from);
-    let to = anchor + (early ? -band.from : band.to);
-    for (const edge of edges) {
-      if (edge <= from || to < edge) continue;
-      if (io.bit(`edge${rank}`, actual === undefined ? undefined : actual >= edge)) from = edge;
-      else to = edge - 1;
-    }
-    let time = Math.min(to, Math.max(from, anchor + (early ? -band.at : band.at)));
-    if (before && from <= before.to) {
-      const later = actual === undefined ? undefined : actual >= (before.actual ?? 0);
-      if (io.bit("later", later)) time = Math.min(to, Math.max(time, before.time + 1));
-      else time = Math.max(from, Math.min(time, before.time - 1));
-    }
-    before = { to, time, actual };
-    draft.time = time;
-  }
+  return {
+    song,
+    strokes: strokes.sort((a, b) => a.time - b.time),
+    powers: [],
+    ranking,
+    at,
+    tallies,
+  };
 }
 
 // 用意してある曲は、何番目の曲かだけ。じぶんの曲は、開く端末に曲がないので、譜面と背景の波の調子ごと。
