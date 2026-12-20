@@ -412,7 +412,7 @@ function DeleteConfirm({
       role="dialog"
       aria-modal="true"
       aria-label={`「${title}」を けす?`}
-      className="fixed inset-0 flex items-center justify-center bg-ink/40"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40"
     >
       <div className="flex flex-col items-center gap-[4vh] rounded-[3vw] border-[6px] px-[5vw] py-[5vh] border-ink bg-paper">
         <p className="text-[min(6vh,3.4vw)] font-bold whitespace-nowrap">「{title}」を けす?</p>
