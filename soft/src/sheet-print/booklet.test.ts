@@ -8,8 +8,8 @@ const names = (sheet: Panel[]) =>
 
 describe("bookletOf", () => {
   it("下の段に裏表紙・表紙・1・2 ページ目、上の段に逆さまで後ろのページを置く", () => {
-    const [sheet] = bookletOf(5);
-    expect(names(sheet)).toEqual(["colophon", 4, 3, 2, "back", "cover", 0, 1]);
+    const [sheet] = bookletOf(4);
+    expect(names(sheet)).toEqual(["colophon", "result", 3, 2, "back", "cover", 0, 1]);
     expect(sheet.map(({ flipped }) => flipped)).toEqual([
       true,
       true,
@@ -22,16 +22,25 @@ describe("bookletOf", () => {
     ]);
   });
 
-  it("あまったページは、奥付の前を白にする", () => {
-    const sheets = bookletOf(3);
+  it("リザルトは楽譜のすぐあとに置き、あまったページは奥付の前を白にする", () => {
+    const sheets = bookletOf(2);
     expect(sheets).toHaveLength(1);
-    expect(names(sheets[0])).toEqual(["colophon", "blank", "blank", 2, "back", "cover", 0, 1]);
+    expect(names(sheets[0])).toEqual([
+      "colophon",
+      "blank",
+      "blank",
+      "result",
+      "back",
+      "cover",
+      0,
+      1,
+    ]);
   });
 
   it("1 枚に入りきらなければ紙を足し、奥付と裏表紙は最後の紙に置く", () => {
-    const sheets = bookletOf(6);
+    const sheets = bookletOf(5);
     expect(sheets).toHaveLength(2);
-    expect(names(sheets[0])).toEqual([5, 4, 3, 2, "blank", "cover", 0, 1]);
+    expect(names(sheets[0])).toEqual(["result", 4, 3, 2, "blank", "cover", 0, 1]);
     expect(names(sheets[1])).toEqual([
       "colophon",
       "blank",
@@ -52,7 +61,7 @@ describe("bookletOf", () => {
       "blank",
       "back",
       "cover",
-      "blank",
+      "result",
       "blank",
     ]);
   });

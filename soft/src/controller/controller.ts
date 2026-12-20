@@ -110,7 +110,7 @@ export async function createController(
   });
   // 演奏した楽譜を、印刷する画面 (/sheet) で開く。別のタブで開くので、応援しているスマホはつながったままになる。
   const openSheet = async () => {
-    const record = recordOf({ hits, phases }, song, clock.elapsed());
+    const record = recordOf({ hits, phases, cheers }, song, clock.elapsed(), Date.now());
     if (record) window.open(`/sheet#${await encodeRecord(record)}`, "_blank");
   };
   // 楽器がないときは Escape で戻る。

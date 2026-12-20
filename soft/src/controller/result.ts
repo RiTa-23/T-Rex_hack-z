@@ -1,7 +1,8 @@
 import { PARTS, type Part, type PartId } from "#/config";
-import { cheerPowers } from "#/cheer/gauge";
+import { cheerPowers, type CheerPower } from "#/cheer/gauge";
+import type { CheerRank } from "#/cheer/protocol";
 import { isMissed } from "#/controller/judge";
-import { bestParts, tallyPart, teamPoints } from "#/controller/points";
+import { bestParts, tallyPart } from "#/controller/points";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 
 export function hitPercentage(hits: number, totalNotes: number): number {
@@ -11,7 +12,10 @@ export function hitPercentage(hits: number, totalNotes: number): number {
   return (hits / totalNotes) * 100;
 }
 
-export function teamHitPercentage(state: ReadonlyPlayState): number {
+/** 集計に使う、演奏の記録。 */
+type Played = Pick<ReadonlyPlayState, "now" | "judges" | "score">;
+
+export function teamHitPercentage(state: Played): number {
   let hits = 0;
   for (const { value } of state.judges.entries) {
     if (value.grade === "perfect" || value.grade === "good") {
@@ -23,7 +27,7 @@ export function teamHitPercentage(state: ReadonlyPlayState): number {
   return hitPercentage(hits, totalNotes);
 }
 
-export function countPartJudges(state: ReadonlyPlayState, part: PartId) {
+export function countPartJudges(state: Played, part: PartId) {
   const counts = { perfect: 0, good: 0, miss: 0 };
   for (const { value } of state.judges.entries) {
     if (value.part === part) {
@@ -34,16 +38,23 @@ export function countPartJudges(state: ReadonlyPlayState, part: PartId) {
 }
 
 export function generateResult(state: ReadonlyPlayState) {
+  return summarize(state, cheerPowers(state), state.cheers.entries.at(-1)?.value.ranking ?? []);
+}
+
+// 演奏の記録を集計する。powers は出たおうえんパワー、ranking は会場の応援のランキング。
+// 印刷する楽譜 (sheet-print) は、応援の記録を持たないので、こちらを直接使う。
+export function summarize(state: Played, powers: CheerPower[], ranking: CheerRank[]) {
+  const parts = PARTS.map((part) => generatePartResult(state, part, powers));
   return {
     percentage: teamHitPercentage(state),
-    points: teamPoints(state),
+    points: parts.reduce((sum, { points }) => sum + points, 0),
     best: bestParts(state),
-    ranking: state.cheers.entries.at(-1)?.value.ranking ?? [],
-    parts: PARTS.map((part) => generatePartResult(state, part)),
+    ranking,
+    parts,
   };
 }
 
-function generatePartResult(state: ReadonlyPlayState, part: Part) {
+function generatePartResult(state: Played, part: Part, powers: CheerPower[]) {
   const counts = countPartJudges(state, part.id);
   const totalNotes = state.score.entries.filter(({ value }) => value === part.id).length;
   let combo = 0;
@@ -57,7 +68,7 @@ function generatePartResult(state: ReadonlyPlayState, part: Part) {
   const complete = totalNotes > 0 && counts.perfect + counts.good + counts.miss === totalNotes;
   return {
     part,
-    points: tallyPart(state, part.id, cheerPowers(state)).points,
+    points: tallyPart(state, part.id, powers).points,
     maxCombo,
     fc: complete && counts.miss === 0,
     ap: complete && counts.perfect === totalNotes,
@@ -66,4 +77,4 @@ function generatePartResult(state: ReadonlyPlayState, part: Part) {
   };
 }
 
-export type ResultSummary = ReturnType<typeof generateResult>;
+export type ResultSummary = ReturnType<typeof summarize>;

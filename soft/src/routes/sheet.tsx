@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import logo from "#/assets/logo/logo-1.png";
-import { FONT_FAMILY, LOGO, SHEET_PRINT } from "#/config";
+import { FONT_FAMILY, JUDGE_EFFECT, LOGO, RESULT, SHEET_PRINT } from "#/config";
+import type { ResultSummary } from "#/controller/result";
+import { resultPraise } from "#/controller/result-praise";
 import { loadFont } from "#/renderer/pixi/font";
 import { showsArtist, type Song } from "#/score/chart";
 import { bookletOf, type BookPage } from "#/sheet-print/booklet";
@@ -11,7 +13,7 @@ import { bookletOf, type BookPage } from "#/sheet-print/booklet";
 // 演奏の画面で、終わったあとに P を押すと開く。
 export const Route = createFileRoute("/sheet")({ component: Sheet });
 
-type Loaded = { song: Song; urls: string[] };
+type Loaded = { song: Song; urls: string[]; result: ResultSummary; at: number };
 
 function Sheet() {
   const [loaded, setLoaded] = useState<Loaded>();
@@ -29,7 +31,7 @@ function Sheet() {
         const [rendered] = await Promise.all([renderSheetPages(played), loadFont()]);
         if (disposed) return rendered.release();
         release = rendered.release;
-        setLoaded({ song: played.song, urls: rendered.urls });
+        setLoaded({ ...played, urls: rendered.urls });
       } catch {
         if (!disposed) setFailed(true);
       }
@@ -58,7 +60,7 @@ function Sheet() {
   );
 }
 
-function Page({ page, song, urls }: { page: BookPage } & Loaded) {
+function Page({ page, song, urls, result, at }: { page: BookPage } & Loaded) {
   switch (page.kind) {
     case "cover":
       return (
@@ -71,17 +73,95 @@ function Page({ page, song, urls }: { page: BookPage } & Loaded) {
       return (
         <img className="sheet-score" src={urls[page.page]} alt={`がくふ ${page.page + 1} ページ`} />
       );
+    case "result":
+      return <Result result={result} />;
     case "colophon":
-      return (
-        <div className="sheet-colophon">
-          <p>{song.title}</p>
-          {showsArtist(song) && <p>音楽：{song.artist}</p>}
-          <p>{SHEET_PRINT.team}</p>
-        </div>
-      );
+      return <Colophon song={song} at={at} />;
     case "back":
       return <div className="sheet-cover" />;
     case "blank":
       return null;
   }
+}
+
+// リザルト。プレイ画面のリザルトと同じ数字を、1 ページにまとめる。
+function Result({ result }: { result: ResultSummary }) {
+  const grades = ["perfect", "good", "miss"] as const;
+  return (
+    <div className="sheet-result">
+      <p className="sheet-result-title">{RESULT.title.text}</p>
+      <p className="sheet-result-score">
+        {RESULT.score.label}
+        {Math.round(result.points).toLocaleString()}
+      </p>
+      <p>{resultPraise(result).text}</p>
+      <ul>
+        {result.parts.map(({ part, points, maxCombo, counts }) => {
+          const judged = counts.perfect + counts.good + counts.miss;
+          return (
+            <li key={part.id}>
+              <img src={part.frames[0]} alt="" />
+              <div>
+                <p className="sheet-result-part">
+                  <span>{part.name}</span>
+                  <span>{Math.round(points).toLocaleString()}</span>
+                </p>
+                <p>
+                  {RESULT.partStats.combo} {maxCombo}
+                </p>
+                <p className="sheet-result-grades">
+                  {grades.map((grade) => (
+                    <span key={grade}>
+                      {JUDGE_EFFECT.grades[grade].word}{" "}
+                      {judged > 0 ? Math.round((counts[grade] / judged) * 100) : 0}%
+                    </span>
+                  ))}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {result.ranking.length > 0 && (
+        <div className="sheet-result-ranking">
+          <p>{RESULT.ranking.title.text}</p>
+          <ol>
+            {result.ranking.map(({ name, points }, index) => (
+              <li key={index}>
+                <span>
+                  {index + 1}. {name}
+                </span>
+                <span>{points.toLocaleString()}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// 奥付。本の終わりに、曲の名前と、演奏した日・作者・発行したチームを書く。
+function Colophon({ song, at }: { song: Song; at: number }) {
+  const date = new Date(at);
+  return (
+    <div className="sheet-colophon">
+      <p>{LOGO.name}</p>
+      <p className="sheet-colophon-title">{song.title}</p>
+      <dl>
+        <dt>演奏日</dt>
+        <dd>
+          {date.getFullYear()}年{date.getMonth() + 1}月{date.getDate()}日
+        </dd>
+        {showsArtist(song) && (
+          <>
+            <dt>音楽</dt>
+            <dd>{song.artist}</dd>
+          </>
+        )}
+        <dt>発行</dt>
+        <dd>{SHEET_PRINT.team}</dd>
+      </dl>
+    </div>
+  );
 }

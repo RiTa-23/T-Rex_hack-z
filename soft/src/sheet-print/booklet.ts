@@ -1,13 +1,14 @@
 // 楽譜を、紙を 8 つに折って作る本に割りつける。
 //
 // 紙は A4 を横に置いて、片面だけに刷る。横に 4 つ・縦に 2 つの 8 コマに折り、真ん中の折り目に切り込みを入れてたたむと、8 ページの本になる。
-// 本の 1 ページが、楽譜の 1 ページ (16 小節)。最初が表紙、最後が裏表紙、そのひとつ前が奥付。
+// 本の 1 ページが、楽譜の 1 ページ (16 小節)。最初が表紙、楽譜のあとにリザルト、最後が裏表紙、そのひとつ前が奥付。
 // 1 枚に入りきらなければ紙を足す。2 枚目からは、前の紙の本のうしろに重ねて 1 冊にする。あまったページは白のまま、奥付の前に置く。
 
 /** 本の 1 ページ。score の page は、楽譜の何ページ目か (0 から数える)。 */
 export type BookPage =
   | { kind: "cover" }
   | { kind: "score"; page: number }
+  | { kind: "result" }
   | { kind: "blank" }
   | { kind: "colophon" }
   | { kind: "back" };
@@ -27,12 +28,13 @@ export function bookletOf(scorePages: number): Panel[][] {
     kind: "score",
     page,
   }));
-  // 表紙・奥付・裏表紙の 3 ページを足して、紙の枚数を決める。
-  const sheets = Math.max(1, Math.ceil((scores.length + 3) / PER_SHEET));
-  const blanks = sheets * PER_SHEET - scores.length - 3;
+  // 表紙・リザルト・奥付・裏表紙の 4 ページを足して、紙の枚数を決める。
+  const sheets = Math.ceil((scores.length + 4) / PER_SHEET);
+  const blanks = sheets * PER_SHEET - scores.length - 4;
   const book: BookPage[] = [
     { kind: "cover" },
     ...scores,
+    { kind: "result" },
     ...Array.from({ length: blanks }, (): BookPage => ({ kind: "blank" })),
     { kind: "colophon" },
     { kind: "back" },
