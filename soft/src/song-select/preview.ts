@@ -1,4 +1,5 @@
 import { SONG_PREVIEW } from "#/config";
+import { toSpeaker } from "#/settings/speaker";
 import { onVolumeChange, volumeGain } from "#/settings/volume";
 import { cutExcerpt, findHighlight } from "#/song-select/highlight";
 
@@ -87,7 +88,7 @@ export function createPreview(): Preview {
     const volume = new GainNode(context, {
       gain: SONG_PREVIEW.volume * target.gain * volumeGain("bgm"),
     });
-    volume.connect(context.destination);
+    toSpeaker("bgm", volume);
     // 切り出した波形には入りと終わりのフェードが入っているので、そのまま繰り返せばよい。
     const source = new AudioBufferSourceNode(context, { buffer: excerpt.buffer, loop: true });
     source.connect(volume);

@@ -3,6 +3,7 @@ import { createLowpass } from "#/ultrasonic/lowpass";
 import type { Phase } from "#/controller/phase";
 import { planMusic } from "#/renderer/sound/music-plan";
 import type { Song } from "#/score/chart";
+import { toSpeaker } from "#/settings/speaker";
 import { volumeGain } from "#/settings/volume";
 import type { IReadonlyTimeline } from "#/timeline/timeline";
 
@@ -23,9 +24,9 @@ export async function createMusic(song: Song, { lowpass = false } = {}): Promise
     if (lowpass) {
       const filter = createLowpass(context);
       volume.connect(filter.input);
-      filter.output.connect(context.destination);
+      toSpeaker("bgm", filter.output);
     } else {
-      volume.connect(context.destination);
+      toSpeaker("bgm", volume);
     }
     const buffer = await load(context, song.music);
     let scheduled = false;
