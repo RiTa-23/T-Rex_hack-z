@@ -8,7 +8,7 @@ import type { Song } from "#/score/chart";
 import { encodeRecord, recordOf } from "#/sheet-print/record";
 
 // 演奏した楽譜を印刷する画面 (/sheet) の QR。リザルトの左上に出す。
-// 演奏の記録を URL に入れるので、リザルトが出たときに 1 度だけ作る。作り終わるまでと、長すぎて QR に入りきらないときは出さない。
+// 演奏の記録を URL に入れるので、リザルトが出たときに 1 度だけ作る。長すぎて QR に入りきらないときは出さない。
 export function createSheetCode(state: ReadonlyPlayState, song: Song) {
   const { x, y, panel, size, label } = RESULT.sheetCode;
   const card = new Graphics()
@@ -22,12 +22,12 @@ export function createSheetCode(state: ReadonlyPlayState, song: Song) {
   const view = new Container({ children: [card, word], visible: false });
   view.position.set(x, y);
 
-  const build = async () => {
+  const build = () => {
     const record = recordOf(state, song, state.now, Date.now());
     if (!record) return;
-    const url = `${window.location.origin}/sheet#${await encodeRecord(record)}`;
-    if (view.destroyed) return;
-    // URL が長いので、マスが少なく済む設定にする。画面に出すだけなので、汚れには強くなくてよい。
+    // 全部を大文字と数字と記号だけにすると、同じ長さでも QR のマスが少なく済む。
+    const url = `${window.location.origin}/sheet/${encodeRecord(record)}`.toUpperCase();
+    // 画面に出すだけなので、汚れには強くなくてよい。
     const code = drawCode(url, size, "L");
     code.position.set(-size / 2, panel.height - size - (panel.width - size) / 2);
     view.addChild(code);
@@ -44,7 +44,11 @@ export function createSheetCode(state: ReadonlyPlayState, song: Song) {
     show: () => {
       if (started || !latestPhaseOf(state.phases, "result", state.now)) return;
       started = true;
-      build().catch(() => {});
+      try {
+        build();
+      } catch {
+        // QR に入りきらない。
+      }
     },
   };
 }

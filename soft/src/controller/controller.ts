@@ -109,9 +109,9 @@ export async function createController(
     if (isAllBack({ hits, phases }, time)) onBack();
   });
   // 演奏した楽譜を、印刷する画面 (/sheet) で開く。別のタブで開くので、応援しているスマホはつながったままになる。
-  const openSheet = async () => {
+  const openSheet = () => {
     const record = recordOf({ hits, phases, cheers }, song, clock.elapsed(), Date.now());
-    if (record) window.open(`/sheet#${await encodeRecord(record)}`, "_blank");
+    if (record) window.open(`/sheet/${encodeRecord(record)}`, "_blank");
   };
   // 楽器がないときは Escape で戻る。
   const onKeyDown = (event: KeyboardEvent) => {
@@ -120,7 +120,7 @@ export async function createController(
     // ブラウザの印刷 (⌘P) は横取りしない。
     const plain = !event.metaKey && !event.ctrlKey && !event.repeat;
     if (event.code === SHEET_PRINT.key && plain && latestPhaseOf(phases, "finished", now)) {
-      void openSheet();
+      openSheet();
     }
   };
   window.addEventListener("keydown", onKeyDown);

@@ -9,9 +9,9 @@ import { showsArtist, type Song } from "#/score/chart";
 import { bookletOf, type BookPage } from "#/sheet-print/booklet";
 
 // 演奏した楽譜を、紙を 8 つに折って作る本の形に並べて出す。印刷すると (⌘P)、A4 の横で紙 1 枚ずつになる。
-// 割りつけは src/sheet-print/booklet.ts。演奏の記録は URL の # のあとに入っている (src/sheet-print/record.ts)。
+// 割りつけは src/sheet-print/booklet.ts。演奏の記録は URL の /sheet/ のあとに入っている (src/sheet-print/record.ts)。
 // 演奏の画面で、終わったあとに P を押すと開く。
-export const Route = createFileRoute("/sheet")({ component: Sheet });
+export const Route = createFileRoute("/sheet/$")({ component: Sheet });
 
 type Loaded = { song: Song; urls: string[]; result: ResultSummary; at: number };
 
@@ -25,9 +25,10 @@ function Sheet() {
 
     void (async () => {
       try {
-        const { decodeRecord, replay } = await import("#/sheet-print/record");
+        const { decodeRecord } = await import("#/sheet-print/record");
         const { renderSheetPages } = await import("#/sheet-print/render");
-        const played = replay(await decodeRecord(window.location.hash.slice(1)));
+        // QR は大文字の URL (/SHEET/...) なので、最初の区切りの名前は見ない。
+        const played = decodeRecord(window.location.pathname.split("/").slice(2).join("/"));
         const [rendered] = await Promise.all([renderSheetPages(played), loadFont()]);
         if (disposed) return rendered.release();
         release = rendered.release;
