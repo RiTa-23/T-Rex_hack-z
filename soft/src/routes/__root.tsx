@@ -6,6 +6,7 @@ import appleTouchIcon from "#/assets/favicon/apple-touch-icon.png";
 // 小さい絵は HTML に埋め込まれてしまうので、?no-inline でファイルのまま配る。
 import favicon32 from "#/assets/favicon/favicon-32.png?no-inline";
 import favicon from "#/assets/favicon/favicon.svg?no-inline";
+import { LOGO } from "#/config";
 
 import appCss from "../styles.css?url";
 
@@ -20,7 +21,7 @@ export const Route = createRootRoute({
         content: "width=device-width, initial-scale=1",
       },
       {
-        title: "T-Rex hack-z",
+        title: LOGO.name,
       },
     ],
     links: [
