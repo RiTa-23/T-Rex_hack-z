@@ -32,8 +32,8 @@ export function createJoinCode(state: ReadonlyPlayState, url: string, toggle: Jo
 }
 
 // 読み取りに要るまわりの余白は、qrModules が QR の一部として空けておく。
-function drawCode(url: string, size: number) {
-  const { data, size: cells } = qrModules(url);
+export function drawCode(url: string, size: number, ecc?: "L" | "M") {
+  const { data, size: cells } = qrModules(url, ecc);
   const cell = size / cells;
   const code = new Graphics();
   for (const [row, line] of data.entries()) {

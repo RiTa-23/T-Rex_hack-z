@@ -8,16 +8,18 @@ import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { countRatio } from "#/renderer/pixi/dance";
 import { coverScreen } from "#/renderer/pixi/fit";
 import { createResultPart } from "#/renderer/pixi/result-part";
+import { createSheetCode } from "#/renderer/pixi/sheet-code";
 import { createOutlinedText, createText, fitText } from "#/renderer/pixi/text";
 import type { Song } from "#/score/chart";
 
 // リザルト。「おしまい!」のあとに、プレイ画面をまるごと覆って出す。
-// 上に「ゲームクリア!」とチームの点、下に踊るキャラ、右上に会場の応援のランキング。
+// 上に「ゲームクリア!」とチームの点、下に踊るキャラ、右上に会場の応援のランキング、左上に楽譜を印刷する画面の QR。
 // 中身は設計上の画面 (FullHD) の座標で組む。下地だけは、見えている範囲の端まで敷く。
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
 export async function createResult(renderer: Renderer, state: ReadonlyPlayState, song: Song) {
   const words = createWords();
   const ranking = createRanking();
+  const sheetCode = createSheetCode(state, song);
   const parts = await Promise.all(PARTS.map((part) => createResultPart(part, state, song)));
 
   // キャラはプレイ画面と同じ位置に立たせ、足元の高さと画面の中央を動かさずに寄る。
@@ -34,7 +36,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState,
   stage.scale.set(DANCE.zoom);
 
   const view = new Container({
-    children: [createBackdrop(renderer), words.view, stage, ranking.view],
+    children: [createBackdrop(renderer), words.view, stage, ranking.view, sheetCode.view],
   });
   view.visible = false;
   view.onRender = () => {
@@ -49,6 +51,7 @@ export async function createResult(renderer: Renderer, state: ReadonlyPlayState,
     words.show(result.points, beat, rate, since);
     for (const [index, part] of parts.entries()) part.show(result.parts[index], beat, rate);
     ranking.show(result.ranking);
+    sheetCode.show();
   };
   return view;
 }

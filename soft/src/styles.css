@@ -141,3 +141,175 @@ body {
   outline: 2px solid var(--color-ink);
   outline-offset: 6px;
 }
+
+/*
+ * 演奏した楽譜を印刷する画面 (/sheet)。A4 を横に置いた紙を、8 つに折る本の形に並べる。
+ * 画面では紙を縦に並べ、印刷では紙いっぱいに 1 枚ずつ出す。1 コマが本の 1 ページ (A7 の縦)。
+ */
+@page sheet {
+  size: A4 landscape;
+  margin: 0;
+}
+
+.sheet-print {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+.sheet-paper {
+  display: grid;
+  grid-template: repeat(2, 1fr) / repeat(4, 1fr);
+  width: 100%;
+  max-width: 1485px;
+  aspect-ratio: 297 / 210;
+  background: var(--color-white);
+}
+
+/* 字の大きさは、コマの幅に合わせる (cqw)。 */
+.sheet-panel {
+  container-type: size;
+  overflow: hidden;
+}
+
+.sheet-score {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sheet-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8cqw;
+  height: 100%;
+  padding: 10cqw;
+  background: var(--color-paper);
+  font-size: 7.5cqw;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* リザルト。上にチームの点、下にパートごとの数字と、会場の応援のランキング。 */
+.sheet-result {
+  display: flex;
+  flex-direction: column;
+  gap: 2cqw;
+  height: 100%;
+  padding: 7cqw;
+  font-size: 3.4cqw;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.sheet-result-title {
+  font-size: 6cqw;
+}
+
+.sheet-result-score {
+  font-size: 10cqw;
+  line-height: 1.1;
+  color: var(--color-accent);
+}
+
+.sheet-result ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2cqw;
+  margin-top: 2cqw;
+  text-align: left;
+}
+
+.sheet-result ul li {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+}
+
+.sheet-result ul img {
+  width: 16cqw;
+}
+
+.sheet-result ul div {
+  flex: 1;
+}
+
+.sheet-result-part,
+.sheet-result ol li {
+  display: flex;
+  justify-content: space-between;
+}
+
+.sheet-result-part {
+  font-size: 5cqw;
+}
+
+.sheet-result-grades {
+  display: flex;
+  justify-content: space-between;
+  font-size: 3cqw;
+  white-space: nowrap;
+}
+
+.sheet-result-ranking {
+  margin-top: auto;
+  padding-top: 2cqw;
+  font-size: 3cqw;
+  line-height: 1.2;
+  border-top: 0.4cqw solid var(--color-ink);
+}
+
+/* 奥付。ページの下に寄せ、上下に線を引いて、項目と中身を 2 列に並べる。 */
+.sheet-colophon {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1.5cqw;
+  height: 100%;
+  padding: 12cqw 10cqw;
+  font-size: 3.6cqw;
+}
+
+.sheet-colophon-title {
+  font-size: 6cqw;
+}
+
+.sheet-colophon dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 1.5cqw 5cqw;
+  margin-top: 3cqw;
+  padding: 4cqw 0;
+  border-block: 0.4cqw solid var(--color-ink);
+}
+
+@media print {
+  .sheet-print {
+    display: block;
+    page: sheet;
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+
+  /* 紙の大きさは端数があるので、縦横比に任せると少しはみ出して白い紙がはさまる。紙ちょうどの大きさにする。 */
+  .sheet-paper {
+    max-width: none;
+    height: 100vh;
+    aspect-ratio: auto;
+    break-inside: avoid;
+  }
+
+  /* 開発中だけ出る TanStack Devtools は、置いたままだと白い紙が 1 枚増える。 */
+  [data-testid="tanstack_devtools"] {
+    display: none !important;
+  }
+}

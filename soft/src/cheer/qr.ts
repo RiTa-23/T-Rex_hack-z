@@ -5,8 +5,9 @@ export type QrModules = { data: boolean[][]; size: number };
 
 // 読み取りには、まわりに 4 マスの余白が要る。QR の一部として空けておき、URL の長さでマスの数が変わっても保つ。
 // ゲーム画面の QR と参加用の QR (/join) で、同じ読み取りやすさにする。
-export function qrModules(url: string): QrModules {
-  const { data, size } = encode(url, { ecc: "M", border: 4 });
+// ecc は、汚れや欠けをどれだけ直せるか。低いほど、同じ長さの URL でもマスが少なく済む。入りきらない長さなら例外を投げる。
+export function qrModules(url: string, ecc: "L" | "M" = "M"): QrModules {
+  const { data, size } = encode(url, { ecc, border: 4 });
   return { data, size };
 }
 

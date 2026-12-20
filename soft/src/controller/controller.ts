@@ -5,12 +5,12 @@ import type { CheerTally } from "#/cheer/protocol";
 import { cheerUrl } from "#/cheer/room-name";
 import { stageOf } from "#/cheer/stage";
 import { createClock } from "#/clock/clock";
-import { COLORS, CUE_LATE_MS, ULTRASONIC, type PartId } from "#/config";
+import { COLORS, CUE_LATE_MS, SHEET_PRINT, ULTRASONIC, type PartId } from "#/config";
 import { canGoBack, isAllBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type HitGrade, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
-import { phaseAt } from "#/controller/phase";
+import { latestPhaseOf, phaseAt } from "#/controller/phase";
 import { isAllReady } from "#/controller/ready";
 import { skipToResult, type ResultSkip } from "#/controller/skip";
 import { startGame } from "#/controller/start";
@@ -20,6 +20,7 @@ import { createMusic } from "#/renderer/sound/music";
 import { createSound } from "#/renderer/sound/sound";
 import { createPlayStore } from "#/play-store/play-store";
 import type { Song } from "#/score/chart";
+import { encodeRecord, recordOf } from "#/sheet-print/record";
 import { Timeline } from "#/timeline/timeline";
 import { createBeacon } from "#/ultrasonic/beacon";
 
@@ -107,9 +108,20 @@ export async function createController(
     // リザルトのあとは、始めるときと同じく、全パートが叩いたら曲を選ぶ画面へ戻る。
     if (isAllBack({ hits, phases }, time)) onBack();
   });
+  // 演奏した楽譜を、印刷する画面 (/sheet) で開く。別のタブで開くので、応援しているスマホはつながったままになる。
+  const openSheet = async () => {
+    const record = recordOf({ hits, phases, cheers }, song, clock.elapsed(), Date.now());
+    if (record) window.open(`/sheet#${await encodeRecord(record)}`, "_blank");
+  };
   // 楽器がないときは Escape で戻る。
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.code === "Escape" && canGoBack(phases, clock.elapsed())) onBack();
+    const now = clock.elapsed();
+    if (event.code === "Escape" && canGoBack(phases, now)) onBack();
+    // ブラウザの印刷 (⌘P) は横取りしない。
+    const plain = !event.metaKey && !event.ctrlKey && !event.repeat;
+    if (event.code === SHEET_PRINT.key && plain && latestPhaseOf(phases, "finished", now)) {
+      void openSheet();
+    }
   };
   window.addEventListener("keydown", onKeyDown);
 

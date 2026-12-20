@@ -21,6 +21,17 @@ export const RESULT = {
    * リザルトが出てから waitMs が過ぎるまでは戻らず、それより前に叩いたぶんも数えない。
    */
   back: { waitMs: 2700 },
+  /**
+   * 演奏した楽譜を印刷する画面 (/sheet) の QR。画面の左上に、右上のランキングと向かい合わせに出す。
+   * x は札の中央、y は札の上端。size は QR の一辺で、読み取りに要るまわりの余白も含む。label の y は札の上端から文字の中心まで。
+   */
+  sheetCode: {
+    x: 214,
+    y: 53,
+    panel: { width: 216, height: 234, radius: 24 },
+    size: 188,
+    label: { text: "えんそうの がくふ", y: 21, fontSize: 20 },
+  },
   /** 戻り方の案内。リザルトが出てから afterMs 後に、画面の下に出す。 */
   next: {
     text: "がっきを たたいて つぎへ!",

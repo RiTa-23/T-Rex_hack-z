@@ -4,7 +4,7 @@ import type { Grade } from "#/controller/judge";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import type { Song } from "#/score/chart";
-import { barAt, pageStartMs, sheetPlace } from "#/score/sheet";
+import { barAt, pageStartMs, sheetPlace, type SheetLayout } from "#/score/sheet";
 import type { ITimelineEntry } from "#/timeline/timeline";
 import { easeOut, lerp, pop } from "./easing";
 import { noise } from "./hand-draw";
@@ -20,23 +20,13 @@ import { createSheetMarks } from "./sheet-marks";
 // 場所は叩いた時刻から決め、姿は叩いてからの経過だけで決まるので、こちらでは何も覚えない。
 export function createSheet(state: ReadonlyPlayState, song: Song) {
   const view = new Container({ children: [createStaff()] });
-  // 五線の 4 つの間に、高い音のパートから順に上から置く。
-  const kinds = PARTS.map((part, index) => ({
-    ...createSheetMarks(view, part),
-    space: PARTS.length - 1 - index,
-    receptorX: partLeft(index) + PART.width / 2,
-  }));
-  view.on("destroyed", () => kinds.forEach((kind) => kind.destroy()));
+  const kinds = createKinds(view);
 
   view.onRender = () => {
     const marks = marksOnScreen(state, song);
     const grades = gradesOf(state, marks);
     for (const { part, space, receptorX, takeFlowers, takeDots } of kinds) {
-      const mine = marks
-        .filter(({ hit }) => hit.value === part.id)
-        .map((mark) => ({ ...mark, grade: grades.get(keyOf(mark.hit)) }));
-      const good = mine.filter(({ grade }) => grade === "perfect" || grade === "good");
-      const bad = mine.filter(({ grade }) => grade !== "perfect" && grade !== "good");
+      const { good, bad } = split(marks, grades, part.id);
       const flowers = takeFlowers(good.length);
       for (const [index, mark] of good.entries()) {
         apply(flowers[index].view, mark, space, state);
@@ -48,6 +38,61 @@ export function createSheet(state: ReadonlyPlayState, song: Song) {
   };
 
   return view;
+}
+
+/** 五線の並べ方。段の数と 1 段の小節の数、段の左端と右端の x、1 段目のいちばん上の線の y、段と段の間、線と線の間。 */
+export type StaffLayout = SheetLayout & {
+  x: readonly [number, number];
+  top: number;
+  rowGap: number;
+  lineGap: number;
+};
+
+// 楽譜の page ページ目 (0 から数える) を、そのページを演奏しおえたときの姿で描く。動かない。印刷に使う。
+// hits と judges の time は、演奏の頭からのミリ秒。五線は layout のとおりに並べる。
+export function createSheetPage(
+  { hits, judges }: Pick<ReadonlyPlayState, "hits" | "judges">,
+  song: Song,
+  page: number,
+  layout: StaffLayout,
+) {
+  const view = new Container({ children: [createStaff(layout)] });
+  const marks = hits
+    .between(pageStartMs(song, page, layout), pageStartMs(song, page + 1, layout))
+    .map((hit) => ({ hit, bar: barAt(song, hit.time), alpha: 1 }));
+  const grades = gradesOf({ judges }, marks);
+  for (const { part, space, takeFlowers, takeDots } of createKinds(view)) {
+    const { good, bad } = split(marks, grades, part.id);
+    for (const [index, { view: flower }] of takeFlowers(good.length).entries()) {
+      place(flower, good[index], space, layout);
+    }
+    for (const [index, { view: dot }] of takeDots(bad.length).entries()) {
+      place(dot, bad[index], space, layout);
+    }
+  }
+  return view;
+}
+
+// パートごとの花と点。五線の 4 つの間に、高い音のパートから順に上から置く。
+function createKinds(view: Container) {
+  const kinds = PARTS.map((part, index) => ({
+    ...createSheetMarks(view, part),
+    space: PARTS.length - 1 - index,
+    receptorX: partLeft(index) + PART.width / 2,
+  }));
+  view.on("destroyed", () => kinds.forEach((kind) => kind.destroy()));
+  return kinds;
+}
+
+// パート part の打鍵を、花にするもの (good) と点にするもの (bad) に分ける。
+function split(marks: Mark[], grades: Map<string, Grade>, part: PartId) {
+  const mine = marks
+    .filter(({ hit }) => hit.value === part)
+    .map((mark) => ({ ...mark, grade: grades.get(keyOf(mark.hit)) }));
+  return {
+    good: mine.filter(({ grade }) => grade === "perfect" || grade === "good"),
+    bad: mine.filter(({ grade }) => grade !== "perfect" && grade !== "good"),
+  };
 }
 
 /** いま出す打鍵 1 つぶん。bar は叩いたところの小節の位置 (小数)、alpha はページの入れ替わりに合わせた濃さ。 */
@@ -80,7 +125,10 @@ function marksOnScreen({ now, hits, phases }: ReadonlyPlayState, song: Song): Ma
 }
 
 // いま出す打鍵についた判定。打鍵と判定は、パートと時刻が同じもので結びつける。
-function gradesOf({ judges }: ReadonlyPlayState, marks: Mark[]): Map<string, Grade> {
+function gradesOf(
+  { judges }: Pick<ReadonlyPlayState, "judges">,
+  marks: Mark[],
+): Map<string, Grade> {
   if (marks.length === 0) return new Map();
   return new Map(
     judges
@@ -94,24 +142,24 @@ function keyOf({ value, time }: ITimelineEntry<PartId>) {
 }
 
 // row 段目のいちばん上の線の y。
-function rowTop(row: number) {
-  return SHEET.top + row * SHEET.rowGap;
+function rowTop(row: number, layout: StaffLayout) {
+  return layout.top + row * layout.rowGap;
 }
 
-// 印を、楽譜の上にぽんと出た姿にする。space は五線の何番目の間に置くか (上から 0)。
-function apply(
-  view: Container,
-  { hit, bar, alpha }: Mark,
-  space: number,
-  { now }: ReadonlyPlayState,
-) {
-  const { row, along } = sheetPlace(bar, SHEET);
+// 印を、楽譜の上の場所に置く。space は五線の何番目の間に置くか (上から 0)。
+function place(view: Container, { bar }: Mark, space: number, layout: StaffLayout = SHEET) {
+  const { row, along } = sheetPlace(bar, layout);
   view.position.set(
-    lerp(SHEET.x[0], SHEET.x[1], along),
-    rowTop(row) + (space + 0.5) * SHEET.lineGap,
+    lerp(layout.x[0], layout.x[1], along),
+    rowTop(row, layout) + (space + 0.5) * layout.lineGap,
   );
-  view.scale.set(pop(Math.max(0, now - hit.time) / SHEET.pop.popMs, SHEET.pop.from, 1));
-  view.alpha = alpha;
+}
+
+// 印を、楽譜の上にぽんと出た姿にする。
+function apply(view: Container, mark: Mark, space: number, { now }: ReadonlyPlayState) {
+  place(view, mark, space);
+  view.scale.set(pop(Math.max(0, now - mark.hit.time) / SHEET.pop.popMs, SHEET.pop.from, 1));
+  view.alpha = mark.alpha;
 }
 
 // 咲く場所に置いた花を、レセプターから飛んでくる途中の場所へ戻す。飛び終わっていれば何もしない。
@@ -126,12 +174,13 @@ function fly(view: Container, { hit }: Mark, receptorX: number, { now }: Readonl
 }
 
 // 五線と小節線。段ごとに線を 5 本引き、小節の境目に縦の線を入れる。えんぴつで引いたように、少しゆらす。
-function createStaff() {
-  const { rows, barsPerRow, x, lineGap, line } = SHEET;
+function createStaff(layout: StaffLayout = SHEET) {
+  const { rows, barsPerRow, x, lineGap } = layout;
+  const { line } = SHEET;
   const staff = new Graphics();
   const wobble = (seed: number, index: number) => (noise(seed, index) - 0.5) * 2 * line.wobble;
   for (let row = 0; row < rows; row++) {
-    const top = rowTop(row);
+    const top = rowTop(row, layout);
     for (let index = 0; index < 5; index++) {
       const y = top + index * lineGap;
       const seed = row * 10 + index;
