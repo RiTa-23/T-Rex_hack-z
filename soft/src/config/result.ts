@@ -240,7 +240,7 @@ export const CLEAR = {
   score: { label: "スコア: ", y: 280, fontSize: 150, outlineWidth: 18 },
   /** 戻り方の案内。リザルトが出てから afterMs 後に、画面の下に出す。 */
   next: {
-    text: "がっきを ならして つぎへ!",
+    text: "がっきを たたいて つぎへ!",
     y: 1046,
     fontSize: 40,
     outlineWidth: 10,
