@@ -24,6 +24,9 @@ export const COLORS = {
   gold: 0xffd23f,
 } as const;
 
+/** 絵本から浮いているもの (レーン・札) が、絵本に落とす影。y だけ下へずらし、spread の幅でぼかす。 */
+export const FLOAT_SHADOW = { y: 14, spread: 26, alpha: 0.2 } as const;
+
 /** こげ茶の輪郭線の太さ。 */
 export const OUTLINE_WIDTH = 4;
 
@@ -109,7 +112,10 @@ export const SHEET = {
   rowGap: 240,
   lineGap: 36,
   /** 五線と小節線。 */
-  line: { color: 0xd3cac1, width: 3 },
+  /** えんぴつで引いたような線。wobble は線のゆれの幅、step はゆれの細かさ。 */
+  line: { color: COLORS.ink, alpha: 0.22, width: 2.6, wobble: 2, step: 170 },
+  /** うまく叩けたときの花が、レセプターから五線の上へ飛んでいく動き。arc は途中で浮き上がる高さ。 */
+  fly: { ms: 700, arc: 60 },
   /** ページが替わるとき、前のページの印が消えるまでのミリ秒。 */
   turnMs: 600,
   /** 印が出た瞬間のふくらみ。from の大きさから始め、popMs のミリ秒でふくらみきる。 */

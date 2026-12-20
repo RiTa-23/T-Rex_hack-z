@@ -11,9 +11,12 @@ import {
 import { createRoomName, readRoom, type RoomSearch } from "#/cheer/room-name";
 import { JOIN_CODE } from "#/config";
 import type { Controller } from "#/controller/controller";
+import { readResultSkip, type ResultSearch } from "#/controller/skip";
 import { isMySongId } from "#/my-songs/id";
+import { getQrDefault } from "#/settings/qr-default";
 import type { Song } from "#/score/chart";
 import { findSong, readSong, type SongSearch } from "#/score/songs";
+import { sendLedGrade, startLed } from "#/triangle-hid/led-link";
 import {
   isUltrasonicOn,
   keepUltrasonic,
@@ -25,12 +28,16 @@ export const Route = createFileRoute("/play")({
   component: Play,
   // ?song= で遊ぶ曲を選ぶ。曲を選ぶ画面 (/songs) から来るときに付く。
   // ?ultrasonic=1 で超音波モードを入れ、0 で切る。書かなければ ULTRASONIC.enabled に従う。
-  // ?qr=0 で参加用の QR を出さない。書かなければ出す。
-  validateSearch: (search): RoomSearch & SongSearch & UltrasonicSearch & QrSearch => ({
+  // ?qr=0 で参加用の QR を出さず、1 で出す。書かなければ設定 (QR を だす) に従う。
+  // ?result= で演奏を飛ばしてリザルトから始める。ap・fc で出来を選べる。
+  validateSearch: (
+    search,
+  ): RoomSearch & SongSearch & UltrasonicSearch & QrSearch & ResultSearch => ({
     ...readRoom(search),
     ...readSong(search),
     ...readUltrasonic(search),
     ...readQr(search),
+    ...readResultSkip(search),
   }),
   // 部屋を指定せずに開いたら、新しい部屋を作って URL に入れる。選んだ曲はそのまま残す。
   // URL に残すので、読み込み直しても同じ部屋のままで、つながっているスマホも離れない。
@@ -50,7 +57,7 @@ function Play() {
   const keep = keepUltrasonic(search).ultrasonic;
   const navigate = useNavigate();
   const hostRef = useRef<HTMLDivElement>(null);
-  const qrShown = isQrShown(search);
+  const qrShown = isQrShown(search, getQrDefault());
   const qrKeep = keepQr(search).qr;
   // QR を出すかどうか。描画側が毎フレーム読む。切り替えても遊び直さないよう、下の effect の依存には入れない。
   // 戻るときに引き継ぐ ?qr= も、遊び始めてから切り替えたぶんを使うので、ここに置いて読む。
@@ -68,7 +75,7 @@ function Play() {
       if (event.code !== JOIN_CODE.toggleKey || event.repeat) return;
       void navigate({
         to: "/play",
-        search: (prev) => ({ ...prev, ...toggledQr(prev) }),
+        search: (prev) => ({ ...prev, ...toggledQr(prev, getQrDefault()) }),
         replace: true,
       });
     };
@@ -79,6 +86,7 @@ function Play() {
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+    startLed();
 
     let disposed = false;
     let controller: Controller | undefined;
@@ -117,6 +125,8 @@ function Play() {
         back,
         ultrasonic,
         qrRef.current,
+        sendLedGrade,
+        search.result,
       );
       // 読み込み中にアンマウントされていたら (StrictMode の二重実行など) 何も残さない。
       if (disposed) {
@@ -132,7 +142,7 @@ function Play() {
       controller?.unmount();
       release?.();
     };
-  }, [room, songId, navigate, ultrasonic, keep]);
+  }, [room, songId, navigate, ultrasonic, keep, search.result]);
 
   // 画面に出すのは Pixi の canvas だけ。窓全体を canvas に渡す。リザルトも同じ canvas に出る。
   return <div ref={hostRef} className="h-dvh w-full overflow-hidden" />;

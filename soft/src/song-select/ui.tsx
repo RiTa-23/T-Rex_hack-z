@@ -1,3 +1,4 @@
+import { SwapFrames } from "#/components/swap-frames";
 import { PARTS, SONG_SELECT, type PartId } from "#/config";
 import type { SelectInput } from "#/song-select/song-select";
 
@@ -24,7 +25,7 @@ export function Confirm({
   const decide = partOf(SONG_SELECT.decide);
   const cancel = partOf(SONG_SELECT.cancel);
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-ink/40">
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40">
       <div className="flex flex-col items-center gap-[4vh] rounded-[3vw] border-[6px] px-[5vw] py-[5vh] border-ink bg-paper">
         <p className="text-[min(7vh,3.4vw)] font-bold whitespace-nowrap">
           「{title}」{SONG_SELECT.confirm}
@@ -59,5 +60,5 @@ export function Character({
   part: (typeof PARTS)[number];
   className?: string;
 }) {
-  return <img src={part.image} alt={part.name} className={className} draggable={false} />;
+  return <SwapFrames frames={part.frames} alt={part.name} className={className} />;
 }

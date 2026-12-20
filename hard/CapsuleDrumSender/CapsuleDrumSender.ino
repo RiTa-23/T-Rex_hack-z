@@ -2,6 +2,7 @@
 #include <esp32-hal-rgb-led.h>
 #include <WiFi.h>
 #include <esp_now.h>
+#include <esp_arduino_version.h>
 #include <esp_wifi.h>
 #include <math.h>
 #include <string.h>
@@ -29,6 +30,20 @@ unsigned long lastHitMs = 0;
 bool espNowReady = false;
 bool ledActive = false;
 unsigned long ledStartMs = 0;
+QueueHandle_t gradeQueue = nullptr;
+
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+using SenderInfo = esp_now_recv_info_t;
+#else
+using SenderInfo = uint8_t;
+#endif
+
+void onGrade(const SenderInfo*, const uint8_t* data, int length);
+void onGrade(const SenderInfo*, const uint8_t* data, int length) {
+    if (length == 2 && data[0] == drumId && data[1] >= 1 && data[1] <= 3) {
+        xQueueOverwrite(gradeQueue, data + 1);
+    }
+}
 
 void setup() {
     // WAKEボタンを離した後もバッテリー給電を維持する。
@@ -56,6 +71,10 @@ void setup() {
     peer.channel = wifiChannel;
     peer.ifidx = WIFI_IF_STA;
 
+    gradeQueue = xQueueCreate(1, sizeof(uint8_t));
+    if (!gradeQueue || esp_now_register_recv_cb(onGrade) != ESP_OK) {
+        Serial.println("LED feedback unavailable");
+    }
     espNowReady = esp_now_add_peer(&peer) == ESP_OK;
     if (!espNowReady) {
         Serial.println("Failed to register ESP-NOW broadcast peer.");
@@ -63,7 +82,14 @@ void setup() {
 }
 
 void loop() {
-    if (ledActive && millis() - ledStartMs >= ledDurationMs) {
+    uint8_t grade;
+    if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
+        // ぴったりは全点灯、いいねは約10%、おしいは直ちに消灯する。
+        const uint8_t brightness = grade == 1 ? 255 : grade == 2 ? 26 : 0;
+        neopixelWrite(ledPin, 0, brightness, 0);
+        ledStartMs = millis();
+        ledActive = brightness != 0;
+    } else if (ledActive && millis() - ledStartMs >= ledDurationMs) {
         neopixelWrite(ledPin, 0, 0, 0);
         ledActive = false;
     }
@@ -110,13 +136,7 @@ void loop() {
         lastHitMs = now;
 
         if (espNowReady) {
-            if (esp_now_send(broadcastMac, &drumId, sizeof(drumId)) == ESP_OK) {
-                if (!ledActive) {
-                    neopixelWrite(ledPin, 0, 80, 0);
-                }
-                ledStartMs = millis();
-                ledActive = true;
-            } else {
+            if (esp_now_send(broadcastMac, &drumId, sizeof(drumId)) != ESP_OK) {
                 Serial.println("ESP-NOW send failed.");
             }
         }

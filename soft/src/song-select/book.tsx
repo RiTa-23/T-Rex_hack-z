@@ -138,8 +138,8 @@ export function ShelfBoard() {
   );
 }
 
-/** 画面のすみに小さく置く、叩き方の案内。back なら、前の画面に戻る楽器も案内する。 */
-export function SmallGuide({ back = false }: { back?: boolean }) {
+/** 画面のすみに小さく置く、叩き方の案内。move は cancel の楽器で移る先で、押しても移れるボタンにする。 */
+export function SmallGuide({ move }: { move: { label: string; onClick: () => void } }) {
   const item = "flex items-center gap-[0.3cqw]";
   const image = "h-[3.2cqw] w-[3.2cqw]";
   return (
@@ -155,12 +155,14 @@ export function SmallGuide({ back = false }: { back?: boolean }) {
         <Character part={partOf(SONG_SELECT.next)} className={image} />
         みぎ →
       </span>
-      {back && (
-        <span className={item}>
-          <Character part={partOf(SONG_SELECT.cancel)} className={image} />
-          もどる
-        </span>
-      )}
+      <button
+        type="button"
+        onClick={move.onClick}
+        className={`${item} cursor-pointer rounded-full border-[0.3cqw] border-ink bg-paper pr-[1.2cqw] pl-[0.6cqw]`}
+      >
+        <Character part={partOf(SONG_SELECT.cancel)} className={image} />
+        {move.label}
+      </button>
     </div>
   );
 }

@@ -37,8 +37,8 @@ body {
   --color-gold-pale: color-mix(in srgb, var(--color-gold) 20%, var(--color-white));
 }
 
-/* ロゴの 2 枚を入れ替える。前半は消し、後半だけ出す。速さは Logo が animation-duration で決める。 */
-@keyframes logo-swap {
+/* ロゴやキャラの 2 枚を入れ替える。前半は消し、後半だけ出す。速さは SwapFrames が animation-duration で決める。 */
+@keyframes frame-swap {
   0%,
   49.99% {
     opacity: 0;
@@ -49,17 +49,17 @@ body {
   }
 }
 
-.logo-frame {
-  animation: logo-swap 1400ms steps(1, end) infinite;
+.swap-frame {
+  animation: frame-swap 1400ms steps(1, end) infinite;
 }
 
 /* 動きを減らす設定では入れ替えず、1 枚めだけを出す。 */
 @media (prefers-reduced-motion: reduce) {
-  .logo-frame {
+  .swap-frame {
     animation: none;
   }
 
-  .logo-frame + .logo-frame {
+  .swap-frame + .swap-frame {
     opacity: 0;
   }
 }
@@ -99,4 +99,45 @@ body {
   .title-prompt {
     animation: none;
   }
+}
+
+/* 設定の画面の、音の大きさのつまみ。左から --fill までを朱色に塗る。 */
+.volume-slider {
+  appearance: none;
+  flex: none;
+  width: 7em;
+  height: 0.5em;
+  border: 0.1em solid var(--color-ink);
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent) var(--fill, 100%),
+    var(--color-shade) var(--fill, 100%)
+  );
+  cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.1em;
+  height: 1.1em;
+  border: 0.1em solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 0.08em 0 var(--color-ink);
+}
+
+.volume-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.1em;
+  height: 1.1em;
+  border: 0.1em solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 0.08em 0 var(--color-ink);
+}
+
+.volume-slider:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 6px;
 }

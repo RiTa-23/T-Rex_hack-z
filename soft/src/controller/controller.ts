@@ -5,13 +5,14 @@ import type { CheerTally } from "#/cheer/protocol";
 import { cheerUrl } from "#/cheer/room-name";
 import { stageOf } from "#/cheer/stage";
 import { createClock } from "#/clock/clock";
-import { COLORS, CUE_LATE_MS, SONG_SELECT, ULTRASONIC, type PartId } from "#/config";
-import { canGoBack } from "#/controller/back";
+import { COLORS, CUE_LATE_MS, ULTRASONIC, type PartId } from "#/config";
+import { canGoBack, isAllBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
 import { judgeHit, judgePassed, type HitGrade, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
 import { phaseAt } from "#/controller/phase";
 import { isAllReady } from "#/controller/ready";
+import { skipToResult, type ResultSkip } from "#/controller/skip";
 import { startGame } from "#/controller/start";
 import { createInput } from "#/input/input";
 import { createScene } from "#/renderer/pixi/scene";
@@ -35,6 +36,7 @@ export type Controller = {
 // リザルトも同じ canvas に描く (renderer/pixi/result.ts)。onBack は、リザルトのあとに曲を選ぶ画面へ戻るときに呼ぶ。画面を移るのは呼んだ側に任せる。
 // ultrasonic なら超音波モード。部屋の名前を超音波で流し、曲と楽器の音は超音波の帯域を空けて鳴らす。
 // joinCode は、参加用の QR を出すかどうか。呼んだ側が書き換えれば、遊び直さずにその場で切り替わる。
+// skip を渡すと、演奏を飛ばしてリザルトから始める。
 export async function createController(
   host: HTMLElement,
   room: string,
@@ -42,7 +44,8 @@ export async function createController(
   onBack: () => void,
   ultrasonic = false,
   joinCode: JoinCodeSwitch = { shown: true },
-  onTriangleJudge?: (grade: HitGrade) => void,
+  onJudge?: (part: PartId, grade: HitGrade) => void,
+  skip?: ResultSkip,
 ): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
@@ -96,13 +99,13 @@ export async function createController(
     // リザルトのあいだは鳴らさない。叩くのは、曲を選ぶ画面へ戻るときだけなので。
     if (phaseAt(phases, time) !== "result") sound.play(part);
     const grade = judgeHit({ notes, judges }, part, time);
-    if (part === "triangle" && grade) onTriangleJudge?.(grade);
+    if (grade) onJudge?.(part, grade);
     // 叩かれたパートは準備ができたとみなす。この打鍵で全パートがそろったら始める。
     // Input は記録してから知らせるので、いまの打鍵も hits に入っている。
     // 判定のあとに始めるので、始めるきっかけになった打鍵は判定されない。
     if (isAllReady({ hits, phases }, time)) startGame({ score, notes, phases }, time, song);
-    // リザルトのあとは、曲を選ぶ画面と同じ「もどる」の楽器で戻る。
-    if (part === SONG_SELECT.cancel && canGoBack(phases, time)) onBack();
+    // リザルトのあとは、始めるときと同じく、全パートが叩いたら曲を選ぶ画面へ戻る。
+    if (isAllBack({ hits, phases }, time)) onBack();
   });
   // 楽器がないときは Escape で戻る。
   const onKeyDown = (event: KeyboardEvent) => {
@@ -163,6 +166,8 @@ export async function createController(
     unmount();
     throw error;
   }
+
+  if (skip) skipToResult({ score, judges, phases }, clock.elapsed(), song, skip);
 
   return { mount: (target) => target.appendChild(app.canvas), unmount };
 }
