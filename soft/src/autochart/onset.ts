@@ -22,6 +22,11 @@ export type Onsets = {
   energy: Float32Array;
   /** 区間ごとの、ド〜シの 12 音の強さ (クロマ)。区間 i の値は chroma[i * 12 + 音]。和音が変わるところを探すのに使う。 */
   chroma: Float32Array;
+  /**
+   * 曲全体での、低い帯と高い帯の音の強さ。全帯域の平均を 1 とした比。
+   * 低い音が厚い曲ほど low が、高い音がよく鳴る曲ほど high が大きい。背景の絵を選ぶのに使う。
+   */
+  balance: { low: number; high: number };
 };
 
 /** 解析する周波数。これより高いサンプリング周波数の曲は、間引いてから見る。 */
@@ -68,6 +73,8 @@ export function detectOnsets(audio: Audio, onProgress?: (ratio: number) => void)
   let previous = new Float64Array(FRAME / 2 + 1);
   let current = new Float64Array(FRAME / 2 + 1);
   const step = Math.max(1, Math.floor(frames / 50));
+  // 帯ごとの強さの、曲全体の合計。目 1 つあたりにならしてから足す。
+  const level = { low: 0, high: 0, all: 0 };
 
   for (let frame = 0; frame < frames; frame++) {
     const offset = frame * HOP;
@@ -87,14 +94,18 @@ export function detectOnsets(audio: Audio, onProgress?: (ratio: number) => void)
       if (rise > 0) raw.all[frame] += rise;
     }
     energy[frame] = total;
+    level.all += total / (FRAME / 2);
     for (const [bin, pitch] of pitchOf) chroma[frame * 12 + pitch] += current[bin];
     for (const band of ["low", "mid", "high"] as const) {
       const [from, to] = bandBins[band];
       let flux = 0;
+      let sum = 0;
       for (let bin = from; bin < to; bin++) {
+        sum += current[bin];
         const rise = current[bin] - previous[bin];
         if (rise > 0) flux += rise;
       }
+      if (band !== "mid") level[band] += sum / Math.max(1, to - from);
       // 帯の幅でならし、帯どうしを比べやすくする。
       raw[band][frame] = flux / Math.max(1, to - from);
     }
@@ -116,6 +127,10 @@ export function detectOnsets(audio: Audio, onProgress?: (ratio: number) => void)
     envelope,
     energy,
     chroma,
+    balance: {
+      low: level.low / Math.max(level.all, Number.EPSILON),
+      high: level.high / Math.max(level.all, Number.EPSILON),
+    },
   };
 }
 

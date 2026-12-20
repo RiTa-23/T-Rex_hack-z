@@ -1,4 +1,4 @@
-import { Container, Graphics, type Renderer } from "pixi.js";
+import { Container, Graphics } from "pixi.js";
 import { PARTS, SHEET, type PartId } from "#/config";
 import type { Grade } from "#/controller/judge";
 import { latestPhaseOf } from "#/controller/phase";
@@ -7,7 +7,6 @@ import type { Song } from "#/score/chart";
 import { barAt, pageStartMs, sheetPlace } from "#/score/sheet";
 import type { ITimelineEntry } from "#/timeline/timeline";
 import { lerp, pop } from "./easing";
-import { fitToScreen } from "./fit";
 import { createSheetMarks } from "./sheet-marks";
 
 // 背景の楽譜。白い紙のすぐ手前に置く。
@@ -17,7 +16,7 @@ import { createSheetMarks } from "./sheet-marks";
 // 印はそのページのあいだ残り、ページが埋まると消えて、左上からまた並ぶ。
 // 描かれるたびに state を読んで、いま出すぶんを並べ直す。
 // 場所は叩いた時刻から決め、姿は叩いてからの経過だけで決まるので、こちらでは何も覚えない。
-export function createSheet(renderer: Renderer, state: ReadonlyPlayState, song: Song) {
+export function createSheet(state: ReadonlyPlayState, song: Song) {
   const view = new Container({ children: [createStaff()] });
   // 五線の 4 つの間に、高い音のパートから順に上から置く。
   const kinds = PARTS.map((part, index) => ({
@@ -42,7 +41,6 @@ export function createSheet(renderer: Renderer, state: ReadonlyPlayState, song: 
     }
   };
 
-  fitToScreen(view, renderer);
   return view;
 }
 

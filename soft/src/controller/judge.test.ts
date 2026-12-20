@@ -147,23 +147,23 @@ describe("judgeHit", () => {
 });
 
 describe("judgePassed", () => {
-  it("Miss の幅を過ぎたノーツは消え、叩けなくなった時刻で Miss が記録される", () => {
+  it("Miss の幅を過ぎたノーツは消え、叩けなくなった時刻で Pass が記録される", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
     judgePassed(state, 1000 + JUDGE_WINDOW_MS.miss + 30);
     expect(noteTimes()).toEqual([]);
     expect(judges.entries).toEqual([
-      { time: 1000 + JUDGE_WINDOW_MS.miss, value: { part: "taiko", grade: "miss" } },
+      { time: 1000 + JUDGE_WINDOW_MS.miss, value: { part: "taiko", grade: "pass" } },
     ]);
   });
 
-  it("まだ叩けるノーツは Miss にならない", () => {
+  it("まだ叩けるノーツは Pass にならない", () => {
     const { state, noteTimes, judges } = setup({ time: 1000, value: "taiko" });
     judgePassed(state, 1000 + JUDGE_WINDOW_MS.miss);
     expect(noteTimes()).toEqual([1000]);
     expect(judges.entries).toEqual([]);
   });
 
-  it("取れたノーツは Miss にならず、何度呼んでも Miss は 1 回だけ", () => {
+  it("取れたノーツは Pass にならず、何度呼んでも Pass は 1 回だけ", () => {
     const { state, judges } = setup(
       { time: 1000, value: "taiko" },
       { time: 1000, value: "handbell" },
@@ -173,7 +173,7 @@ describe("judgePassed", () => {
     judgePassed(state, 3000);
     expect(judges.entries.map((entry) => entry.value)).toEqual([
       { part: "taiko", grade: "perfect" },
-      { part: "handbell", grade: "miss" },
+      { part: "handbell", grade: "pass" },
     ]);
   });
 });

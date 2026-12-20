@@ -16,7 +16,8 @@ export function createInkText(fontSize: number) {
   return createText(fontSize, COLORS.ink);
 }
 
-function createText(fontSize: number, fill: number) {
+/** 縁取りのない、fill の色の文字。文字の中心が原点。 */
+export function createText(fontSize: number, fill: number) {
   const text = new Text({
     style: { fontFamily: FONT_FAMILY, fontSize, fontWeight: "bold", fill },
     // 全体を拡大して表示してもぼやけないようにする。

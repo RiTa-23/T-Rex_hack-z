@@ -1,10 +1,19 @@
 import { JUDGE_WINDOW_MS, type PartId } from "#/config";
 import type { ITimelineEntry, Timeline } from "#/timeline/timeline";
 
-export type Grade = "perfect" | "good" | "miss";
+/** 叩いて取ったノーツの判定。 */
+export type HitGrade = "perfect" | "good" | "miss";
+
+/** ノーツの判定。pass は、叩かれないまま通り過ぎたノーツ。 */
+export type Grade = HitGrade | "pass";
 
 /** ノーツ 1 つぶんの判定。 */
 export type Judge = { part: PartId; grade: Grade };
+
+// 点数やコンボで Miss として扱う判定か。
+export function isMissed(grade: Grade): grade is "miss" | "pass" {
+  return grade === "miss" || grade === "pass";
+}
 
 type JudgeState = { notes: Timeline<PartId>; judges: Timeline<Judge> };
 
@@ -16,7 +25,7 @@ export function judgeHit(
   { notes, judges }: JudgeState,
   part: PartId,
   time: number,
-): Grade | undefined {
+): HitGrade | undefined {
   const distance = (note: ITimelineEntry<PartId>) => Math.abs(note.time - time);
 
   const nearest = notes
@@ -35,13 +44,13 @@ export function judgeHit(
   return grade;
 }
 
-function gradeOf(distance: number): Grade {
+function gradeOf(distance: number): HitGrade {
   if (distance <= JUDGE_WINDOW_MS.perfect) return "perfect";
   if (distance <= JUDGE_WINDOW_MS.good) return "good";
   return "miss";
 }
 
-// 叩かれないまま、now の時点でもう叩けなくなったノーツを Miss にする。
+// 叩かれないまま、now の時点でもう叩けなくなったノーツを Pass にする。
 // notes から抜いて、叩けなくなった時刻 (ノーツの時刻 + JUDGE_WINDOW_MS.miss) で judges に記録する。
 // 呼ぶ間隔が空いても、記録される時刻は変わらない。
 export function judgePassed({ notes, judges }: JudgeState, now: number): void {
@@ -50,7 +59,7 @@ export function judgePassed({ notes, judges }: JudgeState, now: number): void {
   judges.add(
     passed.map((note) => ({
       time: note.time + JUDGE_WINDOW_MS.miss,
-      value: { part: note.value, grade: "miss" },
+      value: { part: note.value, grade: "pass" },
     })),
   );
 }

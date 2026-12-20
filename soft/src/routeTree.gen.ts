@@ -13,9 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as CheerRouteImport } from './routes/cheer'
 import { Route as HidTestRouteImport } from './routes/hid-test'
 import { Route as JoinRouteImport } from './routes/join'
-import { Route as MineRouteImport } from './routes/mine'
+import { Route as MySongsRouteImport } from './routes/my-songs'
 import { Route as PlayRouteImport } from './routes/play'
-import { Route as ResultRouteImport } from './routes/result'
+import { Route as SongsRouteImport } from './routes/songs'
+import { Route as SoundTestRouteImport } from './routes/sound-test'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -37,9 +38,9 @@ const JoinRoute = JoinRouteImport.update({
   path: '/join',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MineRoute = MineRouteImport.update({
-  id: '/mine',
-  path: '/mine',
+const MySongsRoute = MySongsRouteImport.update({
+  id: '/my-songs',
+  path: '/my-songs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PlayRoute = PlayRouteImport.update({
@@ -47,9 +48,14 @@ const PlayRoute = PlayRouteImport.update({
   path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResultRoute = ResultRouteImport.update({
-  id: '/result',
-  path: '/result',
+const SongsRoute = SongsRouteImport.update({
+  id: '/songs',
+  path: '/songs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SoundTestRoute = SoundTestRouteImport.update({
+  id: '/sound-test',
+  path: '/sound-test',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -58,18 +64,20 @@ export interface FileRoutesByFullPath {
   '/cheer': typeof CheerRoute
   '/hid-test': typeof HidTestRoute
   '/join': typeof JoinRoute
-  '/mine': typeof MineRoute
+  '/my-songs': typeof MySongsRoute
   '/play': typeof PlayRoute
-  '/result': typeof ResultRoute
+  '/songs': typeof SongsRoute
+  '/sound-test': typeof SoundTestRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cheer': typeof CheerRoute
   '/hid-test': typeof HidTestRoute
   '/join': typeof JoinRoute
-  '/mine': typeof MineRoute
+  '/my-songs': typeof MySongsRoute
   '/play': typeof PlayRoute
-  '/result': typeof ResultRoute
+  '/songs': typeof SongsRoute
+  '/sound-test': typeof SoundTestRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -77,25 +85,42 @@ export interface FileRoutesById {
   '/cheer': typeof CheerRoute
   '/hid-test': typeof HidTestRoute
   '/join': typeof JoinRoute
-  '/mine': typeof MineRoute
+  '/my-songs': typeof MySongsRoute
   '/play': typeof PlayRoute
-  '/result': typeof ResultRoute
+  '/songs': typeof SongsRoute
+  '/sound-test': typeof SoundTestRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/cheer' | '/hid-test' | '/join' | '/mine' | '/play' | '/result'
+    | '/'
+    | '/cheer'
+    | '/hid-test'
+    | '/join'
+    | '/my-songs'
+    | '/play'
+    | '/songs'
+    | '/sound-test'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cheer' | '/hid-test' | '/join' | '/mine' | '/play' | '/result'
+  to:
+    | '/'
+    | '/cheer'
+    | '/hid-test'
+    | '/join'
+    | '/my-songs'
+    | '/play'
+    | '/songs'
+    | '/sound-test'
   id:
     | '__root__'
     | '/'
     | '/cheer'
     | '/hid-test'
     | '/join'
-    | '/mine'
+    | '/my-songs'
     | '/play'
-    | '/result'
+    | '/songs'
+    | '/sound-test'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -103,9 +128,10 @@ export interface RootRouteChildren {
   CheerRoute: typeof CheerRoute
   HidTestRoute: typeof HidTestRoute
   JoinRoute: typeof JoinRoute
-  MineRoute: typeof MineRoute
+  MySongsRoute: typeof MySongsRoute
   PlayRoute: typeof PlayRoute
-  ResultRoute: typeof ResultRoute
+  SongsRoute: typeof SongsRoute
+  SoundTestRoute: typeof SoundTestRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -138,11 +164,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JoinRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/mine': {
-      id: '/mine'
-      path: '/mine'
-      fullPath: '/mine'
-      preLoaderRoute: typeof MineRouteImport
+    '/my-songs': {
+      id: '/my-songs'
+      path: '/my-songs'
+      fullPath: '/my-songs'
+      preLoaderRoute: typeof MySongsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/play': {
@@ -152,11 +178,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/result': {
-      id: '/result'
-      path: '/result'
-      fullPath: '/result'
-      preLoaderRoute: typeof ResultRouteImport
+    '/songs': {
+      id: '/songs'
+      path: '/songs'
+      fullPath: '/songs'
+      preLoaderRoute: typeof SongsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sound-test': {
+      id: '/sound-test'
+      path: '/sound-test'
+      fullPath: '/sound-test'
+      preLoaderRoute: typeof SoundTestRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -167,9 +200,10 @@ const rootRouteChildren: RootRouteChildren = {
   CheerRoute: CheerRoute,
   HidTestRoute: HidTestRoute,
   JoinRoute: JoinRoute,
-  MineRoute: MineRoute,
+  MySongsRoute: MySongsRoute,
   PlayRoute: PlayRoute,
-  ResultRoute: ResultRoute,
+  SongsRoute: SongsRoute,
+  SoundTestRoute: SoundTestRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

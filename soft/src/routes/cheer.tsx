@@ -16,6 +16,8 @@ import {
 import { canVibrate, coverWithSwitch, vibrate } from "#/cheer/haptics";
 import { requestMotion, watchRotation } from "#/cheer/motion";
 import { cleanName, type CheerBoard } from "#/cheer/protocol";
+import { cssColor } from "#/css-color";
+import { PRIMARY } from "#/song-select/ui";
 import { isInRhythm } from "#/cheer/rhythm";
 import { readRoom, type RoomSearch } from "#/cheer/room-name";
 import { createSwingDetector } from "#/cheer/swing";
@@ -25,7 +27,6 @@ import {
   CUE_LATE_MS,
   CHEER_METER,
   CHEER_POWER,
-  COLORS,
   COUNTDOWN,
   FONT_FAMILY,
   PARTS,
@@ -53,18 +54,15 @@ import {
 
 export const Route = createFileRoute("/cheer")({
   component: Cheer,
-  // /cheer?debug で開くと、センサーの値を画面に出す。実機で CHEER の数値を決めるときに使う。
+  // /cheer?debug で開くと、センサーの値を画面に出す。実機で CHEER の数値を決めるときに使う。開発用で、本番では出ない。
   // ?ultrasonic=1 で超音波モード。部屋を音で探せるようにし、参加したら音で遅れを測る。
   validateSearch: (search): RoomSearch & { debug?: true } & UltrasonicSearch => ({
     ...readRoom(search),
-    ...("debug" in search ? { debug: true } : {}),
+    ...(import.meta.env.DEV && "debug" in search ? { debug: true } : {}),
     ...readUltrasonic(search),
   }),
 });
 
-const INK = cssColor(COLORS.ink);
-const PAPER = cssColor(COLORS.paper);
-const GOLD = cssColor(CHEER_POWER.color);
 const { vibrate: VIBRATE } = CHEER.feedback;
 
 /** name は、ランキングに出す名前。microphone は、超音波モードで音の遅れを測るときのマイク。 */
@@ -113,12 +111,8 @@ function Cheer() {
 
   return (
     <div
-      className="fixed inset-0 touch-none overflow-hidden text-center break-keep select-none"
-      style={{
-        backgroundColor: started ? INK : PAPER,
-        color: INK,
-        fontFamily: FONT_FAMILY,
-      }}
+      className={`fixed inset-0 touch-none overflow-hidden text-center break-keep text-ink select-none ${started ? "bg-ink" : "bg-paper"}`}
+      style={{ fontFamily: FONT_FAMILY }}
     >
       {!search.room ? (
         // 部屋がわからないと、応援がどのゲーム画面にも届かない。
@@ -153,8 +147,7 @@ function Cheer() {
               placeholder="なまえを いれてね"
               autoComplete="nickname"
               enterKeyHint="go"
-              className="w-full rounded-2xl border-4 px-4 py-3 text-center text-2xl"
-              style={{ backgroundColor: "#fff", borderColor: INK }}
+              className="w-full rounded-2xl border-4 px-4 py-3 text-center text-2xl bg-white border-ink"
             />
             <span className="text-base font-normal">
               ランキングに でるよ ({CHEER.name.maxLength}もじまで)
@@ -389,7 +382,7 @@ function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProp
         clearTimeout(waiting);
         setByTap(false);
         detect(speed, time);
-        if (!debugRef.current) return;
+        if (!import.meta.env.DEV || !debugRef.current) return;
         fastest = Math.max(fastest, speed);
         const intervals = times.slice(1).map((time, index) => Math.round(time - times[index]));
         const sonic = microphone
@@ -425,10 +418,7 @@ function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProp
       />
       {/* おうえんパワーが出ているあいだは、金色にまたたく。振ったときの光も見えるよう、少し透かす。 */}
       {view?.powered && (
-        <div
-          className="absolute inset-0 animate-pulse"
-          style={{ backgroundColor: GOLD, opacity: 0.6 }}
-        />
+        <div className="absolute inset-0 animate-pulse bg-gold" style={{ opacity: 0.6 }} />
       )}
       <div ref={surfaceRef} className="absolute inset-0" />
 
@@ -439,8 +429,7 @@ function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProp
           <button
             type="button"
             onClick={() => setMuted((value) => !value)}
-            className="pointer-events-auto shrink-0 rounded-full border-4 px-4 py-2 text-lg font-bold"
-            style={{ backgroundColor: PAPER, borderColor: INK }}
+            className="pointer-events-auto shrink-0 rounded-full border-4 px-4 py-2 text-lg font-bold bg-paper border-ink"
           >
             {muted ? "おと オフ" : "おと オン"}
           </button>
@@ -450,14 +439,13 @@ function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProp
           {/* 拍の目安の輪。光ってから広がって消える。 */}
           <div
             ref={beatRef}
-            className="absolute size-72 rounded-full border-[12px]"
-            style={{ borderColor: PAPER, opacity: 0 }}
+            className="absolute size-72 rounded-full border-[12px] border-paper"
+            style={{ opacity: 0 }}
           />
           {counting ? (
             <p
               key={view.count}
-              className="relative text-8xl font-bold"
-              style={{ color: PAPER, WebkitTextStroke: `4px ${INK}` }}
+              className="relative text-8xl font-bold text-paper [-webkit-text-stroke:4px_var(--color-ink)]"
             >
               {COUNTDOWN.words[view.count ?? 0]}
             </p>
@@ -479,46 +467,30 @@ function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProp
         <div className="flex w-full flex-col items-center gap-3">
           {part && (
             // ゲーム画面の客席に出るペンライトのうち、どれが自分のものかわかるようにする。
-            <p
-              className="flex items-center gap-3 rounded-full px-5 py-2 text-lg font-bold"
-              style={{ backgroundColor: PAPER }}
-            >
+            <p className="flex items-center gap-3 rounded-full px-5 py-2 text-lg font-bold bg-paper">
               <span
-                className="inline-block size-7 shrink-0 rounded-full border-4"
-                style={{ backgroundColor: cssColor(part.color), borderColor: INK }}
+                className="inline-block size-7 shrink-0 rounded-full border-4 border-ink"
+                style={{ backgroundColor: cssColor(part.color) }}
               />
               がめんに おなじ いろの ペンライトが でるよ
             </p>
           )}
           {delayMs !== undefined && (
             // 超音波で遅れを測れたら、拍の頭に合わせて振るとポイントが増えることを知らせる。
-            <p
-              className="rounded-full px-4 py-1 text-base font-bold"
-              style={{ backgroundColor: PAPER }}
-            >
+            <p className="rounded-full px-4 py-1 text-base font-bold bg-paper">
               おとで タイミングを あわせたよ ({delayMs}ms)
             </p>
           )}
-          {debug && (
-            <p
-              ref={debugRef}
-              className="rounded px-3 py-1 tabular-nums"
-              style={{ backgroundColor: PAPER }}
-            />
+          {import.meta.env.DEV && debug && (
+            <p ref={debugRef} className="rounded px-3 py-1 tabular-nums bg-paper" />
           )}
           {showsGauge && (
-            <div
-              className="flex w-full max-w-sm flex-col gap-2 rounded-3xl px-5 py-3"
-              style={{ backgroundColor: PAPER }}
-            >
+            <div className="flex w-full max-w-sm flex-col gap-2 rounded-3xl px-5 py-3 bg-paper">
               <p className="text-xl font-bold tabular-nums">
                 {TEAM_POINTS.label} {view.points}
                 {TEAM_POINTS.unit}
               </p>
-              <div
-                className="h-6 overflow-hidden rounded-full border-4"
-                style={{ borderColor: INK }}
-              >
+              <div className="h-6 overflow-hidden rounded-full border-4 border-ink">
                 <div
                   ref={gaugeRef}
                   className="h-full"
@@ -539,10 +511,7 @@ function Penlight({ motion, sound, name, room, debug, microphone }: PenlightProp
 
       {/* リザルトのあいだは、チームの点数を出す。次の曲が始まったら、ペンライトに戻る。 */}
       {view?.phase === "result" && (
-        <div
-          className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 [@media(min-height:640px)]:gap-6"
-          style={{ backgroundColor: PAPER }}
-        >
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 p-6 [@media(min-height:640px)]:gap-6 bg-paper">
           <h1 className="text-4xl font-bold">おうえん ありがとう!</h1>
           <p className="text-2xl">{TEAM_POINTS.label}</p>
           <p className="text-6xl font-bold tabular-nums">
@@ -675,10 +644,7 @@ function SoundSearch({ debug }: { debug?: boolean }) {
             {heard > 0 ? "きこえてきた!" : "きいているよ…"}
           </p>
           {/* 読めた記号の数。そろうと部屋に入る。 */}
-          <div
-            className="h-5 w-full overflow-hidden rounded-full border-4"
-            style={{ borderColor: INK }}
-          >
+          <div className="h-5 w-full overflow-hidden rounded-full border-4 border-ink">
             <div
               className="h-full transition-[width] duration-150"
               style={{
@@ -692,7 +658,7 @@ function SoundSearch({ debug }: { debug?: boolean }) {
         <button
           type="button"
           onClick={listen}
-          className="rounded-full border-4 border-current bg-[#f5d07a] px-10 py-5 text-2xl font-bold active:scale-95"
+          className={`rounded-full border-4 px-10 py-5 text-2xl font-bold active:scale-95 ${PRIMARY}`}
         >
           おとで さがす
         </button>
@@ -704,8 +670,8 @@ function SoundSearch({ debug }: { debug?: boolean }) {
             ? "マイクが つかえないよ。QR を よみとってね"
             : "ゲームがめんの ちかくで おしてね"}
       </p>
-      {debug && (
-        <p className="rounded px-3 py-1 tabular-nums" style={{ backgroundColor: "#fff" }}>
+      {import.meta.env.DEV && debug && (
+        <p className="rounded bg-white px-3 py-1 tabular-nums">
           マイク {timing.ready ?? "-"}ms / さいしょの くぎり {timing.chirp ?? "-"}ms / へや{" "}
           {timing.room ?? "-"}ms / きごう {heard}/{ULTRASONIC.symbols}
         </p>
@@ -740,8 +706,8 @@ function MyPoints({
       <span className="relative ml-auto flex items-baseline gap-2">
         <span
           ref={gainRef}
-          className="absolute -top-5 right-0 text-base"
-          style={{ color: INK, opacity: 0 }}
+          className="absolute -top-5 right-0 text-base text-ink"
+          style={{ opacity: 0 }}
         />
         {board && board.place !== null && (
           <span className="text-base">
@@ -774,8 +740,8 @@ function TopRanks({
       {board.top.map(({ name, points }, index) => (
         <li
           key={index}
-          className="flex items-baseline gap-2 rounded-full px-2"
-          style={index + 1 === board.place ? { backgroundColor: GOLD } : undefined}
+          // じぶんの行は、白い紙とこげ茶の枠で目立たせる。金色は 1 位とおうえんパワーのためにとっておく。
+          className={`flex items-baseline gap-2 rounded-full px-2 ${index + 1 === board.place ? "bg-white inset-ring-2 inset-ring-ink" : ""}`}
         >
           <span className="w-6 text-left font-bold">{index + 1}い</span>
           <span className="min-w-0 flex-1 truncate text-left">{name}</span>
@@ -826,8 +792,7 @@ function Tag({
   return (
     <p
       {...props}
-      className={`relative rounded-full px-6 py-3 font-bold ${size === "large" ? "px-8 py-4 text-3xl" : "text-lg"}`}
-      style={{ backgroundColor: PAPER }}
+      className={`relative rounded-full px-6 py-3 font-bold ${size === "large" ? "px-8 py-4 text-3xl" : "text-lg"} bg-paper`}
     >
       {children}
     </p>
@@ -840,13 +805,9 @@ function Button({ children, disabled }: { children: React.ReactNode; disabled?: 
     <button
       type="submit"
       disabled={disabled}
-      className="rounded-full border-4 border-current bg-[#f5d07a] px-10 py-5 text-2xl font-bold active:scale-95 disabled:opacity-40"
+      className={`rounded-full border-4 px-10 py-5 text-2xl font-bold active:scale-95 disabled:opacity-40 ${PRIMARY}`}
     >
       {children}
     </button>
   );
-}
-
-function cssColor(color: number): string {
-  return `#${color.toString(16).padStart(6, "0")}`;
 }

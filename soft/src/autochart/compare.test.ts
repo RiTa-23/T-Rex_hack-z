@@ -3,9 +3,10 @@ import { MPEGDecoder } from "mpg123-decoder";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { analyzeAudio, toSong, type Analysis } from "#/autochart/build";
-import type { Audio } from "#/autochart/onset";
+import { detectOnsets, type Audio } from "#/autochart/onset";
+import { measureTone } from "#/autochart/tone";
 import { PARTS } from "#/config";
-import { beatMs, createScore, type Song } from "#/score/chart";
+import { beatMs, createScore, type Song, type Tone } from "#/score/chart";
 import { SONGS } from "#/score/songs";
 
 // 手で書いた譜面がある曲を自動で作らせ、手書きの譜面とどれくらい合うかを比べる。
@@ -19,11 +20,19 @@ const MIN_F_MEASURE = 0.65;
 
 describe.each(SONGS)("$title を自動で作る", (song) => {
   let analysis: Analysis;
+  let tone: Tone;
   beforeAll(async () => {
-    analysis = analyzeAudio(
-      await decodeMp3(new URL(`../assets/music/${song.id}.mp3`, import.meta.url)),
-    );
+    const audio = await decodeMp3(new URL(`../assets/music/${song.id}.mp3`, import.meta.url));
+    analysis = analyzeAudio(audio);
+    // 調子は、手書きの譜面の小節に合わせて測る。
+    const barCount = song.sections.reduce((sum, { bars }) => sum + bars.taiko.length, 0);
+    tone = measureTone(audio, detectOnsets(audio), song.bpm, song.firstBarMs, barCount);
   }, 60_000);
+
+  // 曲や譜面の小節を変えたら、ここで出る値を曲のファイルの tone に書き直す。
+  it("曲に書いてある調子 (tone) が、音から測った値と同じ", () => {
+    expect(song.tone).toEqual(tone);
+  });
 
   it("BPM が手書きの譜面と合う (1% 以内。倍や半分にもならない)", () => {
     expect(Math.abs(analysis.bpm - song.bpm) / song.bpm).toBeLessThan(0.01);

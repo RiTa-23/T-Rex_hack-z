@@ -8,12 +8,9 @@ import { createClock } from "#/clock/clock";
 import { COLORS, CUE_LATE_MS, SONG_SELECT, ULTRASONIC, type PartId } from "#/config";
 import { canGoBack } from "#/controller/back";
 import { cuesBetween } from "#/controller/cue";
-import { judgeHit, judgePassed, type Grade, type Judge } from "#/controller/judge";
+import { judgeHit, judgePassed, type HitGrade, type Judge } from "#/controller/judge";
 import type { Phase } from "#/controller/phase";
 import { phaseAt } from "#/controller/phase";
-import { generateResult, type ResultSummary } from "#/controller/result";
-import type { ScreenConnection } from "#/cheer/connect";
-import type { CheerStage } from "#/cheer/protocol";
 import { isAllReady } from "#/controller/ready";
 import { startGame } from "#/controller/start";
 import { createInput } from "#/input/input";
@@ -35,7 +32,7 @@ export type Controller = {
 // pixi.js はブラウザ専用なので、このモジュールは動的 import で読む。
 // ここでは準備だけ行い、canvas を画面に出すのは mount。
 // room は、会場の応援を受け取る部屋の名前。song は遊ぶ曲。
-// onBack は、リザルトのあとに曲を選ぶ画面へ戻るときに呼ぶ。画面を移るのは呼んだ側に任せる。
+// リザルトも同じ canvas に描く (renderer/pixi/result.ts)。onBack は、リザルトのあとに曲を選ぶ画面へ戻るときに呼ぶ。画面を移るのは呼んだ側に任せる。
 // ultrasonic なら超音波モード。部屋の名前を超音波で流し、曲と楽器の音は超音波の帯域を空けて鳴らす。
 // joinCode は、参加用の QR を出すかどうか。呼んだ側が書き換えれば、遊び直さずにその場で切り替わる。
 export async function createController(
@@ -45,8 +42,7 @@ export async function createController(
   onBack: () => void,
   ultrasonic = false,
   joinCode: JoinCodeSwitch = { shown: true },
-  onResult?: (result: ResultSummary, cheer: ScreenConnection, stage: CheerStage) => void,
-  onJudge?: (part: PartId, grade: Grade) => void,
+  onJudge?: (part: PartId, grade: HitGrade) => void,
 ): Promise<Controller> {
   const app = new Application();
   // 曲は画面の初期化と並行して読み込み、遊び始めるまでに終わらせておく。
@@ -97,7 +93,8 @@ export async function createController(
     // ブラウザは操作のあとでしか音を出せない。曲を選ぶ画面から来ていれば、もう出せる。
     beacon?.wake();
     // 始まる前でも音は鳴らす。叩くと鳴ることが、そのまま遊び方の案内になる。
-    sound.play(part);
+    // リザルトのあいだは鳴らさない。叩くのは、曲を選ぶ画面へ戻るときだけなので。
+    if (phaseAt(phases, time) !== "result") sound.play(part);
     const grade = judgeHit({ notes, judges }, part, time);
     if (grade) onJudge?.(part, grade);
     // 叩かれたパートは準備ができたとみなす。この打鍵で全パートがそろったら始める。
@@ -126,7 +123,6 @@ export async function createController(
   // つながらなくても、応援なしでそのまま遊べる。
   const cheer = connectScreen(room, (tally) => cheers.add({ time: clock.elapsed(), value: tally }));
 
-  let transferred = false;
   app.ticker.add(() => {
     const now = clock.elapsed();
     judgePassed({ notes, judges }, now);
@@ -140,16 +136,12 @@ export async function createController(
     const stage = stageOf(playStore.state, song);
     const info = beacon?.info();
     cheer.report(info ? { ...stage, beacon: info } : stage);
-    if (!transferred && onResult && phaseAt(phases, now) === "result") {
-      transferred = true;
-      onResult(generateResult(playStore.state), cheer, stage);
-    }
   });
   const unmount = () => {
     resizeObserver.disconnect();
     input.stop();
     window.removeEventListener("keydown", onKeyDown);
-    if (!transferred) cheer.close();
+    cheer.close();
     beacon?.destroy();
     sound.destroy();
     music.destroy();

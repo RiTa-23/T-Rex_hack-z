@@ -9,13 +9,13 @@ import {
   TEXTURES,
   type Part,
 } from "#/config";
-import type { Grade, Judge } from "#/controller/judge";
+import type { HitGrade, Judge } from "#/controller/judge";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import type { ITimelineEntry } from "#/timeline/timeline";
 import { easeOut, lerp, pop } from "./easing";
 import { createPool, type IPoolItem } from "./pool";
 
-type GradeStyle = (typeof JUDGE_EFFECT.grades)[Grade];
+type GradeStyle = (typeof JUDGE_EFFECT.grades)[HitGrade];
 
 // 判定が出たときの演出。左上を原点に、パート 1 つぶんの幅で描く。
 // 描かれるたびに state を読んで、自分のパートの判定のうち、まだ演出が終わっていないぶんを並べ直す。

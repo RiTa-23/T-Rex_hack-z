@@ -49,12 +49,15 @@ describe("tallyPart", () => {
     expect(pointsAt(40) - pointsAt(39)).toBe(20);
   });
 
-  it("Miss は 0 点でコンボが途切れ、次の 1 打は 10 点に戻る", () => {
-    const missed = stateOf(["taiko", [...repeat("perfect", 5), "miss"]]);
-    expect(tallyPart(missed, "taiko")).toEqual({ points: 52, combo: 0, comboAt: undefined });
-    const resumed = stateOf(["taiko", [...repeat("perfect", 5), "miss", "perfect"]]);
-    expect(tallyPart(resumed, "taiko")).toEqual({ points: 62, combo: 1, comboAt: 700 });
-  });
+  it.each(["miss", "pass"] as const)(
+    "%s は 0 点でコンボが途切れ、次の 1 打は 10 点に戻る",
+    (grade) => {
+      const missed = stateOf(["taiko", [...repeat("perfect", 5), grade]]);
+      expect(tallyPart(missed, "taiko")).toEqual({ points: 52, combo: 0, comboAt: undefined });
+      const resumed = stateOf(["taiko", [...repeat("perfect", 5), grade, "perfect"]]);
+      expect(tallyPart(resumed, "taiko")).toEqual({ points: 62, combo: 1, comboAt: 700 });
+    },
+  );
 
   it("ほかのパートの Miss では途切れない", () => {
     const state = stateOf(["taiko", repeat("perfect", 3)], ["triangle", repeat("miss", 3)]);

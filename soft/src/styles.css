@@ -14,247 +14,130 @@ body {
   margin: 0;
 }
 
-.result-page {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  min-height: 100dvh;
-  padding: 1rem 3vw 2rem;
-  color: #493029;
-  text-align: center;
-  background: radial-gradient(ellipse at 50% 35%, #fff9e8, #e1f0dc);
-  font-family: Jiyucho, "Hiragino Maru Gothic ProN", sans-serif;
+/*
+ * 絵本ふうの配色。HTML の画面は、bg-paper・text-ink・border-ink のようにここの色を使う。
+ * 目立たせたいところは、まず ink の枠と影で目立たせ、accent はほんの少しだけ差す。
+ * Pixi の画面は色を数値で持つので、同じ値を config/screen.ts の COLORS にも書く。そろっていることは colors.test.ts が確かめる。
+ */
+@theme {
+  /* 生成りの紙。画面の地と、札の色。 */
+  --color-paper: #fbf3df;
+  /* 白い紙。選んでいる札と、プレイ画面の地。 */
+  --color-white: #fffdf8;
+  /* キャラ SVG の線と同じこげ茶。字と枠の色。 */
+  --color-ink: #3b2a2a;
+  /* 朱色。押すボタンと、応援のゲージや丸。 */
+  --color-accent: #d9533b;
+  /* 金色。おうえんパワーと 1 位にだけ使う、ごほうびの色。 */
+  --color-gold: #ffd23f;
+  /* 札の下に落とす、うすい影。 */
+  --color-shade: color-mix(in srgb, var(--color-ink) 22%, var(--color-paper));
+  /* 金色をうすめた地の色。 */
+  --color-gold-soft: color-mix(in srgb, var(--color-gold) 45%, var(--color-white));
+  --color-gold-pale: color-mix(in srgb, var(--color-gold) 20%, var(--color-white));
 }
-.result-toolbar {
-  display: flex;
-  justify-content: flex-end;
-}
-.result-header {
-  margin-top: auto;
-}
-.result-header p {
-  margin: 0;
-  color: #b66d52;
-  font-size: clamp(1rem, 2vw, 1.5rem);
-}
-.result-header h1 {
-  margin: 0.3rem 0 0.7rem;
-  font-size: clamp(1.6rem, 3.2vw, 3.3rem);
-}
-.result-total {
-  display: inline-block;
-  padding: 0.35rem 1.4rem;
-  border-radius: 2rem;
-  background: #fff8df;
-  box-shadow: 0 3px 0 #d4bd8f;
-  font-size: clamp(1rem, 1.7vw, 1.5rem);
-}
-.result-total strong {
-  margin-left: 0.5rem;
-  color: #c36841;
-  font-size: 1.6em;
-}
-.result-characters {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-width: 1100px;
-  margin: 1rem auto;
-  gap: 1rem;
-}
-.result-part {
-  animation: result-bob 1.8s ease-in-out infinite alternate;
-}
-.result-character-stage {
-  position: relative;
-  isolation: isolate;
-  width: min(100%, 200px);
-  margin: auto;
-}
-.result-part img {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin: auto;
-}
-.result-part.is-winner img {
-  transform: scale(1.08);
-}
-.result-winner {
-  min-height: 2.1em;
-  color: #96502e;
-  font-weight: bold;
-}
-.result-winner span {
-  display: inline-block;
-  padding: 0.15rem 1rem;
-  border: 2px solid #c98c4e;
-  border-radius: 1rem;
-  background: #ffedb8;
-  box-shadow: 0 3px 0 #e2bd7d;
-}
-.result-celebration {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.result-halo {
-  position: absolute;
-  z-index: -1;
-  inset: 13% 5% 4%;
-  border: 3px dashed #e8c17b;
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff4c9 30%, #f6de9d 72%, transparent 73%);
-  animation: result-halo-pulse 2s ease-in-out infinite alternate;
-}
-.result-crown {
-  position: absolute;
-  z-index: 1;
-  top: -6%;
-  left: 50%;
-  width: 30%;
-  transform: translateX(-50%) rotate(-12deg);
-  filter: drop-shadow(0 2px 0 #fff7df);
-}
-.result-sparkle {
-  position: absolute;
-  z-index: 2;
-  color: #d99a42;
-  font-size: clamp(1rem, 2vw, 1.6rem);
-  animation: result-sparkle 1.3s ease-in-out infinite alternate;
-}
-.result-sparkle-one {
-  top: 14%;
-  left: 2%;
-}
-.result-sparkle-two {
-  top: 31%;
-  right: 0;
-  animation-delay: 0.5s;
-}
-.result-sparkle-three {
-  bottom: 14%;
-  left: 4%;
-  color: #d47d64;
-  animation-delay: 0.25s;
-}
-@keyframes result-halo-pulse {
-  to {
-    transform: scale(1.06);
-    opacity: 0.7;
+
+/* ロゴやキャラの 2 枚を入れ替える。前半は消し、後半だけ出す。速さは SwapFrames が animation-duration で決める。 */
+@keyframes frame-swap {
+  0%,
+  49.99% {
+    opacity: 0;
   }
-}
-@keyframes result-sparkle {
-  to {
-    transform: translateY(-5px) scale(1.18);
-    opacity: 0.6;
+  50%,
+  100% {
+    opacity: 1;
   }
 }
 
-.result-card {
-  position: relative;
-  padding: 0.7rem;
-  border: 4px solid;
-  border-radius: 1.4rem;
-  background: #fffaf0;
-  box-shadow: 0 4px 0 #dbcdb5;
+.swap-frame {
+  animation: frame-swap 1400ms steps(1, end) infinite;
 }
-.result-card h2 {
-  margin: 0 0 0.3rem;
-  font-size: clamp(1rem, 1.6vw, 1.4rem);
+
+/* 動きを減らす設定では入れ替えず、1 枚めだけを出す。 */
+@media (prefers-reduced-motion: reduce) {
+  .swap-frame {
+    animation: none;
+  }
+
+  .swap-frame + .swap-frame {
+    opacity: 0;
+  }
 }
-.result-card p {
-  margin: 0.15rem 0;
+
+/* タイトル画面のキャラ。順にずらして、小さく上下にゆれる。 */
+@keyframes title-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.6vh);
+  }
 }
-.result-card strong {
-  color: #bb6144;
-  font-size: 1.2em;
+
+.title-bob {
+  animation: title-bob 1400ms ease-in-out infinite;
 }
-.result-badge {
-  display: inline-block;
-  margin-top: 0.35rem;
-  padding: 0.2rem 0.6rem;
-  border-radius: 1rem;
-  background: #fae4a6;
-  font-weight: bold;
+
+/* タイトル画面の「たたいて はじめよう!」。ゆっくり薄くなって戻る。 */
+@keyframes title-prompt {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
 }
-.result-cheers {
-  max-width: 500px;
-  margin: 1.5rem auto;
-  padding: 0.7rem 1.5rem;
-  border-radius: 1.4rem;
-  background: #fff7e4;
+
+.title-prompt {
+  animation: title-prompt 1800ms ease-in-out infinite;
 }
-.result-cheers h2 {
-  margin: 0;
-  font-size: 1.3rem;
+
+@media (prefers-reduced-motion: reduce) {
+  .title-bob,
+  .title-prompt {
+    animation: none;
+  }
 }
-.result-cheers ol {
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.result-cheers li {
-  display: flex;
-  justify-content: space-between;
-}
-.result-back {
-  margin: 1rem auto auto;
-  padding: 0.7rem 1.4rem;
-  border: 2px solid #80664e;
-  border-radius: 2rem;
-  background: #fffaf0;
+
+/* 設定の画面の、音の大きさのつまみ。左から --fill までを朱色に塗る。 */
+.volume-slider {
+  appearance: none;
+  flex: none;
+  width: 7em;
+  height: 0.5em;
+  border: 0.1em solid var(--color-ink);
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent) var(--fill, 100%),
+    var(--color-shade) var(--fill, 100%)
+  );
   cursor: pointer;
 }
-@keyframes result-bob {
-  to {
-    transform: translateY(-8px) rotate(1deg);
-  }
-}
-@media (max-width: 650px) {
-  .result-characters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .result-character-stage {
-    width: min(100%, 140px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .result-part,
-  .result-halo,
-  .result-sparkle {
-    animation: none;
-  }
+
+.volume-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.1em;
+  height: 1.1em;
+  border: 0.1em solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 0.08em 0 var(--color-ink);
 }
 
-.result-judges {
-  display: flex;
-  justify-content: center;
-  gap: clamp(0.4rem, 1vw, 1rem);
-  margin: 0.6rem 0 0;
-  padding-top: 0.45rem;
-  border-top: 1px dashed #dac9ab;
-  font-size: clamp(0.75rem, 1.1vw, 0.95rem);
-}
-.result-judges dd {
-  margin: 0;
-  color: #bb6144;
-  font-size: 1.15em;
-  font-weight: bold;
+.volume-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.1em;
+  height: 1.1em;
+  border: 0.1em solid var(--color-ink);
+  border-radius: 50%;
+  background: var(--color-white);
+  box-shadow: 0 0.08em 0 var(--color-ink);
 }
 
-.result-celebration-ap h1,
-.result-celebration-fc h1,
-.result-celebration-great h1 {
-  animation: result-celebrate 1.4s ease-in-out infinite alternate;
-  color: #ad603e;
-}
-@keyframes result-celebrate {
-  to {
-    transform: scale(1.035);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .result-header h1 {
-    animation: none;
-  }
+.volume-slider:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 6px;
 }
