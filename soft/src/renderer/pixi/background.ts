@@ -1,6 +1,6 @@
 import { Container, Graphics, Sprite, Texture, type Renderer } from "pixi.js";
 import { BACKGROUND } from "#/config";
-import { coverScreen } from "#/renderer/pixi/fit";
+import { coverScreen, type ScreenArea } from "#/renderer/pixi/fit";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { beatMs, type Song } from "#/score/chart";
@@ -12,33 +12,69 @@ import { hueOf, waveColor, waveLayers } from "#/score/waves";
 
 // 背景の層。白い紙に、曲の音から作った波を敷き、波の上にアイテムを置く。設計上の画面に収めず、実際に見えている範囲の端まで広げる。
 // 波とアイテムは曲の場面ごとに替わる。どこで替えて何を出すかは src/score/ が決め、ここは描くだけ。
-// 描かれるたびに state を読んで、いまの場面を出す。こちらでは何も覚えない。
+// 描かれるたびに state を読んで、いまの場面を出す。
+// 持つ場面は、いま出しているものと次の 1 つだけ。次の場面は出番の前に描く準備まで済ませ、替わる瞬間に重くならないようにする。
 export async function createBackground(renderer: Renderer, state: ReadonlyPlayState, song: Song) {
   const backdrop = backdropOf(song);
-  const scenes = await Promise.all(backdrop.scenes.map(createScene));
-  const paper = new Graphics();
-  const view = new Container({ children: [paper, ...scenes.map((scene) => scene.view)] });
+  const paper = new Graphics({ zIndex: -1 });
+  const view = new Container({ sortableChildren: true });
+  view.addChild(paper);
+  const scenes = new Map<number, SceneView>();
+  const loading = new Set<number>();
+  let area: ScreenArea;
 
-  coverScreen(view, renderer, (area) => {
+  coverScreen(view, renderer, (visible) => {
+    area = visible;
     paper.clear().rect(area.x, area.y, area.width, area.height).fill({ color: BACKGROUND.paper });
-    for (const scene of scenes) scene.fit(area);
+    for (const scene of scenes.values()) scene.fit(area);
   });
+
+  const load = async (index: number) => {
+    if (index >= backdrop.scenes.length || scenes.has(index) || loading.has(index)) return;
+    loading.add(index);
+    const scene = await createScene(backdrop.scenes[index], renderer);
+    loading.delete(index);
+    if (view.destroyed) return scene.view.destroy(DESTROY_ALL);
+    scene.fit(area);
+    scene.view.visible = false;
+    scene.view.zIndex = index;
+    scenes.set(index, scene);
+    view.addChild(scene.view);
+  };
+
+  await Promise.all([load(0), load(1)]);
+  for (const scene of scenes.values()) while (scene.prepare());
 
   view.onRender = () => {
     const { current, previous, mix } = sceneNow(state, song, backdrop);
-    for (const [index, scene] of scenes.entries()) {
+    // 次の場面を持つのは、入れ替えが終わってから。
+    const next = previous === undefined ? current + 1 : undefined;
+    for (const [index, scene] of scenes) {
+      if (index !== current && index !== previous && index !== next) {
+        scenes.delete(index);
+        scene.view.destroy(DESTROY_ALL);
+        continue;
+      }
       scene.view.visible = index === current || index === previous;
       scene.view.alpha = index === current ? mix : 1 - mix;
     }
+    void load(current);
+    if (next === undefined) return;
+    void load(next);
+    // 準備は 1 フレームに 1 つずつ進める。
+    scenes.get(next)?.prepare();
   };
 
   return view;
 }
 
-type Area = { x: number; y: number; width: number; height: number };
+const DESTROY_ALL = { children: true, texture: true, textureSource: true, context: true };
+
+type SceneView = Awaited<ReturnType<typeof createScene>>;
 
 // 1 つの場面の波とアイテム。fit で、見えている範囲に合わせて描き直す。
-async function createScene(scene: Scene) {
+// prepare は、描く準備 (絵を GPU に送る・波を三角形に分ける) を 1 つ進める。残りがなければ false。
+async function createScene(scene: Scene, renderer: Renderer) {
   const layers = waveLayers(scene);
   const color = waveColor(scene);
   const waves = new Graphics();
@@ -53,7 +89,18 @@ async function createScene(scene: Scene) {
   );
   const view = new Container({ children: [waves, ...items.map(({ sprite }) => sprite)] });
 
-  const fit = ({ x, y, width, height }: Area) => {
+  const prepareWaves = () => void renderer.graphicsContext.updateGpuContext(waves.context);
+  const steps = items.map(
+    ({ sprite }) =>
+      () =>
+        void renderer.texture.initSource(sprite.texture.source),
+  );
+  const prepare = () => {
+    steps.shift()?.();
+    return steps.length > 0;
+  };
+
+  const fit = ({ x, y, width, height }: ScreenArea) => {
     const bottom = y + height;
     waves.clear();
     for (const { heights, alpha } of layers) {
@@ -77,9 +124,10 @@ async function createScene(scene: Scene) {
       sprite.position.set(x + width * placed.along, bottom - height * placed.foot);
       sprite.setSize((height * placed.size * PICTURE_SIZE) / 100);
     }
+    if (!steps.includes(prepareWaves)) steps.push(prepareWaves);
   };
 
-  return { view, fit };
+  return { view, fit, prepare };
 }
 
 // アイテムの絵を、場面の色で塗ってテクスチャにする。
