@@ -1,10 +1,10 @@
 import { Container, Graphics, Sprite, Texture, type Renderer } from "pixi.js";
 import type { CheerRank } from "#/cheer/protocol";
-import { cssColor } from "#/css-color";
 import {
   CHARACTER,
   CHEER,
   CLEAR,
+  COLORS,
   DANCE,
   PART,
   PARTS,
@@ -19,6 +19,7 @@ import { resultPraise } from "#/controller/result-praise";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { countRatio } from "#/renderer/pixi/dance";
 import { lerp, sway } from "#/renderer/pixi/easing";
+import { createHaze } from "#/renderer/haze";
 import { coverScreen } from "#/renderer/pixi/fit";
 import { createResultPart, lineUp } from "#/renderer/pixi/result-part";
 import { createOutlinedText, createText, fitText } from "#/renderer/pixi/text";
@@ -29,7 +30,7 @@ import type { Song } from "#/score/chart";
 // 中身は設計上の画面 (FullHD) の座標で組む。下地だけは、見えている範囲の端まで敷く。
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
 export async function createResult(renderer: Renderer, state: ReadonlyPlayState, song: Song) {
-  const backdrop = createBackdrop(renderer);
+  const backdrop = createBackdrop(renderer, state);
   const header = createHeader();
   const parts = await Promise.all(PARTS.map((part) => createResultPart(part, state, song)));
   const ranking = createRanking();
@@ -112,33 +113,29 @@ function createClear() {
   };
 }
 
-// 見えている範囲いっぱいに敷く下地。中心から外へ楕円に色が変わる。小さな canvas に描いて、その大きさに引きのばす。
-function createBackdrop(renderer: Renderer) {
-  const { inner, outer, center } = RESULT.backdrop;
-  const size = 256;
+// 見えている範囲いっぱいに敷く下地。タイトル画面と同じ、ゆっくり流れるもや (renderer/haze.ts)。
+// 設計上の画面の大きさの canvas に毎フレーム描き、見えている範囲を覆うまで引きのばす。
+function createBackdrop(renderer: Renderer, state: ReadonlyPlayState) {
   const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (context) {
-    // いちばん遠い角を通る楕円まで広げる。
-    const radiusX = Math.max(center.x, 1 - center.x) * Math.SQRT2 * size;
-    const radiusY = Math.max(center.y, 1 - center.y) * Math.SQRT2 * size;
-    context.translate(center.x * size, center.y * size);
-    context.scale(radiusX, radiusY);
-    const gradient = context.createRadialGradient(0, 0, 0, 0, 0, 1);
-    gradient.addColorStop(0, cssColor(inner));
-    gradient.addColorStop(1, cssColor(outer));
-    context.fillStyle = gradient;
-    context.fillRect(-2, -2, 4, 4);
-  }
-  const texture = Texture.from(canvas);
+  canvas.width = SCREEN.width;
+  canvas.height = SCREEN.height;
+  const paint = createHaze(canvas);
+  const texture = paint ? Texture.from(canvas) : Texture.WHITE;
   const sprite = new Sprite(texture);
+  if (!paint) sprite.tint = COLORS.paper;
+  sprite.anchor.set(0.5);
   coverScreen(sprite, renderer, ({ x, y, width, height }) => {
-    sprite.position.set(x, y);
-    sprite.setSize(width, height);
+    const scale = Math.max(width / SCREEN.width, height / SCREEN.height);
+    sprite.position.set(x + width / 2, y + height / 2);
+    sprite.setSize(SCREEN.width * scale, SCREEN.height * scale);
   });
-  sprite.on("destroyed", () => texture.destroy(true));
+  if (paint) {
+    sprite.onRender = () => {
+      paint(state.now);
+      texture.source.update();
+    };
+    sprite.on("destroyed", () => texture.destroy(true));
+  }
   return sprite;
 }
 
