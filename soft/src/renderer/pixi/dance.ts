@@ -1,4 +1,4 @@
-import { CLEAR, DANCE } from "#/config";
+import { DANCE, RESULT } from "#/config";
 import { lerp } from "#/renderer/pixi/easing";
 
 /** そのパートの出来。フルコンボとオールパーフェクトは、跳ね方が特別になる。 */
@@ -13,15 +13,6 @@ export type DancePose = {
   scaleY: number;
   /** 跳ねている最中か。 */
   jumping: boolean;
-};
-
-export const REST_POSE: DancePose = {
-  y: 0,
-  tilt: 0,
-  spin: 0,
-  scaleX: 1,
-  scaleY: 1,
-  jumping: false,
 };
 
 // 0 が地面、1 がてっぺんの放物線。
@@ -43,8 +34,8 @@ const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
  * rate はたたけた率 (0 から 1) で、高いほど速くなる度合いが強い。
  */
 export function countRatio(beat: number, rate: number) {
-  const [low, high] = CLEAR.countPower;
-  return clamp01(beat / CLEAR.countBeats) ** lerp(low, high, clamp01(rate));
+  const [low, high] = RESULT.countPower;
+  return clamp01(beat / RESULT.countBeats) ** lerp(low, high, clamp01(rate));
 }
 
 /** リザルトが出てから beat 拍めの姿。rate はチームのたたけた率 (0 から 1)。 */
