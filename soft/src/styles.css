@@ -141,3 +141,47 @@ body {
   outline: 2px solid var(--color-ink);
   outline-offset: 6px;
 }
+
+/* 演奏した楽譜を印刷する画面 (/sheet)。画面では紙を縦に並べ、印刷では A4 の横いっぱいに 1 枚ずつ出す。 */
+@page sheet {
+  size: A4 landscape;
+  margin: 0;
+}
+
+.sheet-print {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: 24px;
+  background: var(--color-paper);
+}
+
+.sheet-print img {
+  display: block;
+  width: 100%;
+  max-width: 1485px;
+}
+
+@media print {
+  .sheet-print {
+    display: block;
+    page: sheet;
+    min-height: 0;
+    padding: 0;
+  }
+
+  /* 開発中だけ出る TanStack Devtools は、置いたままだと白い紙が 1 枚増える。 */
+  [data-testid="tanstack_devtools"] {
+    display: none !important;
+  }
+
+  /* 紙の大きさは端数があるので、絵の縦横比に任せると少しはみ出して白い紙がはさまる。紙ちょうどの高さに切る。 */
+  .sheet-print img {
+    max-width: none;
+    height: 100vh;
+    object-fit: cover;
+    break-inside: avoid;
+  }
+}

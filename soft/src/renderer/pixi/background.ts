@@ -32,7 +32,7 @@ export async function createBackground(renderer: Renderer, state: ReadonlyPlaySt
   const load = async (index: number) => {
     if (index >= backdrop.scenes.length || scenes.has(index) || loading.has(index)) return;
     loading.add(index);
-    const scene = await createScene(backdrop.scenes[index], renderer);
+    const scene = await createSceneView(backdrop.scenes[index], renderer);
     loading.delete(index);
     if (view.destroyed) return scene.view.destroy(DESTROY_ALL);
     scene.fit(area);
@@ -70,11 +70,12 @@ export async function createBackground(renderer: Renderer, state: ReadonlyPlaySt
 
 const DESTROY_ALL = { children: true, texture: true, textureSource: true, context: true };
 
-type SceneView = Awaited<ReturnType<typeof createScene>>;
+type SceneView = Awaited<ReturnType<typeof createSceneView>>;
 
 // 1 つの場面の波とアイテム。fit で、見えている範囲に合わせて描き直す。
 // prepare は、描く準備 (絵を GPU に送る・波を三角形に分ける) を 1 つ進める。残りがなければ false。
-async function createScene(scene: Scene, renderer: Renderer) {
+// 印刷する楽譜 (sheet-print) も、ページごとの絵にこれを敷く。
+export async function createSceneView(scene: Scene, renderer: Renderer) {
   const layers = waveLayers(scene);
   const color = waveColor(scene);
   const waves = new Graphics();

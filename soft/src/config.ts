@@ -21,3 +21,4 @@ export * from "#/config/title";
 export * from "#/config/song-select";
 export * from "#/config/ultrasonic";
 export * from "#/config/settings";
+export * from "#/config/sheet-print";

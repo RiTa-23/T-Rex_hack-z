@@ -15,6 +15,7 @@ import { Route as HidTestRouteImport } from './routes/hid-test'
 import { Route as JoinRouteImport } from './routes/join'
 import { Route as MySongsRouteImport } from './routes/my-songs'
 import { Route as PlayRouteImport } from './routes/play'
+import { Route as SheetRouteImport } from './routes/sheet'
 import { Route as SongsRouteImport } from './routes/songs'
 import { Route as SoundTestRouteImport } from './routes/sound-test'
 
@@ -48,6 +49,11 @@ const PlayRoute = PlayRouteImport.update({
   path: '/play',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SheetRoute = SheetRouteImport.update({
+  id: '/sheet',
+  path: '/sheet',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SongsRoute = SongsRouteImport.update({
   id: '/songs',
   path: '/songs',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/join': typeof JoinRoute
   '/my-songs': typeof MySongsRoute
   '/play': typeof PlayRoute
+  '/sheet': typeof SheetRoute
   '/songs': typeof SongsRoute
   '/sound-test': typeof SoundTestRoute
 }
@@ -76,6 +83,7 @@ export interface FileRoutesByTo {
   '/join': typeof JoinRoute
   '/my-songs': typeof MySongsRoute
   '/play': typeof PlayRoute
+  '/sheet': typeof SheetRoute
   '/songs': typeof SongsRoute
   '/sound-test': typeof SoundTestRoute
 }
@@ -87,6 +95,7 @@ export interface FileRoutesById {
   '/join': typeof JoinRoute
   '/my-songs': typeof MySongsRoute
   '/play': typeof PlayRoute
+  '/sheet': typeof SheetRoute
   '/songs': typeof SongsRoute
   '/sound-test': typeof SoundTestRoute
 }
@@ -99,6 +108,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/my-songs'
     | '/play'
+    | '/sheet'
     | '/songs'
     | '/sound-test'
   fileRoutesByTo: FileRoutesByTo
@@ -109,6 +119,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/my-songs'
     | '/play'
+    | '/sheet'
     | '/songs'
     | '/sound-test'
   id:
@@ -119,6 +130,7 @@ export interface FileRouteTypes {
     | '/join'
     | '/my-songs'
     | '/play'
+    | '/sheet'
     | '/songs'
     | '/sound-test'
   fileRoutesById: FileRoutesById
@@ -130,6 +142,7 @@ export interface RootRouteChildren {
   JoinRoute: typeof JoinRoute
   MySongsRoute: typeof MySongsRoute
   PlayRoute: typeof PlayRoute
+  SheetRoute: typeof SheetRoute
   SongsRoute: typeof SongsRoute
   SoundTestRoute: typeof SoundTestRoute
 }
@@ -178,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sheet': {
+      id: '/sheet'
+      path: '/sheet'
+      fullPath: '/sheet'
+      preLoaderRoute: typeof SheetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/songs': {
       id: '/songs'
       path: '/songs'
@@ -202,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   JoinRoute: JoinRoute,
   MySongsRoute: MySongsRoute,
   PlayRoute: PlayRoute,
+  SheetRoute: SheetRoute,
   SongsRoute: SongsRoute,
   SoundTestRoute: SoundTestRoute,
 }

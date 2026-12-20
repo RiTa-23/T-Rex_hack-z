@@ -20,23 +20,13 @@ import { createSheetMarks } from "./sheet-marks";
 // 場所は叩いた時刻から決め、姿は叩いてからの経過だけで決まるので、こちらでは何も覚えない。
 export function createSheet(state: ReadonlyPlayState, song: Song) {
   const view = new Container({ children: [createStaff()] });
-  // 五線の 4 つの間に、高い音のパートから順に上から置く。
-  const kinds = PARTS.map((part, index) => ({
-    ...createSheetMarks(view, part),
-    space: PARTS.length - 1 - index,
-    receptorX: partLeft(index) + PART.width / 2,
-  }));
-  view.on("destroyed", () => kinds.forEach((kind) => kind.destroy()));
+  const kinds = createKinds(view);
 
   view.onRender = () => {
     const marks = marksOnScreen(state, song);
     const grades = gradesOf(state, marks);
     for (const { part, space, receptorX, takeFlowers, takeDots } of kinds) {
-      const mine = marks
-        .filter(({ hit }) => hit.value === part.id)
-        .map((mark) => ({ ...mark, grade: grades.get(keyOf(mark.hit)) }));
-      const good = mine.filter(({ grade }) => grade === "perfect" || grade === "good");
-      const bad = mine.filter(({ grade }) => grade !== "perfect" && grade !== "good");
+      const { good, bad } = split(marks, grades, part.id);
       const flowers = takeFlowers(good.length);
       for (const [index, mark] of good.entries()) {
         apply(flowers[index].view, mark, space, state);
@@ -48,6 +38,52 @@ export function createSheet(state: ReadonlyPlayState, song: Song) {
   };
 
   return view;
+}
+
+// 楽譜の page ページ目 (0 から数える) を、そのページを演奏しおえたときの姿で描く。動かない。印刷に使う。
+// hits と judges の time は、演奏の頭からのミリ秒。
+export function createSheetPage(
+  { hits, judges }: Pick<ReadonlyPlayState, "hits" | "judges">,
+  song: Song,
+  page: number,
+) {
+  const view = new Container({ children: [createStaff()] });
+  const marks = hits
+    .between(pageStartMs(song, page, SHEET), pageStartMs(song, page + 1, SHEET))
+    .map((hit) => ({ hit, bar: barAt(song, hit.time), alpha: 1 }));
+  const grades = gradesOf({ judges }, marks);
+  for (const { part, space, takeFlowers, takeDots } of createKinds(view)) {
+    const { good, bad } = split(marks, grades, part.id);
+    for (const [index, { view: flower }] of takeFlowers(good.length).entries()) {
+      place(flower, good[index], space);
+    }
+    for (const [index, { view: dot }] of takeDots(bad.length).entries()) {
+      place(dot, bad[index], space);
+    }
+  }
+  return view;
+}
+
+// パートごとの花と点。五線の 4 つの間に、高い音のパートから順に上から置く。
+function createKinds(view: Container) {
+  const kinds = PARTS.map((part, index) => ({
+    ...createSheetMarks(view, part),
+    space: PARTS.length - 1 - index,
+    receptorX: partLeft(index) + PART.width / 2,
+  }));
+  view.on("destroyed", () => kinds.forEach((kind) => kind.destroy()));
+  return kinds;
+}
+
+// パート part の打鍵を、花にするもの (good) と点にするもの (bad) に分ける。
+function split(marks: Mark[], grades: Map<string, Grade>, part: PartId) {
+  const mine = marks
+    .filter(({ hit }) => hit.value === part)
+    .map((mark) => ({ ...mark, grade: grades.get(keyOf(mark.hit)) }));
+  return {
+    good: mine.filter(({ grade }) => grade === "perfect" || grade === "good"),
+    bad: mine.filter(({ grade }) => grade !== "perfect" && grade !== "good"),
+  };
 }
 
 /** いま出す打鍵 1 つぶん。bar は叩いたところの小節の位置 (小数)、alpha はページの入れ替わりに合わせた濃さ。 */
@@ -80,7 +116,10 @@ function marksOnScreen({ now, hits, phases }: ReadonlyPlayState, song: Song): Ma
 }
 
 // いま出す打鍵についた判定。打鍵と判定は、パートと時刻が同じもので結びつける。
-function gradesOf({ judges }: ReadonlyPlayState, marks: Mark[]): Map<string, Grade> {
+function gradesOf(
+  { judges }: Pick<ReadonlyPlayState, "judges">,
+  marks: Mark[],
+): Map<string, Grade> {
   if (marks.length === 0) return new Map();
   return new Map(
     judges
@@ -98,20 +137,20 @@ function rowTop(row: number) {
   return SHEET.top + row * SHEET.rowGap;
 }
 
-// 印を、楽譜の上にぽんと出た姿にする。space は五線の何番目の間に置くか (上から 0)。
-function apply(
-  view: Container,
-  { hit, bar, alpha }: Mark,
-  space: number,
-  { now }: ReadonlyPlayState,
-) {
+// 印を、楽譜の上の場所に置く。space は五線の何番目の間に置くか (上から 0)。
+function place(view: Container, { bar }: Mark, space: number) {
   const { row, along } = sheetPlace(bar, SHEET);
   view.position.set(
     lerp(SHEET.x[0], SHEET.x[1], along),
     rowTop(row) + (space + 0.5) * SHEET.lineGap,
   );
-  view.scale.set(pop(Math.max(0, now - hit.time) / SHEET.pop.popMs, SHEET.pop.from, 1));
-  view.alpha = alpha;
+}
+
+// 印を、楽譜の上にぽんと出た姿にする。
+function apply(view: Container, mark: Mark, space: number, { now }: ReadonlyPlayState) {
+  place(view, mark, space);
+  view.scale.set(pop(Math.max(0, now - mark.hit.time) / SHEET.pop.popMs, SHEET.pop.from, 1));
+  view.alpha = mark.alpha;
 }
 
 // 咲く場所に置いた花を、レセプターから飛んでくる途中の場所へ戻す。飛び終わっていれば何もしない。
