@@ -1,6 +1,7 @@
 import { Container } from "pixi.js";
 import { PART, PARTS, SCREEN, type Part } from "#/config";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
+import type { Song } from "#/score/chart";
 import { createCharacter } from "./character";
 import { createCombo } from "#/renderer/pixi/combo";
 import { createJudgeEffect } from "./judge-effect";
@@ -8,11 +9,11 @@ import { createLane } from "./lane";
 import { createReadyMark } from "./ready-mark";
 
 // 合奏の 1 パート。レーン 1 本と、その下に立つキャラ 1 体の組。左上を原点に、パート 1 つぶんの幅で描く。
-async function createPart(part: Part, state: ReadonlyPlayState) {
+async function createPart(part: Part, state: ReadonlyPlayState, song: Song) {
   const lane = createLane(part, state);
   const readyMark = createReadyMark(part, state);
   const judgeEffect = createJudgeEffect(part, state);
-  const character = await createCharacter(part, state);
+  const character = await createCharacter(part, state, song);
   const combo = createCombo(part, state);
 
   // 準備の印はレセプターに重ねる。判定の演出は、落ちてくるノーツより手前に出す。
@@ -20,8 +21,8 @@ async function createPart(part: Part, state: ReadonlyPlayState) {
 }
 
 // 全パートの層。設計上の画面 (FullHD) の座標で組む。
-export async function createParts(state: ReadonlyPlayState) {
-  const parts = await Promise.all(PARTS.map((part) => createPart(part, state)));
+export async function createParts(state: ReadonlyPlayState, song: Song) {
+  const parts = await Promise.all(PARTS.map((part) => createPart(part, state, song)));
   const view = new Container({ children: parts });
 
   // 左から等間隔に並べ、全体を設計上の画面の中央に寄せる。

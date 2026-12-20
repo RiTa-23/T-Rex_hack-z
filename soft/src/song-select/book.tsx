@@ -24,21 +24,15 @@ export function Book({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="relative h-[24.2cqw] w-[17.4cqw] origin-bottom overflow-hidden rounded-[0.5cqw_0.9cqw_0.9cqw_0.5cqw] border-[0.38cqw] border-ink bg-(--cover) shadow-[0.5cqw_0_0_-0.05cqw_var(--color-white),0.5cqw_0_0_0.3cqw_var(--color-ink)] transition-[transform,opacity,margin] duration-200"
-      style={
-        {
-          "--cover": cover.color,
-          transform: selected ? "scale(1.14)" : undefined,
-          opacity: selected ? 1 : 0.8,
-          margin: selected ? "0 1.2cqw" : undefined,
-          zIndex: selected ? 1 : undefined,
-        } as CSSProperties
-      }
+      className={`${BOOK_SHAPE} overflow-hidden rounded-[0.5cqw_0.9cqw_0.9cqw_0.5cqw] bg-(--cover) shadow-[0.5cqw_0_0_-0.05cqw_var(--color-white),0.5cqw_0_0_0.3cqw_var(--color-ink)]`}
+      style={{ "--cover": cover.color, ...bookStyle(selected) } as CSSProperties}
     >
       {cover.motif && <Motif motif={cover.motif} />}
       <span className="absolute inset-x-[0.8cqw] top-[0.6cqw] flex h-[7.2cqw] flex-col items-center justify-center text-[2.2cqw] leading-[1.15] font-bold [overflow-wrap:anywhere] [word-break:keep-all]">
         {(cover.lines ?? [song.title]).map((line) => (
-          <span key={line}>{line}</span>
+          <span key={line} className="line-clamp-3">
+            {line}
+          </span>
         ))}
       </span>
       <span className="absolute inset-x-0 bottom-[0.9cqw] text-[1.15cqw] leading-[1.4] whitespace-nowrap">
@@ -49,6 +43,43 @@ export function Book({
           <span className="block text-[0.95cqw] opacity-75">音楽：{song.artist}</span>
         )}
       </span>
+    </button>
+  );
+}
+
+const BOOK_SHAPE =
+  "relative h-[24.2cqw] w-[17.4cqw] flex-none origin-bottom border-[0.38cqw] border-ink transition-[transform,opacity,margin] duration-200";
+
+function bookStyle(selected: boolean): CSSProperties {
+  return {
+    transform: selected ? "scale(1.14)" : undefined,
+    opacity: selected ? 1 : 0.8,
+    margin: selected ? "0 1.2cqw" : undefined,
+    zIndex: selected ? 1 : undefined,
+  };
+}
+
+/** 棚に立てる、曲ではない札 (曲を足すところなど)。本と同じ大きさで、枠を点線にする。 */
+export function BlankBook({
+  selected,
+  disabled,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`${BOOK_SHAPE} flex flex-col items-center justify-center gap-[1.2cqw] rounded-[0.9cqw] border-dashed bg-paper px-[0.8cqw] text-[1.15cqw] leading-[1.4]`}
+      style={bookStyle(selected)}
+    >
+      {children}
     </button>
   );
 }
@@ -107,8 +138,8 @@ export function ShelfBoard() {
   );
 }
 
-/** 画面のすみに小さく置く、叩き方の案内。 */
-export function SmallGuide() {
+/** 画面のすみに小さく置く、叩き方の案内。move は cancel の楽器で移る先で、押しても移れるボタンにする。 */
+export function SmallGuide({ move }: { move: { label: string; onClick: () => void } }) {
   const item = "flex items-center gap-[0.3cqw]";
   const image = "h-[3.2cqw] w-[3.2cqw]";
   return (
@@ -124,6 +155,14 @@ export function SmallGuide() {
         <Character part={partOf(SONG_SELECT.next)} className={image} />
         みぎ →
       </span>
+      <button
+        type="button"
+        onClick={move.onClick}
+        className={`${item} cursor-pointer rounded-full border-[0.3cqw] border-ink bg-paper pr-[1.2cqw] pl-[0.6cqw]`}
+      >
+        <Character part={partOf(SONG_SELECT.cancel)} className={image} />
+        {move.label}
+      </button>
     </div>
   );
 }
