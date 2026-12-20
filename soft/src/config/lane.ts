@@ -15,6 +15,11 @@ export const LANE = {
   alpha: 0.8,
   /** 両端の縫い目。inset はひもの端からの距離。 */
   stitch: { inset: 14, length: 14, gap: 12, width: 4, alpha: 0.55 },
+  /**
+   * ノーツと一緒に流れる、小節と拍の縫い目。小節は横の縫い目と両端の玉、拍は両端の玉だけ。
+   * inset はひもの端から縫い目の端まで。
+   */
+  bar: { alpha: 0.5, inset: 38, width: 5, length: 16, gap: 11, knot: 7, beatKnot: 5 },
   receptor: {
     y: 660,
     radius: 68,
