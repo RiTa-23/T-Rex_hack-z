@@ -195,7 +195,8 @@ export const RESULT = {
  */
 export const DANCE = {
   bpm: 132,
-  jumpBeat: 4,
+  /** 点を数えおえて (CLEAR.countBeats)、1 拍おいてから跳ねる。 */
+  jumpBeat: 5,
   /** キャラに寄る倍率。足元の高さと画面の中央は動かさずに、キャラの並びを大きくする。 */
   zoom: 1.25,
   /** 足踏み。height だけ跳ね、tilt 度だけ左右交互に傾き、着地で squash の割合だけつぶれる。 */
@@ -235,7 +236,7 @@ export const DANCE = {
  * title は、点が届いたときに出す。
  */
 export const CLEAR = {
-  countBeats: DANCE.jumpBeat,
+  countBeats: 4,
   countPower: [1, 3],
   title: { text: "ゲームクリア!", y: 120, fontSize: 84, outlineWidth: 12, fill: COLORS.gold },
   score: { label: "スコア: ", y: 280, fontSize: 150, outlineWidth: 18 },
