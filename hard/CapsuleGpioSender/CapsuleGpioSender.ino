@@ -96,8 +96,8 @@ void loop() {
     const uint32_t pending = ulTaskNotifyTake(pdFALSE, pdMS_TO_TICKS(5));
     uint8_t grade;
     if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
-        // ぴったりは全点灯、いいねは半分、おしいは直ちに消灯する。
-        const uint8_t brightness = grade == 1 ? 255 : grade == 2 ? 128 : 0;
+        // ぴったりは全点灯、いいねは約10%、おしいは直ちに消灯する。
+        const uint8_t brightness = grade == 1 ? 255 : grade == 2 ? 26 : 0;
         analogWrite(ledPin, brightness);
         ledStartMs = millis();
         ledActive = brightness != 0;
