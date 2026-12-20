@@ -16,6 +16,9 @@ export const TEAM_POINTS = {
   label: "みんなの スコア",
   unit: "てん",
   y: 38,
-  fontSize: 48,
-  outlineWidth: 10,
+  fontSize: 44,
+  /** 「みんなの スコア」と数字のあいだ。 */
+  gap: 18,
+  /** 字を載せる、絵本から浮いた白い札。y を中心に置く。 */
+  panel: { width: 600, height: 80 },
 } as const;
