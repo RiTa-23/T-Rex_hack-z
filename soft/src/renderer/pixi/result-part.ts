@@ -48,8 +48,8 @@ export async function createResultPart(part: Part) {
     const { before, after } = RESULT.parts.card.combo;
     name.text = kind === "combo" ? `${before}${after}` : JUDGE_EFFECT.grades[kind].word;
     const value = createText(fontSize, RESULT.ink);
-    value.anchor.set(1, 0.5);
-    value.x = stats.right;
+    value.anchor.set(0, 0.5);
+    value.x = stats.valueLeft;
     const line = new Container({ children: [name, value] });
     line.y = pointsY - climb + statPitch * (index + 1);
     return { kind, line, value };
