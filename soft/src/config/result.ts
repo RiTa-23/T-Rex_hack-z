@@ -26,11 +26,11 @@ export const RESULT = {
    * x は札の中央、y は札の上端。size は QR の一辺で、読み取りに要るまわりの余白も含む。label の y は札の上端から文字の中心まで。
    */
   sheetCode: {
-    x: 204,
+    x: 214,
     y: 53,
-    panel: { width: 196, height: 212, radius: 22 },
-    size: 170,
-    label: { text: "えんそうの がくふ", y: 19, fontSize: 18 },
+    panel: { width: 216, height: 234, radius: 24 },
+    size: 188,
+    label: { text: "えんそうの がくふ", y: 21, fontSize: 20 },
   },
   /** 戻り方の案内。リザルトが出てから afterMs 後に、画面の下に出す。 */
   next: {
