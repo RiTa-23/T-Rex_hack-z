@@ -13,8 +13,6 @@ export const LANE = {
   hangFrom: -1080,
   /** ひもの濃さ。下の五線が透ける。 */
   alpha: 0.8,
-  /** 絵本に落とす影。y だけ下へずらし、spread の幅でぼかす。 */
-  shadow: { y: 14, spread: 26, alpha: 0.2 },
   /** 両端の縫い目。inset はひもの端からの距離。 */
   stitch: { inset: 14, length: 14, gap: 12, width: 4, alpha: 0.55 },
   receptor: {
