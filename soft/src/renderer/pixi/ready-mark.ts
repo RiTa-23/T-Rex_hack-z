@@ -20,6 +20,7 @@ import { pop } from "./easing";
 // 姿は state の時刻と記録だけで決まるので、こちらでは何も覚えない。
 export function createReadyMark(part: Part, state: ReadonlyPlayState) {
   const view = createMark(part.color);
+  view.position.set(PART.width / 2, LANE.receptor.y);
   view.onRender = () => applyMark(view, part, state);
   return view;
 }
@@ -46,8 +47,8 @@ function applyMark(view: Container, part: Part, state: ReadonlyPlayState) {
   view.scale.set(pop((now - readyAt) / popMs, from, 1));
 }
 
-// パートの色で塗った丸に、こげ茶のことばを書いたもの。レセプターの内側の輪にちょうど重なる。
-function createMark(color: number) {
+// パートの色で塗った丸に、こげ茶のことばを書いたもの。レセプターの内側の輪にちょうど重なる。丸の中心が原点。
+export function createMark(color: number) {
   const { ringRadius, ringWidth } = LANE.receptor;
   const disc = new Graphics()
     .circle(0, 0, ringRadius + ringWidth / 2)
@@ -67,7 +68,5 @@ function createMark(color: number) {
   });
   word.anchor.set(0.5);
 
-  const view = new Container({ children: [disc, word] });
-  view.position.set(PART.width / 2, LANE.receptor.y);
-  return view;
+  return new Container({ children: [disc, word] });
 }

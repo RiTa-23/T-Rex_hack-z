@@ -1,11 +1,13 @@
 import { Container, Graphics, Sprite, Texture, type Text } from "pixi.js";
 import { cssColor } from "#/css-color";
-import { CLEAR, DANCE, JUDGE_EFFECT, RESULT, TEXTURES, type Part } from "#/config";
+import { CLEAR, DANCE, JUDGE_EFFECT, READY_MARK, RESULT, TEXTURES, type Part } from "#/config";
+import { readyTimes } from "#/controller/ready";
 import type { ResultSummary } from "#/controller/result";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import { frameNow, loadTexture } from "#/renderer/pixi/character";
 import { countRatio, dancePose, REST_POSE } from "#/renderer/pixi/dance";
-import { lerp, sway } from "#/renderer/pixi/easing";
+import { lerp, pop, sway } from "#/renderer/pixi/easing";
+import { createMark } from "#/renderer/pixi/ready-mark";
 import { createOutlinedText, createText, fitText } from "#/renderer/pixi/text";
 import type { Song } from "#/score/chart";
 
@@ -60,8 +62,11 @@ export async function createResultPart(part: Part, state: ReadonlyPlayState, son
     return { kind, line, value };
   });
 
+  const ready = createMark(part.color);
+  ready.position.set(CLEAR.ready.x, feetY + CLEAR.ready.y);
+
   const view = new Container({
-    children: [label, points, ...statLines.map(({ line }) => line), figure, card.view],
+    children: [label, points, ...statLines.map(({ line }) => line), figure, ready, card.view],
   });
   return {
     view,
@@ -108,6 +113,12 @@ export async function createResultPart(part: Part, state: ReadonlyPlayState, son
       character.setSize(figureStyle.size * (decorated ? figureStyle.winnerScale : 1));
       if (decorated) celebration.animate(Math.max(0, sinceMs));
       card.view.visible = !RESULT.charactersOnly;
+      const readyAt = readyTimes(state, state.now).get(part.id);
+      ready.visible = RESULT.charactersOnly && readyAt !== undefined;
+      if (readyAt !== undefined) {
+        const { from, popMs } = READY_MARK.pop;
+        ready.scale.set(CLEAR.ready.scale * pop((state.now - readyAt) / popMs, from, 1));
+      }
       card.show(result);
     },
     /** 列の高さ。達成の印が出ていると、そのぶん高い。 */

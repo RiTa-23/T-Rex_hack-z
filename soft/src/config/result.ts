@@ -239,6 +239,11 @@ export const CLEAR = {
   title: { text: "ゲームクリア!", y: 120, fontSize: 84, outlineWidth: 12, fill: COLORS.gold },
   score: { label: "スコア: ", y: 280, fontSize: 150, outlineWidth: 18 },
   /**
+   * 曲を選ぶ画面へ戻るために叩いたパートに出す印 (始めるときの READY_MARK と同じもの)。
+   * x と y は、キャラの足元の中央から印の中心まで。scale 倍の大きさにする。キャラが跳ねても動かない。
+   */
+  ready: { x: 75, y: -45, scale: 0.7 },
+  /**
    * 応援のランキングを置く、画面の右上。x は札の中央、y は RESULT.ranking の上の余白の上端。
    * scale 倍に大きくして、文字をキャラの上の行と同じくらいの大きさにする。
    */
