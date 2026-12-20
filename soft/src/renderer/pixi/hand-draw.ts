@@ -29,8 +29,8 @@ const COUNT = 9;
 /** 半径のばらつき。曲線でつなぐと内側に寄るので、そのぶんも見込む。 */
 const WOBBLE = 0.045;
 
-// 0 以上 1 未満の、seed と index で決まる値。
-function noise(seed: number, index: number) {
+/** 0 以上 1 未満の、seed と index で決まる値。 */
+export function noise(seed: number, index: number) {
   const value = Math.sin(seed * 127.1 + index * 311.7) * 43758.5453;
   return value - Math.floor(value);
 }

@@ -1,17 +1,19 @@
 import { Container, Graphics } from "pixi.js";
-import { PARTS, SHEET, type PartId } from "#/config";
+import { LANE, PART, PARTS, SHEET, type PartId } from "#/config";
 import type { Grade } from "#/controller/judge";
 import { latestPhaseOf } from "#/controller/phase";
 import type { ReadonlyPlayState } from "#/play-store/play-store";
 import type { Song } from "#/score/chart";
 import { barAt, pageStartMs, sheetPlace } from "#/score/sheet";
 import type { ITimelineEntry } from "#/timeline/timeline";
-import { lerp, pop } from "./easing";
+import { easeOut, lerp, pop } from "./easing";
+import { noise } from "./hand-draw";
+import { partLeft } from "./part-place";
 import { createSheetMarks } from "./sheet-marks";
 
 // 背景の楽譜。白い紙のすぐ手前に置く。
 // 五線譜を画面いっぱいに並べ、演奏中に叩いたところへ印を置く。横が拍で、高さがパート。
-// うまく叩けると、花が出る。
+// うまく叩けると、花がレセプターから飛んできて咲く。
 // うまく叩けなかったとき (Miss と、ノーツのないところを叩いたとき) は、同じ場所に小さな点だけが出る。
 // 印はそのページのあいだ残り、ページが埋まると消えて、左上からまた並ぶ。
 // 描かれるたびに state を読んで、いま出すぶんを並べ直す。
@@ -22,20 +24,24 @@ export function createSheet(state: ReadonlyPlayState, song: Song) {
   const kinds = PARTS.map((part, index) => ({
     ...createSheetMarks(view, part),
     space: PARTS.length - 1 - index,
+    receptorX: partLeft(index) + PART.width / 2,
   }));
   view.on("destroyed", () => kinds.forEach((kind) => kind.destroy()));
 
   view.onRender = () => {
     const marks = marksOnScreen(state, song);
     const grades = gradesOf(state, marks);
-    for (const { part, space, takeFlowers, takeDots } of kinds) {
+    for (const { part, space, receptorX, takeFlowers, takeDots } of kinds) {
       const mine = marks
         .filter(({ hit }) => hit.value === part.id)
         .map((mark) => ({ ...mark, grade: grades.get(keyOf(mark.hit)) }));
       const good = mine.filter(({ grade }) => grade === "perfect" || grade === "good");
       const bad = mine.filter(({ grade }) => grade !== "perfect" && grade !== "good");
       const flowers = takeFlowers(good.length);
-      for (const [index, mark] of good.entries()) apply(flowers[index].view, mark, space, state);
+      for (const [index, mark] of good.entries()) {
+        apply(flowers[index].view, mark, space, state);
+        fly(flowers[index].view, mark, receptorX, state);
+      }
       const dots = takeDots(bad.length);
       for (const [index, mark] of bad.entries()) apply(dots[index].view, mark, space, state);
     }
@@ -108,19 +114,44 @@ function apply(
   view.alpha = alpha;
 }
 
-// 五線と小節線。段ごとに線を 5 本引き、小節の境目に縦の線を入れる。
+// 咲く場所に置いた花を、レセプターから飛んでくる途中の場所へ戻す。飛び終わっていれば何もしない。
+function fly(view: Container, { hit }: Mark, receptorX: number, { now }: ReadonlyPlayState) {
+  const ratio = (now - hit.time) / SHEET.fly.ms;
+  if (ratio >= 1) return;
+  const along = easeOut(Math.max(0, ratio));
+  view.position.set(
+    lerp(receptorX, view.x, along),
+    lerp(LANE.receptor.y, view.y, along) - SHEET.fly.arc * Math.sin(ratio * Math.PI),
+  );
+}
+
+// 五線と小節線。段ごとに線を 5 本引き、小節の境目に縦の線を入れる。えんぴつで引いたように、少しゆらす。
 function createStaff() {
   const { rows, barsPerRow, x, lineGap, line } = SHEET;
   const staff = new Graphics();
+  const wobble = (seed: number, index: number) => (noise(seed, index) - 0.5) * 2 * line.wobble;
   for (let row = 0; row < rows; row++) {
     const top = rowTop(row);
     for (let index = 0; index < 5; index++) {
-      staff.moveTo(x[0], top + index * lineGap).lineTo(x[1], top + index * lineGap);
+      const y = top + index * lineGap;
+      const seed = row * 10 + index;
+      staff.moveTo(x[0], y + wobble(seed, 0));
+      for (let at = x[0] + line.step, step = 1; at < x[1]; at += line.step, step++) {
+        staff.lineTo(at, y + wobble(seed, step));
+      }
+      staff.lineTo(x[1], y + wobble(seed, -1));
     }
     for (let bar = 0; bar <= barsPerRow; bar++) {
       const barX = lerp(x[0], x[1], bar / barsPerRow);
-      staff.moveTo(barX, top).lineTo(barX, top + 4 * lineGap);
+      const seed = 100 + row * 10 + bar;
+      staff.moveTo(barX + wobble(seed, 0), top).lineTo(barX + wobble(seed, 1), top + 4 * lineGap);
     }
   }
-  return staff.stroke({ color: line.color, width: line.width, cap: "round" });
+  return staff.stroke({
+    color: line.color,
+    alpha: line.alpha,
+    width: line.width,
+    cap: "round",
+    join: "round",
+  });
 }
