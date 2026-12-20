@@ -145,7 +145,7 @@ function Play() {
   }, [room, songId, navigate, ultrasonic, keep, search.result]);
 
   // 画面に出すのは Pixi の canvas だけ。窓全体を canvas に渡す。リザルトも同じ canvas に出る。
-  return <div ref={hostRef} className="h-dvh w-full overflow-hidden" />;
+  return <div ref={hostRef} className="h-dvh w-full touch-none overflow-hidden select-none" />;
 }
 
 // 遊ぶ曲。用意してある曲はそのまま、じぶんの曲は端末 (IndexedDB) から読み込む。
