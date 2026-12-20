@@ -85,20 +85,9 @@ void setup() {
     }
 }
 
-void loop() {
+void checkHit() {
     const auto updated = M5.Imu.update();
     const unsigned long now = millis();
-    uint8_t grade;
-    if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
-        // ぴったりは全点灯、いいねは約10%、おしいは直ちに消灯する。
-        const uint8_t brightness = grade == 1 ? 255 : grade == 2 ? 26 : 0;
-        analogWrite(ledPin, brightness);
-        ledStartMs = millis();
-        ledActive = brightness != 0;
-    } else if (ledActive && millis() - ledStartMs >= ledDurationMs) {
-        analogWrite(ledPin, 0);
-        ledActive = false;
-    }
     if (!(updated & m5::IMU_Class::sensor_mask_accel) ||
         now - lastSampleMs < sampleIntervalMs) {
         delay(1);
@@ -156,5 +145,21 @@ void loop() {
             }
         }
         Serial.printf("HAND BELL: %.2f g\n", forwardG);
+    }
+}
+
+void loop() {
+    // 加速度の判定と打撃の送信をLED更新より先に行う。
+    checkHit();
+    uint8_t grade;
+    if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
+        // ぴったりは全点灯、いいねは約10%、おしいは直ちに消灯する。
+        const uint8_t brightness = grade == 1 ? 255 : grade == 2 ? 26 : 0;
+        analogWrite(ledPin, brightness);
+        ledStartMs = millis();
+        ledActive = brightness != 0;
+    } else if (ledActive && millis() - ledStartMs >= ledDurationMs) {
+        analogWrite(ledPin, 0);
+        ledActive = false;
     }
 }

@@ -81,19 +81,7 @@ void setup() {
     }
 }
 
-void loop() {
-    uint8_t grade;
-    if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
-        // ぴったりは全点灯、いいねは約10%、おしいは直ちに消灯する。
-        const uint8_t brightness = grade == 1 ? 255 : grade == 2 ? 26 : 0;
-        neopixelWrite(ledPin, 0, brightness, 0);
-        ledStartMs = millis();
-        ledActive = brightness != 0;
-    } else if (ledActive && millis() - ledStartMs >= ledDurationMs) {
-        neopixelWrite(ledPin, 0, 0, 0);
-        ledActive = false;
-    }
-
+void checkHit() {
     const auto updated = M5.Imu.update();
     if (!(updated & m5::IMU_Class::sensor_mask_accel)) {
         delay(1);
@@ -143,5 +131,21 @@ void loop() {
 
         Serial.printf("HIT: %.2f g\n", shockG);
         M5Capsule.Speaker.tone(4000, 30);
+    }
+}
+
+void loop() {
+    // 加速度の判定と打撃の送信をLED更新より先に行う。
+    checkHit();
+    uint8_t grade;
+    if (gradeQueue && xQueueReceive(gradeQueue, &grade, 0) == pdTRUE) {
+        // ぴったりは全点灯、いいねは約10%、おしいは直ちに消灯する。
+        const uint8_t brightness = grade == 1 ? 255 : grade == 2 ? 26 : 0;
+        neopixelWrite(ledPin, 0, brightness, 0);
+        ledStartMs = millis();
+        ledActive = brightness != 0;
+    } else if (ledActive && millis() - ledStartMs >= ledDurationMs) {
+        neopixelWrite(ledPin, 0, 0, 0);
+        ledActive = false;
     }
 }
