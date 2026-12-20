@@ -14,7 +14,7 @@ export type Analysis = {
   firstBarMs: number;
   /** パートごとの小節の並び。1 小節 8 文字。 */
   bars: Bars;
-  /** 背景の絵を選ぶための、音の調子。 */
+  /** 背景の波を描くための、音の調子。 */
   tone: Tone;
 };
 
@@ -22,7 +22,7 @@ export type Analysis = {
  * 解析のしくみの版。しくみを変えて譜面が変わるときは 1 つ上げる。
  * 端末に保存したじぶんの曲は、版が違えば解析し直す (src/my-songs/)。
  */
-export const ANALYSIS_VERSION = 3;
+export const ANALYSIS_VERSION = 4;
 
 /** 1 つの区切り (Section) に入れる小節の数。 */
 const BARS_PER_SECTION = 8;
@@ -34,7 +34,7 @@ export function analyzeAudio(audio: Audio, onProgress?: (ratio: number) => void)
   const tempo = estimateTempo(onsets, (ratio) => onProgress?.(0.6 + ratio * 0.38));
   const firstBarMs = findFirstBar(onsets, tempo);
   const bars = assignParts(onsets, tempo.bpm, firstBarMs);
-  const tone = measureTone(audio, onsets, tempo.bpm, firstBarMs, bars.taiko.length);
+  const tone = measureTone(audio, tempo.bpm, firstBarMs, bars.taiko.length);
   onProgress?.(1);
   return { bpm: tempo.bpm, firstBarMs: Math.round(firstBarMs), bars, tone };
 }

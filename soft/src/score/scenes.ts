@@ -1,23 +1,28 @@
 import { BACKGROUND, PARTS, type PartId } from "#/config";
-import { STEPS_PER_BAR, type Song, type Tone } from "#/score/chart";
+import { STEPS_PER_BAR, type Song } from "#/score/chart";
 
-// 背景の絵を、曲のどこで替えて、どの絵を出すかを決める。
+// 背景の波を、曲のどこで替えて、どんな波を出すかを決める。
 //
-// 曲ごとに「舞台」を 1 つ決め、曲をいくつかの「場面」に分けて、場面ごとに絵の「調子」を決める。
-// 絵は舞台 8 通り × 調子 4 通りの 32 枚 (src/assets/backgrounds/scenes/)。1 曲で使うのは、同じ舞台の 4 枚まで。
-//
-// 場面の境目と、叩く数の多さは譜面から決める。音の大きさと、低い音・高い音の強さは、曲の音を測った Song.tone から取る。
+// 曲をいくつかの「場面」に分けて、場面ごとに波を 1 つ決める。
+// 場面の境目は譜面から決める。波は、曲の音を測った Song.tone.wave のうち、その場面のところから作る。
 
-/** 曲全体で決まる、絵の舞台。fast は山と風 (でなければ丘)、bright は昼 (でなければ夜)、sea は海 (でなければ陸)。 */
-export type Stage = { fast: boolean; bright: boolean; sea: boolean };
+/**
+ * 絵を替えずに出しておく、ひと続きの小節。fromBar は始まりの小節 (0 から数える)。
+ * wave は 8 分音符ごとの音の大きさで、曲のいちばん大きいところを 1 とした 0 から 1。音を測っていない曲は空。
+ * loud は wave の平均。fine は wave がどれだけ細かく上下するかで、8 分音符ごとに上下が入れ替わると 1、ずっと平らなら 0。
+ * rise は loud を、曲の中でいちばん loud が大きい場面を 1 として直したもの。
+ * seed は wave から作った 0 以上の整数。同じ wave ならいつも同じ値で、少しでも違えばばらばらの値になる。
+ */
+export type Scene = {
+  fromBar: number;
+  wave: number[];
+  loud: number;
+  rise: number;
+  fine: number;
+  seed: number;
+};
 
-/** 場面ごとに決まる、絵の調子。loud は色が濃く、虹や花火が出る。dense は家や船が増える。 */
-export type Mood = { loud: boolean; dense: boolean };
-
-/** 絵を替えずに出しておく、ひと続きの小節。fromBar は始まりの小節 (0 から数える)。 */
-export type Scene = { fromBar: number; mood: Mood };
-
-export type Backdrop = { stage: Stage; scenes: Scene[] };
+export type Backdrop = { scenes: Scene[] };
 
 /** 1 小節ぶんの叩き方。パートごとに、8 分音符の位置で叩くかどうか。 */
 type Bar = Record<PartId, boolean[]>;
@@ -25,20 +30,14 @@ type Bar = Record<PartId, boolean[]>;
 export function backdropOf(song: Song): Backdrop {
   const { bars, heads } = readBars(song);
   const cuts = [0, ...findCuts(bars, heads), bars.length];
-  const notes = notesPerBar(bars);
-  const levels = song.tone ? song.tone.loudness.split("").map(Number) : [];
-  const scenes = cuts.slice(0, -1).map((fromBar, index) => {
-    const toBar = cuts[index + 1];
-    // 曲全体の平均とくらべて、叩く数が多い場面を dense、音が大きい場面を loud にする。
-    return {
-      fromBar,
-      mood: {
-        dense: mean(notes.slice(fromBar, toBar)) >= mean(notes),
-        loud: levels.length > 0 && mean(levels.slice(fromBar, toBar)) >= mean(levels),
-      },
-    };
+  const marks = song.tone?.wave ?? "";
+  const parts = cuts.slice(0, -1).map((fromBar, index) => {
+    const part = marks.slice(fromBar * STEPS_PER_BAR, cuts[index + 1] * STEPS_PER_BAR);
+    const wave = part.split("").map((mark) => parseInt(mark, 36) / 35);
+    return { fromBar, wave, loud: mean(wave), fine: fineness(wave), seed: hash(part) };
   });
-  return { stage: stageOf(song.bpm, song.tone), scenes };
+  const loudest = Math.max(...parts.map(({ loud }) => loud), Number.EPSILON);
+  return { scenes: parts.map((part) => ({ ...part, rise: part.loud / loudest })) };
 }
 
 /** bar 小節目 (小数でよい) が、何番目の場面か。最初の小節より前は、最初の場面。 */
@@ -129,21 +128,23 @@ function profile(bars: Bar[]): number[] {
   );
 }
 
-// 小節ごとの、全パートを合わせたノーツの数。
-function notesPerBar(bars: Bar[]): number[] {
-  return bars.map((bar) => PARTS.reduce((sum, { id }) => sum + bar[id].filter(Boolean).length, 0));
+// 上がり下がりが入れ替わる回数を、入れ替われる回数で割る。同じ大きさが続くところは、上下に数えない。
+function fineness(wave: number[]): number {
+  const moves = wave.slice(1).map((level, index) => level - wave[index]);
+  const slopes = moves.filter((move) => move !== 0);
+  const turns = slopes.slice(1).filter((slope, index) => slope * slopes[index] < 0).length;
+  return turns / Math.max(1, wave.length - 2);
+}
+
+// FNV-1a の 32 ビット。
+function hash(text: string): number {
+  let value = 0x811c9dc5;
+  for (let index = 0; index < text.length; index++) {
+    value = Math.imul(value ^ text.charCodeAt(index), 0x01000193);
+  }
+  return value >>> 0;
 }
 
 function mean(values: number[]): number {
   return values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
-}
-
-// 音を測っていない曲は、昼の陸にする。
-function stageOf(bpm: number, tone: Tone | undefined): Stage {
-  const { fastBpm, seaLow, brightHigh } = BACKGROUND.stage;
-  return {
-    fast: bpm >= fastBpm,
-    sea: tone !== undefined && tone.low >= seaLow,
-    bright: tone === undefined || tone.high >= brightHigh,
-  };
 }

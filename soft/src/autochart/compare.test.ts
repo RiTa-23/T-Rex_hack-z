@@ -3,7 +3,7 @@ import { MPEGDecoder } from "mpg123-decoder";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { analyzeAudio, toSong, type Analysis } from "#/autochart/build";
-import { detectOnsets, type Audio } from "#/autochart/onset";
+import type { Audio } from "#/autochart/onset";
 import { measureTone } from "#/autochart/tone";
 import { PARTS } from "#/config";
 import { beatMs, createScore, type Song, type Tone } from "#/score/chart";
@@ -26,7 +26,7 @@ describe.each(SONGS)("$title を自動で作る", (song) => {
     analysis = analyzeAudio(audio);
     // 調子は、手書きの譜面の小節に合わせて測る。
     const barCount = song.sections.reduce((sum, { bars }) => sum + bars.taiko.length, 0);
-    tone = measureTone(audio, detectOnsets(audio), song.bpm, song.firstBarMs, barCount);
+    tone = measureTone(audio, song.bpm, song.firstBarMs, barCount);
   }, 60_000);
 
   // 曲や譜面の小節を変えたら、ここで出る値を曲のファイルの tone に書き直す。

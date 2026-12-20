@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { BACKGROUND, type PartId } from "#/config";
-import { repeat, type Section, type Song, type Tone } from "#/score/chart";
+import type { PartId } from "#/config";
+import { repeat, type Section, type Song } from "#/score/chart";
 import { backdropOf, sceneAt } from "#/score/scenes";
 import { shiningStar } from "#/score/shining-star";
 import { SONGS } from "#/score/songs";
@@ -35,16 +35,14 @@ function songOf(sections: Section[], rest: Partial<Song> = {}): Song {
   };
 }
 
-const tone = (rest: Partial<Tone>): Tone => ({ loudness: "", low: 1.4, high: 0.9, ...rest });
-
 describe("場面の分け方", () => {
   it("短い曲は、場面が 1 つだけ", () => {
-    expect(backdropOf(songOf([section(BUSY, 8)])).scenes).toEqual([
-      { fromBar: 0, mood: { dense: true, loud: false } },
+    expect(backdropOf(songOf([section(BUSY, 8)])).scenes.map(({ fromBar }) => fromBar)).toEqual([
+      0,
     ]);
   });
 
-  it("叩き方が変わるところで場面を替え、叩く数の多い場面を dense にする", () => {
+  it("叩き方が変わるところで場面を替える", () => {
     // 1 つの Section の中で変わるので、Section の頭の点は効かない。
     const bars = [...repeat(10, [QUIET]), ...repeat(14, [BUSY])];
     const song = songOf([
@@ -53,17 +51,7 @@ describe("場面の分け方", () => {
         bars: { taiko: bars, handbell: bars, castanets: bars, triangle: bars },
       },
     ]);
-    expect(backdropOf(song).scenes).toEqual([
-      { fromBar: 0, mood: { dense: false, loud: false } },
-      { fromBar: 10, mood: { dense: true, loud: false } },
-    ]);
-  });
-
-  it("音の大きい場面を loud にする", () => {
-    const song = songOf([section(BUSY, 12), section(BUSY, 12)], {
-      tone: tone({ loudness: "4".repeat(12) + "9".repeat(12) }),
-    });
-    expect(backdropOf(song).scenes.map(({ mood }) => mood.loud)).toEqual([false, true]);
+    expect(backdropOf(song).scenes.map(({ fromBar }) => fromBar)).toEqual([0, 10]);
   });
 
   it("叩き方が変わらない曲は、切りのよい小節で等分する", () => {
@@ -88,28 +76,49 @@ describe("場面の分け方", () => {
   });
 });
 
-describe("舞台の決め方", () => {
-  const { fastBpm, seaLow, brightHigh } = BACKGROUND.stage;
-  const stageOf = (rest: Partial<Song>) => backdropOf(songOf([section(BUSY, 8)], rest)).stage;
+describe("場面の波", () => {
+  // 1 小節目は 8 分音符ごとに上下し、2 小節目はいちばん大きいまま平ら。
+  const song = songOf([section(BUSY, 2)], { tone: { wave: "0z0z0z0z" + "zzzzzzzz" } });
+  const [scene] = backdropOf(song).scenes;
 
-  it("速い曲は fast", () => {
-    expect(stageOf({ bpm: fastBpm }).fast).toBe(true);
-    expect(stageOf({ bpm: fastBpm - 1 }).fast).toBe(false);
+  it("場面のところの音の大きさを、0 から 1 で並べる", () => {
+    expect(scene.wave).toEqual([0, 1, 0, 1, 0, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
   });
 
-  it("低い音の強い曲は海、高い音の強い曲は昼", () => {
-    expect(stageOf({ tone: tone({ low: seaLow, high: brightHigh }) })).toMatchObject({
-      sea: true,
-      bright: true,
-    });
-    expect(stageOf({ tone: tone({ low: seaLow - 0.01, high: brightHigh - 0.01 }) })).toMatchObject({
-      sea: false,
-      bright: false,
-    });
+  it("loud は、音の大きさの平均", () => {
+    expect(scene.loud).toBe(0.75);
   });
 
-  it("音を測っていない曲は、昼の陸", () => {
-    expect(stageOf({})).toMatchObject({ sea: false, bright: true });
+  it("fine は、上がり下がりが入れ替わる割合", () => {
+    expect(scene.fine).toBeCloseTo(6 / 14);
+  });
+
+  it("seed は、同じ波なら同じ値で、違う波なら違う値", () => {
+    const seedOf = (wave: string) =>
+      backdropOf(songOf([section(BUSY, 1)], { tone: { wave } })).scenes[0].seed;
+    expect(seedOf("0z0z0z0z")).toBe(seedOf("0z0z0z0z"));
+    expect(seedOf("0z0z0z0z")).not.toBe(seedOf("0z0z0z0y"));
+  });
+
+  it("場面ごとに、その場面のところだけを取る", () => {
+    const long = songOf([section(BUSY, 12), section(BUSY, 12)], {
+      tone: { wave: "0z".repeat(48) + "z".repeat(96) },
+    });
+    expect(backdropOf(long).scenes.map(({ loud, fine }) => [loud, fine])).toEqual([
+      [0.5, 1],
+      [1, 0],
+    ]);
+  });
+
+  it("rise は、いちばん音の大きい場面を 1 とする", () => {
+    const long = songOf([section(BUSY, 12), section(BUSY, 12)], {
+      tone: { wave: "9".repeat(96) + "i".repeat(96) },
+    });
+    expect(backdropOf(long).scenes.map(({ rise }) => rise)).toEqual([0.5, 1]);
+  });
+
+  it("音を測っていない曲は、波がない", () => {
+    expect(backdropOf(songOf([section(BUSY, 8)])).scenes[0]).toMatchObject({ wave: [], loud: 0 });
   });
 });
 
